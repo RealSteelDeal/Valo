@@ -238,6 +238,14 @@ test('„Nur halten?“ schon bei Soll 2 (S4 nur als Kürzen in der Routine)', a
 	await expect(halten).toHaveAttribute('aria-checked', 'false');
 	await expect(card(page, 'Woche')).toContainText('Soll: Kraft 2 → 1 · Ausdauer');
 	await expect(page.getByRole('button', { name: /^Nur halten\?/ })).toHaveCount(0);
+	// Rückweg (31. 12. 2026): derselbe Knopf nimmt den Halteplan samt Haken wieder weg
+	await halten.click();
+	await expect(halten).toHaveAttribute('aria-checked', 'true');
+	await page.getByRole('button', { name: 'Halteplan mit 1× Kraft ausblenden' }).click();
+	await expect(halten).toHaveCount(0);
+	await expect(page.locator('.savebar .primary')).toHaveText('2 Änderungen übernehmen'); // nur die Sicherheit
+	await page.getByRole('button', { name: 'Nur halten? Halteplan mit 1× Kraft zeigen' }).click();
+	await expect(halten).toHaveAttribute('aria-checked', 'false');
 });
 
 test('„Nur halten?“ fehlt ab 65', async ({ page }) => {

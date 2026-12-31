@@ -12,6 +12,8 @@
 //     statt still zu verwerfen. Mit `device` (L-E21) merkt sich der Server Gerät, gespeichert/verworfen und Zeitpunkt
 //     (`at` des Geräts, nie in der Zukunft und höchstens 7 Tage zurück, sonst jetzt) in `last_end`.
 //
+// Seit 31. 12. 2026 leert `Cleanup` nachts Stände, die seit 7 Tagen niemand geändert hat (N12).
+//
 // Konten ab dem Stichtag ohne Einwilligung A speichern nichts (gleiche Prüfung wie backend/account). Logs nennen nur
 // Konto-ID und Status, nie Inhalte. Grenzen (G): 1200 Schreibvorgänge je Konto und Stunde, Stand bis 380 000 Byte.
 package live
@@ -40,7 +42,10 @@ const (
 	MaxStateBytes = 380000
 	MaxEnded      = 20
 	HourLimit     = 1200
-	bodyLimit     = MaxStateBytes + 4096
+	// IdleAge: So lange nach der letzten Änderung wird der Stand einer liegengebliebenen Einheit geleert (G). Andere
+	// Geräte übernehmen sie schon nach 24 Stunden nicht mehr (ADOPT_MAX_MS in liveMerge.js).
+	IdleAge   = 7 * 24 * time.Hour
+	bodyLimit = MaxStateBytes + 4096
 )
 
 const (
@@ -78,6 +83,13 @@ func Register(app core.App, consent ConsentFunc) *Service {
 		s.Bind(e.Router)
 		return e.Next()
 	})
+	app.Cron().MustAdd("live_idle_cleanup", "37 3 * * *", func() {
+		if n, err := s.Cleanup(s.Now()); err != nil {
+			app.Logger().Error("live: Aufräumen", "error", err)
+		} else if n > 0 {
+			app.Logger().Info("live: liegengebliebene Einheiten geleert", "count", n)
+		}
+	})
 	return s
 }
 
@@ -85,6 +97,31 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	r.GET("/api/live", s.handleGet).Bind(apis.RequireAuth("users"))
 	r.PUT("/api/live", s.handlePut).Bind(apis.RequireAuth("users"), apis.BodyLimit(bodyLimit))
 	r.POST("/api/live/end", s.handleEnd).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
+}
+
+// Cleanup leert Stände, die seit IdleAge niemand geändert hat (N12). `sid` und `rev` bleiben, die Einheit kommt nicht nach
+// `ended`: Ein Gerät, das sie noch hat, behält sie und lädt sie beim nächsten Abgleich wieder hoch (planSync).
+func (s *Service) Cleanup(now time.Time) (int, error) {
+	cutoff := now.Add(-IdleAge).UTC().Format(types.DefaultDateLayout)
+	n := 0
+	err := s.app.RunInTransaction(func(tx core.App) error {
+		list, err := tx.FindRecordsByFilter(Collection, "updated < {:t}", "", 0, 0, dbx.Params{"t": cutoff})
+		if err != nil {
+			return err
+		}
+		for _, r := range list {
+			if !activeState(r) {
+				continue
+			}
+			r.Set("state", nil)
+			if err := tx.Save(r); err != nil {
+				return err
+			}
+			n++
+		}
+		return nil
+	})
+	return n, err
 }
 
 // Current ist der Stand am Server, wie ihn der Client sieht.

@@ -21,7 +21,8 @@
 	import { actionError } from '$lib/safeSend';
 	import { net } from '$lib/net.svelte.js';
 	import { refreshAuthOrLeave } from '$lib/accountApi';
-	import { readNotify, saveNotify, weeklyHint } from '$lib/notify';
+	import { readNotify, saveNotify, adoptSaved, weeklyHint } from '$lib/notify';
+	import { asksShoulder } from '$lib/coach';
 	import { pushSupport, pushLost, permission, deviceEnabled, enablePush, disablePush, sendTest, refreshPush } from '$lib/push';
 	import { localEnabled, localPermission, enableLocal, disableLocal, localTest } from '$lib/localNotify';
 	import { remoteActive, syncRemote } from '$lib/apnsPush';
@@ -33,10 +34,11 @@
 		['reminder', 'Erinnerung an die Einheit', ''],
 		['catchup', 'Ausgefallenes nachholen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],
-		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record)]
+		['weekly', 'Wochenrückblick', weeklyHint(pb.authStore.record, asksShoulder())]
 	];
 
 	let n = $state(readNotify());
+	let base = readNotify(); // Stand, von dem `n` ausging
 	// Vorlauf der Erinnerung (L-N04): eigenes Kontofeld, wirkt sofort, Rückgängig über das Segment
 	let leadV = $state(String(remindLead.get()));
 	function pickLead(v) {
@@ -97,13 +99,16 @@
 	async function persist(leaving = false) {
 		saveState = 'speichert';
 		try {
-			await saveNotify($state.snapshot(n), { keepalive: leaving });
+			const sent = $state.snapshot(n);
+			base = await saveNotify(sent, { keepalive: leaving, base });
+			// Vom anderen Gerät Übernommenes auch hier zeigen, sonst gälte es beim nächsten Schalter als eigene Änderung
+			n = adoptSaved($state.snapshot(n), sent, base);
 			saveState = 'gespeichert';
 			notifySave.failed = false;
 			refreshPush();
 		} catch {
 			// L-Z18: der Schalter zeigt nie einen Stand, den der Server nicht hat – zurück auf den gespeicherten
-			n = readNotify();
+			n = base = readNotify();
 			saveState = 'fehler';
 			notifySave.failed = true;
 		}
@@ -141,7 +146,7 @@
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		refreshStatus();
-		const sync = () => { if (saveState !== 'speichert') n = readNotify(); };
+		const sync = () => { if (saveState !== 'speichert') n = base = readNotify(); };
 		const un = pb.authStore.onChange(sync);
 		refreshAuthOrLeave().then((r) => r === 'ok' && sync());
 		const unLead = remindLead.on((v) => (leadV = String(v)));

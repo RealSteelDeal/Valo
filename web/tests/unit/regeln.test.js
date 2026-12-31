@@ -177,36 +177,28 @@ const FONT_ALLOW = [
 	// Beschriftung der Tab-Leiste: einzige Ausnahme unter 12 px (--tab-label-font, wie iOS; bausteine.test.js prüft den Wert)
 	['lib/TabBar.svelte', 'font-size: clamp(10.3px, 2.92cqi, 11px)', 'Tab-Beschriftung (Ausnahme laut CLAUDE.md)'],
 	// kein CSS: Schrift im Canvas des Teilen-Bilds (1080 px breit) bzw. im Startbild-Overlay mit Untergrenze 12 px
-	['lib/shareCard.js', 'font: `800 132px', 'Canvas-Bild, Pixel des Bilds'],
 	['lib/intro.js', 'font:600 max(12px,3vmin)', 'Intro-Animation vor dem App-Start, mindestens 12 px'],
 	// große Anzeigen aus einem Token abgeleitet
 	['routes/einheit/ControlSheet.svelte', 'calc(var(--num-xl) - 4px)', 'große Zahl aus --num-xl abgeleitet'],
-	['lib/ShoulderField.svelte', 'var(--sv-size, 28px)', 'große Zahl, Rückfallwert einer Variablen'],
-	// TODO U5/U6 parallel: große Anzeigen (Titel, Uhr, Zahlen, Zeichen) mit festen px statt eigenem Token (E40: große
+	// große Anzeigen (Titel, Uhr, Zahlen, Zeichen) mit festen px statt eigenem Token (E40: große
 	// Zahlen bleiben Ausnahme, brauchen aber ein Token); nicht 1 : 1 auf die Skala abbildbar
-	['lib/SessionSummary.svelte', 'font-size: 36px', 'TODO U5/U6 parallel: Haken-Zeichen, großes Token fehlt'],
-	['lib/SessionSummary.svelte', 'font-size: 22px', 'TODO U5/U6 parallel: Titel „Bestwerte“, Titeltoken fehlt'],
-	['lib/TabBar.svelte', 'font-size: 24px', 'TODO U5/U6 parallel: Wortmarke Desktop'],
-	['lib/CodeSheet.svelte', 'font-size: 34px', 'TODO U5/U6 parallel: Code groß'],
-	['lib/YearSheet.svelte', 'font-size: 72px', 'TODO U5/U6 parallel: Jahreszahl groß'],
-	['lib/YearSheet.svelte', 'font: 700 22px/1.2', 'TODO U5/U6 parallel: Titel, Titeltoken fehlt'],
-	['lib/PlateSheet.svelte', 'font: 700 26px/1.1', 'TODO U5/U6 parallel: große Zahl'],
-	['lib/start/LoginView.svelte', 'font-size: 56px', 'TODO U5/U6 parallel: Wortmarke'],
-	['routes/+page.svelte', 'font: var(--card-title-weight) 22px/1.05', 'TODO U5/U6 parallel: Vorlagentitel, Titeltoken fehlt'],
-	['lib/start/TodayCards.svelte', 'font: var(--card-title-weight) 22px/1.05', 'TODO U5/U6 parallel: Vorlagentitel, Titeltoken fehlt'],
-	['routes/einheit/+page.svelte', 'font-size: 22px', 'TODO U5/U6 parallel: Uhr kompakt'],
-	['routes/einheit/+page.svelte', 'font-size: 26px', 'TODO U5/U6 parallel: Zeichen „‹“ der Schrittnavigation'],
-	['routes/einheit/StepperCol.svelte', 'font-size: 24px', 'TODO U5/U6 parallel: Stepper-Zeichen'],
-	['routes/einheit/+page.svelte', 'font-size: 19px', 'TODO U5/U6 parallel: Eingabe groß in der Einheit (über 16 px, kein Skalenwert)'],
-	['routes/einheit/+page.svelte', 'font: var(--num-weight) 28px/1', 'TODO U5/U6 parallel: Uhr'],
-	['routes/einheit/+page.svelte', 'font: 700 26px/1.1', 'TODO U5/U6 parallel: Schritt-Titel (ruhige Einheit 18. 12. 2026: 26 px)'],
-	['routes/einheit/StepperCol.svelte', 'clamp(20px, 6.4vw, 26px)', 'TODO U5/U6 parallel: Regler-Eingabe groß (ruhige Einheit, über 16 px)'],
-	['routes/einheit/+page.svelte', 'font: 700 22px var(--font-display)', 'TODO U5/U6 parallel: Buchstabe/Zahl groß'],
-	['routes/einheit/TimerCard.svelte', 'font: 700 22px var(--font-display)', 'TODO U5/U6 parallel: Buchstabe/Zahl groß'],
-	['routes/einheit/+page.svelte', 'font: var(--page-title-weight, 700) 22px/1.15', 'TODO U5/U6 parallel: Abschluss-Titel'],
-	['routes/verlauf/+page.svelte', 'font-size: clamp(12px, 3.4vw, 14px)', 'TODO U5/U6 parallel: fließend zwischen --fs-xs und --fs-md'],
-	// TODO U5/U6 parallel: Zähler wartender Einheiten an der Tab-Leiste mit 11 px, unter der Untergrenze (Fund V29/S36)
-	['lib/TabBar.svelte', 'font: 700 11px/1', 'TODO U5/U6 parallel: unter 12 px, Zähler an der Tab-Leiste']
+	['lib/SessionSummary.svelte', 'font-size: 36px', 'Haken-Zeichen, großes Token fehlt'],
+	['lib/TabBar.svelte', 'font-size: 24px', 'Wortmarke Desktop'],
+	['lib/CodeSheet.svelte', 'font-size: 34px', 'Code groß'],
+	['lib/YearSheet.svelte', 'font-size: 72px', 'Jahreszahl groß'],
+	['lib/YearSheet.svelte', 'font: 700 22px/1.2', 'Titel, Titeltoken fehlt'],
+	['lib/PlateSheet.svelte', 'font: 700 26px/1.1', 'große Zahl'],
+	['lib/start/LoginView.svelte', 'font-size: 56px', 'Wortmarke'],
+	['routes/+page.svelte', 'font: var(--card-title-weight) 22px/1.05', 'Vorlagentitel, Titeltoken fehlt'],
+	['lib/start/TodayCards.svelte', 'font: var(--card-title-weight) 22px/1.05', 'Vorlagentitel, Titeltoken fehlt'],
+	['routes/einheit/StepperCol.svelte', 'font-size: 24px', 'Stepper-Zeichen'],
+	['routes/einheit/+page.svelte', 'font: 700 26px/1.1', 'Schritt-Titel (ruhige Einheit 18. 12. 2026: 26 px)'],
+	['routes/einheit/StepperCol.svelte', 'clamp(20px, 6.4vw, 26px)', 'Regler-Eingabe groß (ruhige Einheit, über 16 px)'],
+	['routes/einheit/+page.svelte', 'font: 700 22px var(--font-display)', 'Buchstabe/Zahl groß'],
+	['routes/einheit/TimerCard.svelte', 'font: 700 22px var(--font-display)', 'Buchstabe/Zahl groß'],
+	['routes/verlauf/+page.svelte', 'font-size: clamp(12px, 3.4vw, 14px)', 'fließend zwischen --fs-xs und --fs-md'],
+	// Zähler wartender Einheiten an der Tab-Leiste mit 11 px, unter der Untergrenze (Fund V29/S36)
+	['lib/TabBar.svelte', 'font: 700 11px/1', 'unter 12 px, Zähler an der Tab-Leiste']
 ];
 
 test('Schriftgrößen: keine px in font-size, font-Kurzform oder text-[Npx], nie unter 12 px (Ausnahme Tab-Beschriftung)', () => {
@@ -245,7 +237,6 @@ const ARROW_ALLOW = [
 	['routes/einstellungen/mitteilungen/+page.svelte', 'Erlauben unter iOS-Einstellungen → Mitteilungen →', 'Weg in den iOS-Einstellungen (kein Link möglich; brand.test.js)'],
 	// Änderung vorher → nachher, links ein Routinenname
 	['lib/PlanPreview.svelte', '⟨x⟩ → wird Ruhetag', 'Änderung im Wochenplan (vorher → nachher), keine Pfeilkette'],
-	// TODO U5/U6 parallel: Mail-Text zum Zurücksetzen nennt den Weg in der App; besser mit Verb („In der App unter „Anmelden“ auf …“)
 ];
 
 test('Keine Pfeilketten in sichtbaren Texten (historische Datenschutz-Fassungen ausgenommen)', () => {
@@ -362,47 +353,23 @@ test('Floskeln: keine Platzhalter, Werbesprache, Füllsätze und Fehler ohne nä
 
 const UNIT = '(kg|min|s|km|km/h|kcal|%|cm|h)(?![\\p{L}\\d/])';
 const digitUnit = (t) => new RegExp(`\\d ${UNIT}`, 'u').test(t.text) && 'Zahl und Einheit mit \\u00a0 bzw. &nbsp;';
-const DIGIT_ALLOW = [
-	// TODO U5/U6 parallel: Seiten, an denen U5/U6 gerade Texte und Markup ändern
-	['lib/HrImportSettings.svelte', 'letzte 6 h', 'TODO U5/U6 parallel'],
-	['lib/HrShortcutGuide.svelte', 'Lücken bis 60 s', 'TODO U5/U6 parallel'],
-	['routes/+page.svelte', 'zwischen 30 und 250 kg', 'TODO U5/U6 parallel'],
-	['routes/einheit/+page.svelte', /^[−+]15 s/, 'TODO U5/U6 parallel: Pausen-Knöpfe und ihr aria-label'],
-	['routes/einheit/+page.svelte', '< 1 min', 'TODO U5/U6 parallel'],
-	['routes/einheiten/bearbeiten/PulseCard.svelte', 'Lücken bis 60 s', 'TODO U5/U6 parallel'],
-	['routes/einstellungen/PulseSettings.svelte', 'geschätzt nach Tanaka', 'TODO U5/U6 parallel'],
-	['routes/einstellungen/PulseSettings.svelte', 'moderater Bereich nach ACSM', 'TODO U5/U6 parallel'],
-	['routes/koerper/MethodInfo.svelte', 'liegen alle 2 kg zwischen', 'TODO U5/U6 parallel'],
-	['routes/koerper/aktivitaet/+page.svelte', '150 min (WHO)', 'TODO U5/U6 parallel'],
-	['routes/verlauf/WeekDetails.svelte', 'Zur Ausdauer zählen alle Minuten der Ausdauer-Teile', 'TODO U5/U6 parallel'],
-	['routes/koerper/aktivitaet/+page.svelte', 'WHO-Richtwert 150 min', 'TODO U5/U6 parallel; einfach.test.js prüft den Satz']
-];
 
 test('Geschütztes Leerzeichen: feste Zahl und Einheit („60 s“, „150–300 min“)', () => {
 	assert.ok(digitUnit({ text: 'WHO: 150–300 min' }));
 	assert.ok(!digitUnit({ text: 'WHO: 150–300 min' }));
 	assert.ok(!digitUnit({ text: '3 Sätze' }));
 	assert.ok(digitUnit({ text: '0–30 km/h' }));
-	assert.deepEqual(check(digitUnit, DIGIT_ALLOW), []);
+	assert.deepEqual(check(digitUnit), []);
 });
 
 /**
  * Ausdruck und Einheit (`${n} min`, „{n} min“): der Ausdruck ist fast immer eine Zahl, statisch aber nicht sicher.
- * Altbestand je Datei (Mängelliste G-T23, „rund 215 Stellen“); neue Dateien halten die Regel ein.
- * TODO U5/U6 parallel bzw. eigenes Paket: Altbestand umstellen und die Texte in Unit- und E2E-Tests mitziehen (H1).
  */
 const exprUnit = (t) => new RegExp(`⟨x⟩ ${UNIT}`, 'u').test(t.text) && 'Ausdruck und Einheit mit \\u00a0 bzw. &nbsp;';
-const EXPR_LEGACY = ['lib/BlockCard.svelte', 'lib/BudgetSheet.svelte', 'lib/ItemSheet.svelte', 'lib/PlanPreview.svelte', 'lib/SessionList.svelte',
-	'lib/SessionSummary.svelte', 'lib/WarmupRow.svelte', 'lib/WeekChart.svelte', 'lib/activity.js', 'lib/budget.js', 'lib/coach.js', 'lib/coachGoals.js',
-	'lib/exercises.js', 'lib/hrImport.js', 'lib/metrics.js', 'lib/notifyText.js', 'lib/plancheck.js', 'lib/planupdate.js', 'lib/planupdateView.js',
-	'lib/profile.js', 'lib/progress.js', 'lib/report.js', 'lib/routine.js', 'lib/stats.js', 'lib/steps.js', 'lib/suggest.js', 'lib/tips.js', 'lib/today.js',
-	'routes/+page.svelte', 'routes/einheit/+page.svelte', 'routes/einheit/OverviewSheet.svelte', 'routes/einheiten/bearbeiten/+page.svelte',
-	'routes/einstellungen/+page.svelte', 'routes/koerper/aktivitaet/+page.svelte', 'routes/koerper/fotos/+page.svelte'];
-
-test('Geschütztes Leerzeichen: Ausdruck und Einheit, Altbestand nur in den bekannten Dateien', () => {
+test('Geschütztes Leerzeichen: Ausdruck und Einheit', () => {
 	assert.ok(exprUnit({ text: 'Ausdauer ⟨x⟩ min' }));
 	assert.ok(!exprUnit({ text: 'Ausdauer ⟨x⟩ min' }));
-	assert.deepEqual(check(exprUnit, EXPR_LEGACY.map((f) => [f, /⟨x⟩/, 'Altbestand G-T23'])), []);
+	assert.deepEqual(check(exprUnit), []);
 });
 
 // ---------- 6. aria-label beginnt mit dem sichtbaren Text (CLAUDE.md Barrierefreiheit, WCAG 2.5.3, Prüfkatalog G1) ----------
@@ -467,26 +434,13 @@ function ariaMismatches(file) {
 	walk(ast.fragment);
 	return found;
 }
-// Nach Datei und Anfang des aria-labels (klein geschrieben, wie im Fund). Alle: TODO U5/U6 parallel (Paket U6
-// Barrierefreiheit, Funde S8, V19, E41, E42): sichtbaren Text voranstellen, z. B. „Verwerfen: Import vom …“.
-const ARIA_ALLOW = [
-	['lib/HrImportSettings.svelte', 'aria-label „import vom', 'TODO U5/U6 parallel'],
-	['lib/WarmupRow.svelte', 'aria-label „aufwärm-vorschläge', 'TODO U5/U6 parallel'],
-	['routes/einheit/+page.svelte', 'aria-label „werte von zuletzt übernehmen', 'TODO U5/U6 parallel'],
-	['routes/einheit/+page.svelte', 'aria-label „dauer {sectionlabel(it.id)}', 'TODO U5/U6 parallel: −5/−1/+1/+5 an der Dauer'],
-	['routes/einheiten/bearbeiten/+page.svelte', 'aria-label „routine ändern', 'TODO U5/U6 parallel'],
-	['routes/einstellungen/+page.svelte', 'aria-label „scheibenrechner für', 'TODO U5/U6 parallel'],
-	['routes/koerper/EntryCard.svelte', 'aria-label „heutigen eintrag ändern', 'TODO U5/U6 parallel'],
-	['routes/koerper/EntryCard.svelte', 'aria-label „anderen tag eintragen', 'TODO U5/U6 parallel']
-];
 
 test('aria-label beginnt mit dem sichtbaren Text, wo beide statisch feststehen', () => {
 	SOURCES['__probe.svelte'] = '<button aria-label="Pause kürzer">−15 s</button><button aria-label="−15 s: Pause kürzer">−15 s</button>'
 		+ '<a href="/" aria-label="{n}/{m} Übersicht">{n}/{m}</a><button aria-label="Mehr"><X aria-hidden="true" /></button>';
 	assert.equal(ariaMismatches('__probe.svelte').length, 1);
 	delete SOURCES['__probe.svelte'];
-	const found = FILES.filter((f) => f.endsWith('.svelte')).flatMap(ariaMismatches)
-		.filter((line) => !ARIA_ALLOW.some(([file, piece]) => line.startsWith(`${file}:`) && line.includes(piece)));
+	const found = FILES.filter((f) => f.endsWith('.svelte')).flatMap(ariaMismatches);
 	assert.deepEqual(found, []);
 });
 

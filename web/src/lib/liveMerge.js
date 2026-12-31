@@ -59,6 +59,28 @@ function withAddedItems(plan, items) {
 	return { ...plan, blocks };
 }
 
+const noBudget = (p) => {
+	if (!isObj(p)) return p;
+	const { budget: _b, ...rest } = p;
+	return rest;
+};
+/** `plan.budget` zweier Geräte (31. 12. 2026): Änderungen beider, Anzahl zusammengezählt; zurückgenommen gilt nur ohne Kürzung am anderen. */
+function mergeBudget(base, l, r) {
+	const one = pick3(base, l, r);
+	if (!one.clash || !l || !r) return one.clash ? l || r : one.v;
+	const list = (x) => (Array.isArray(x) ? x : []);
+	const old = list(base?.changes);
+	const added = (x) => list(x.changes).slice(old.length);
+	const cut = (x) => Number(x?.cut) || 0;
+	return {
+		...r,
+		to: Math.min(Number(l.to) || 0, Number(r.to) || 0),
+		changes: [...new Set([...old, ...added(l), ...added(r)])],
+		cut: Math.max(cut(l), cut(r), cut(l) + cut(r) - cut(base)),
+		skip: [...new Set([...list(l.skip), ...list(r.skip)])]
+	};
+}
+
 function pick3(base, local, remote) {
 	if (same(local, base)) return { v: remote };
 	if (same(remote, base) || same(local, remote)) return { v: local };
@@ -92,6 +114,13 @@ export function mergeLive(base, local, remote, { prefer = null, remoteNewer = tr
 			const one = pick3(planCore(o), lc, rc);
 			if (!one.clash) {
 				if (one.v !== undefined) out.plan = one.v;
+				continue;
+			}
+			// Beide haben „Rest kürzen“ benutzt: Die Sätze selbst führt `less`/`skip` zusammen, hier nur die Anzeige dazu
+			const bare = pick3(noBudget(planCore(o)), noBudget(lc), noBudget(rc));
+			if (!bare.clash && isObj(bare.v)) {
+				const budget = mergeBudget(o?.budget, l?.budget, r?.budget);
+				out.plan = { ...bare.v, ...(budget ? { budget } : {}) };
 				continue;
 			}
 			const v = take(k, false, lc, rc);

@@ -5,6 +5,7 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetSessions, startRoutine, goToStep, endTraining } from '../helpers/mock-api.js';
+import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 const OUT = 'build-stats/bedienung/gegen-finden';
 test.use({ actionTimeout: 8000, navigationTimeout: 20000 });
@@ -20,7 +21,7 @@ const PLAN = [
 	{ day: 3, time: '08:00', kind: 'ausdauer', routine: 'own_mi', optional: true },
 	{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk', optional: false }
 ];
-const at = (iso, sets) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }] });
+const at = (iso, sets) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }] });
 const SETS = (kg) => [{ key: 'bp', kg, reps: 12 }, { key: 'bp', kg, reps: 11 }, { key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 30, reps: 12 }];
 function stock() {
 	const p = presetRoutines();
@@ -214,15 +215,15 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	await page.goto('/einstellungen');
 	await page.waitForTimeout(800);
 	const setFirst = await visibleText(page);
-	const setAll = await openAll(page);
-	rec({ id: 'Z4', task: 'Scheiben und Gewichtsschritte', scheibenSichtbarZugeklappt: /Scheibe/.test(setFirst), scheibenOffen: /Verfügbare Scheiben/.test(setAll), gewichtsschrittInEinstellungen: /Gewichtsschritt/.test(setAll), akkordeonTitelMitScheiben: 'Im Studio' });
+	let setAll = '';
+	for (const r of SETTINGS_PAGES) { await page.goto(r); await page.waitForTimeout(400); setAll += `\n${await openAll(page)}`; }
+	rec({ id: 'Z4', task: 'Scheiben und Gewichtsschritte', scheibenSichtbarZugeklappt: /Scheibe/.test(setFirst), scheibenOffen: /Verfügbare Scheiben/.test(setAll), gewichtsschrittInEinstellungen: /Gewichtsschritt/.test(setAll), zeileMitScheiben: 'Scheiben und Gewichte' });
 	rec({ id: 'Z8', task: 'Puls-Import (Kurzbefehl)', zugeklappt: /Kurzbefehl|Puls-Import/.test(setFirst), offen: /Kurzbefehl|Puls-Import|importier/i.test(setAll) });
 	rec({ id: 'Z6', task: 'Abmelden / Export / Konto löschen', abmeldenZugeklappt: /Abmelden/.test(setFirst), exportZugeklappt: /CSV|Export|Datei/.test(setFirst), loeschenZugeklappt: /Konto löschen/.test(setFirst) });
 	rec({ id: 'Z2', task: 'Mitteilungen einrichten', zugeklappt: /Mitteilungen/.test(setFirst) });
 	rec({ id: 'Z1', task: 'Einschränkung hinzufügen', zugeklappt: /Einschränkung/.test(setFirst), trainingsprofilLink: /Trainingsprofil|Dein Training/.test(setFirst) });
-	await shot(page, 'f-einstellungen-alles-offen', true);
 
-	// V8 CSV aus dem Verlauf: Link landet auf /einstellungen#daten – ist das Akkordeon offen und im Blick?
+	// V8 CSV aus dem Verlauf: Link landet auf /einstellungen/daten#export – ist der Export im Blick?
 	await page.goto('/verlauf?tab=einheiten');
 	await page.waitForTimeout(800);
 	await page.goto('/verlauf');
@@ -231,11 +232,10 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	const csvVisible = await csv.count() ? (await csv.boundingBox())?.y : null;
 	if (await csv.count()) await csv.click();
 	await page.waitForTimeout(900);
-	const daten = page.locator('details#daten');
-	const datenOpen = await daten.evaluate((d) => d.open).catch(() => null);
+	const daten = page.locator('#export');
 	const datenY = (await daten.boundingBox().catch(() => null))?.y;
 	await shot(page, 'f-v8-nach-csv-link');
-	rec({ id: 'V8', task: 'CSV-Export', linkY: csvVisible, viewport: page.viewportSize().height, url: page.url(), datenOffen: datenOpen, datenY, taps: 3 });
+	rec({ id: 'V8', task: 'CSV-Export', linkY: csvVisible, viewport: page.viewportSize().height, url: page.url(), datenY, taps: 3 });
 
 	// K3 sonstige Aktivität: Verlauf „Nachtragen“ bietet sie an?
 	await page.goto('/verlauf');
@@ -279,7 +279,7 @@ test('M Muster: gleiche Aufgabe, gleiche Bedienung?', async ({ page }) => {
 	// Routine löschen: Plan „⋯“ (steht im Wochenplan) gegenüber Editor „⋯“
 	await page.goto('/plan');
 	await page.waitForTimeout(700);
-	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Krafttag', exact: true }).click();
+	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft', exact: true }).click();
 	const planMenu = await page.getByRole('dialog').innerText();
 	await shot(page, 'm-plan-menue');
 	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
@@ -335,10 +335,10 @@ test('M Muster: gleiche Aufgabe, gleiche Bedienung?', async ({ page }) => {
 	await page.keyboard.press('Escape');
 
 	// Speichern-Muster: Körperprofil (sofort) gegenüber Größe/Ziel-Sheet (Knopf) – gleiche Felder Größe/Gewicht
-	await page.goto('/einstellungen#koerperprofil');
+	await page.goto('/einstellungen/koerper');
 	await page.waitForTimeout(900);
-	const prof = await page.locator('details#koerperprofil').innerText().catch(() => '');
+	const prof = await page.locator('main').innerText().catch(() => '');
 	await shot(page, 'm-koerperprofil');
-	out.push({ id: 'save-profile', felder: /Größe/.test(prof) && /Gewicht/.test(prof), speichernKnopf: await page.locator('details#koerperprofil button.primary').count() });
+	out.push({ id: 'save-profile', felder: /Größe/.test(prof) && /Gewicht/.test(prof), speichernKnopf: await page.locator('main button.primary').count() });
 	save('muster', out);
 });

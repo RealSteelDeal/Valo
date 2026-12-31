@@ -27,7 +27,7 @@
 	import { showAchievements } from '$lib/achieve';
 	import { currentWeek } from '$lib/localNotify';
 	import { planRemind, planWeek } from '$lib/planRemind';
-	import { WEEK_KINDS, weekTitle, ritualRows, patchWeek, applyKind, shortChoice, kindOf, holidayNote, ritualLine } from '$lib/weekRitual';
+	import { WEEK_KINDS, weekTitle, ritualRows, patchWeek, rebaseDraft, applyKind, shortChoice, kindOf, holidayNote, ritualLine } from '$lib/weekRitual';
 	import { BUDGET_CHOICES } from '$lib/budget';
 	import { routineLabel } from '$lib/routineName.js';
 	import { approxMin } from '$lib/format.js';
@@ -201,8 +201,13 @@
 		// der Mitteilungen samt Plan; ohne frischen Stand überschriebe es, was ein anderes Gerät inzwischen geändert hat.
 		if (online) {
 			refreshAuthOrLeave().then((r) => {
-				if (r !== 'ok' || dirty) return;
+				if (r !== 'ok' || busy) return;
 				const p = readNotify().plan || [];
+				if (dirty) {
+					draft = rebaseDraft(saved, draft, p);
+					saved = p;
+					return;
+				}
 				saved = p;
 				draft = p;
 				kind = kindOf(ritualRows({ plan: draft, list: routines(catalog.templates), monday, paused, minutes, now }).rows);

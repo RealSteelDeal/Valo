@@ -6,8 +6,8 @@ import { isLegacyAccount } from './legacy.js';
 
 export const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 export const KINDS = { kraft: 'Kraft', ausdauer: 'Ausdauer' };
-/** Beschreibung des Schalters „Wochenrückblick“: Schulterwert nur bei Bestandskonten (5.5, D22; wie `weekForAccount`). */
-export const weeklyHint = (record) => `Sonntag um 19:00: ${isLegacyAccount(record) ? 'Kraft, Ausdauer und Schulter' : 'Kraft und Ausdauer'} der Woche.`;
+/** Beschreibung des Schalters „Wochenrückblick“: Schulterwert nur bei Bestandskonten (5.5, D22; wie `weekForAccount`) mit Schulter-Einschränkung (`shoulder` aus `asksShoulder`). */
+export const weeklyHint = (record, shoulder = true) => `Sonntag um 19:00: ${shoulder && isLegacyAccount(record) ? 'Kraft, Ausdauer und Schulter' : 'Kraft und Ausdauer'} der Woche.`;
 
 export const DEFAULT_NOTIFY = Object.freeze({
 	rest: true,
@@ -81,15 +81,26 @@ export async function syncNotifyZone({ zone = deviceZone(), held = false } = {})
 	} catch { return false; /* beim nächsten Start bzw. Vordergrund */ }
 }
 
-/** `keepalive`: beim Verlassen der Seite, damit die Anfrage das Schließen übersteht. */
-export async function saveNotify(n, { keepalive = false } = {}) {
+/**
+ * Einstellungen speichern. `base` = Stand, von dem die Änderung ausging: Was sich dagegen nicht geändert hat, kommt vom
+ * Server, damit ein Schalter an einem Gerät nicht den Wochenplan eines anderen überschreibt (31. 12. 2026).
+ * `keepalive`: beim Verlassen der Seite, damit die Anfrage das Schließen übersteht (ohne vorheriges Holen).
+ */
+export async function saveNotify(n, { keepalive = false, base = readNotify() } = {}) {
 	const uid = pb.authStore.record?.id;
 	if (!uid) throw new Error('Nicht angemeldet');
+	if (!keepalive) {
+		const server = readNotify((await pb.collection('users').getOne(uid, { fields: 'notify' })).notify);
+		n = Object.fromEntries(Object.keys(server).map((k) => [k, n[k] === undefined || JSON.stringify(n[k]) === JSON.stringify(base[k]) ? server[k] : n[k]]));
+	}
 	const notify = { tz: deviceZone(), rest: n.rest, reminder: n.reminder, upload: n.upload, weekly: n.weekly, catchup: !!n.catchup, plan: sortPlan(n.plan.filter(validDay)) };
 	await pb.collection('users').update(uid, { notify }, keepalive ? { keepalive: true } : undefined);
 	try { localStorage.setItem(ZONE_KEY, notify.tz); } catch { /* voll oder gesperrt */ }
 	return notify;
 }
+
+/** Gespeicherter Stand für die Seite (rein): `saved` überall, wo sich `now` seit dem Senden (`sent`) nicht geändert hat. */
+export const adoptSaved = (now, sent, saved) => Object.fromEntries(Object.keys(now).map((k) => [k, k in saved && JSON.stringify(now[k]) === JSON.stringify(sent[k]) ? saved[k] : now[k]]));
 
 /**
  * Plan-Eintrag für eine Routine; `kind` folgt der Routine (Go-Backend und alte Clients brauchen es). Ohne auflösbare

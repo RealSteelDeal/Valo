@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { baseOf, targetAt, shiftOf, varies, planRun, hintForBase, variesKg } from '../../src/lib/setTargets.js';
+import { baseOf, targetAt, shiftOf, varies, planRun, hintForBase, variesKg, inputId, lastOfItem, followInput } from '../../src/lib/setTargets.js';
 
 const last = [{ kg: 20, reps: 10, type: 'warmup' }, { kg: 30, reps: 12 }, { kg: 32.5, reps: 10 }, { kg: 35, reps: 8 }, { kg: 25, reps: 8, type: 'drop' }];
 
@@ -75,4 +75,42 @@ test('Hinweis bei Pyramide: Differenz auf Satz 1 statt Wert des schwersten Satze
 	const flat = { type: 'up', from: 30, kg: 32.5 };
 	assert.equal(hintForBase(flat, baseOf([{ kg: 30, reps: 12 }, { kg: 30, reps: 10 }], 'weight_reps')), flat, 'gleiche Gewichte: unverändert');
 	assert.equal(hintForBase({ type: 'reps', kg: 35, reps: 13 }, b).kg, 30, 'Wdh-Hinweis: Gewicht von Satz 1');
+});
+
+test('Eigener Regler je Item; Einheit eines älteren Stands bringt ihren Eintrag je Übung mit', () => {
+	const it = { id: 'a', key: 'bp' };
+	assert.equal(inputId({}, it), 'a|bp');
+	assert.equal(inputId({ bp: {} }, it), 'bp');
+	assert.equal(inputId({ bp: {}, 'a|bp': {} }, it), 'a|bp');
+});
+
+test('Dieselbe Übung zweimal: jedes Item bekommt seinen Teil vom letzten Mal, nur wenn die Zahl der Sätze passt', () => {
+	const items = [{ id: 'a', key: 'bp', type: 'sets', sets: 2 }, { id: 'x', key: 'row', type: 'sets', sets: 3 }, { id: 'b', key: 'bp', type: 'sets', sets: 1 }];
+	const sets = [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 40, reps: 12, type: 'drop' }, { kg: 45, reps: 12 }];
+	assert.deepEqual(lastOfItem(sets, items, items[0]), { sets: [sets[0], sets[1]], own: true });
+	assert.deepEqual(lastOfItem(sets, items, items[2]), { sets: [sets[3]], own: true });
+	assert.deepEqual(lastOfItem(sets.slice(0, 2), items, items[2]), { sets: sets.slice(0, 2), own: false });
+	assert.deepEqual(lastOfItem(sets, items.slice(0, 2), items[0]), { sets: [sets[0], sets[1], sets[3]], own: false });
+	assert.equal(lastOfItem(sets, [...items, { id: 'z', key: 'bp', type: 'sets', sets: 2, added: true }], items[2]).own, true, 'heute Hinzugefügtes zählt nicht');
+	assert.deepEqual(lastOfItem(undefined, items, items[0]), { sets: [], own: false });
+});
+
+test('Regler rückt nach „Satz ändern“ und „Löschen“ nach, selbst Eingestelltes bleibt', () => {
+	const b = baseOf(last, 'weight_reps'); // 30 × 12 · 32,5 × 10 · 35 × 8
+	const one = [{ kg: 30, reps: 12 }];
+	assert.deepEqual(followInput(b, one, [{ kg: 32.5, reps: 12 }], { kg: 32.5, reps: 10 }, 'weight_reps'), { kg: 35 });
+	assert.deepEqual(followInput(b, one, [], { kg: 32.5, reps: 10 }, 'weight_reps'), { kg: 30, reps: 12 });
+	assert.deepEqual(followInput(b, one, [], { kg: 40, reps: 6 }, 'weight_reps'), {}, 'von Hand gestellt');
+	assert.deepEqual(followInput(b, one, one, { kg: 30, reps: 12 }, 'weight_reps'), {}, 'nur die Reserve geändert');
+	assert.deepEqual(followInput(b, one, [{ kg: 32.5, reps: 12 }], { kg: 30, reps: 10 }, 'weight_reps'), {}, 'bewusst zurückgestellt');
+	const three = [...one, { kg: 32.5, reps: 10 }, { kg: 35, reps: 7 }];
+	assert.deepEqual(followInput(b, three, three.slice(0, 2), { kg: 35, reps: 7 }, 'weight_reps', true), { reps: 8 }, 'letzten Satz gelöscht: sein Sollwert');
+	assert.deepEqual(followInput([{ kg: 60, reps: 8 }], [{ kg: 62.5, reps: 8 }], [], { kg: 62.5, reps: 8 }, 'weight_reps'), {}, 'gewähltes Gewicht bleibt');
+	// alle Sätze gleich: der Regler steht auf dem letzten Satz und folgt dessen Korrektur
+	const flat = baseOf([{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }], 'weight_reps');
+	assert.deepEqual(followInput(flat, [{ kg: 600, reps: 8 }], [{ kg: 60, reps: 8 }], { kg: 600, reps: 8 }, 'weight_reps'), { kg: 60 });
+	assert.deepEqual(followInput([], [{ kg: 20, reps: 8 }], [{ kg: 25, reps: 8 }], { kg: 20, reps: 8 }, 'weight_reps'), { kg: 25 }, 'erstes Mal');
+	assert.deepEqual(followInput([], [{ kg: 20, reps: 8 }], [], { kg: 20, reps: 8 }, 'weight_reps'), {}, 'ohne Grundlage bleibt er');
+	assert.deepEqual(followInput(b, one, [], { kg: 0, reps: 10 }, 'bodyweight'), { reps: 12 });
+	assert.deepEqual(followInput([], one, [], { kg: 0, reps: 0 }, 'time'), {});
 });

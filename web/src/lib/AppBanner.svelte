@@ -79,10 +79,19 @@
 			if (!list.length) failedAt = 0;
 			items = list;
 		});
-		const tick = setInterval(() => { if (live.s) now = Date.now(); }, 1000);
+		const tick = setInterval(() => { if (live.s) { now = Date.now(); ringRest(); } }, 1000);
 		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); clearInterval(tick); clearTimeout(backTimer); clearTimeout(noteTimer); clearTimeout(upTimer); };
 	});
 	let upTimer;
+	// Ton am Pausenende auch außerhalb der Einheit (L-S05): derselbe wie dort, einmal, nur im Vordergrund.
+	// Gemerkt nur hier: In `live.s` geschrieben, überschriebe ein zuschauendes Gerät die laufende Pause des anderen.
+	let rungFor = 0;
+	function ringRest() {
+		const r = live.s?.rest;
+		if (!r || live.s.ended || r.rang || rungFor === r.until || now < r.until || document.visibilityState !== 'visible') return;
+		rungFor = r.until;
+		if (now - r.until < 2000) import('./sound.js').then(({ beep }) => beep('end')).catch(() => {});
+	}
 	// Beim Seitenwechsel neu lesen: ein anderer Tab oder eine ältere Seite kann die Outbox ohne Meldung geändert haben
 	$effect(() => {
 		if (path) items = readOutbox();
@@ -99,7 +108,7 @@
 	async function retry() {
 		if (retrying) return;
 		retrying = true;
-		try { await flush(); } finally {
+		try { await flush({ fresh: true }); } finally {
 			retrying = false;
 			items = readOutbox();
 			failedAt = items.length ? Date.now() : 0;

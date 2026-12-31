@@ -168,6 +168,31 @@ export function validCoach(v) {
 	return o;
 }
 
+/**
+ * Einschränkungen zusammenführen (rein): je Bereich und Seite gilt, was seit `base` geändert wurde; haben beide Geräte
+ * dieselbe geändert, dieses. Entfernt gilt eine nur, wenn das andere Gerät sie nicht geändert hat.
+ */
+export function mergeRestrictions(base, local, server) {
+	const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+	if (same(server, base ?? [])) return local;
+	// Derselbe Bereich darf mehrmals dastehen („Sonstiges“): das n-te Vorkommen zählt mit
+	const by = (list) => {
+		const seen = {};
+		return Object.fromEntries((Array.isArray(list) ? list : []).map((r) => {
+			const id = `${r.area}|${r.side || ''}`;
+			seen[id] = (seen[id] || 0) + 1;
+			return [`${id}|${seen[id]}`, r];
+		}));
+	};
+	const b = by(base), l = by(local), s = by(server);
+	const out = [];
+	for (const k of new Set([...Object.keys(l), ...Object.keys(s)])) {
+		const v = same(l[k], b[k]) ? s[k] : l[k] || (same(s[k], b[k]) ? null : s[k]);
+		if (v) out.push(v);
+	}
+	return out.slice(0, MAX_RESTRICTIONS);
+}
+
 // Vor jedem Hochladen (Freunde F6, 3.6): ohne erteilte B gehen Einschränkungen und ärztliche Klärung nicht mehr hoch.
 /**
  * Zusammenführen je Schlüssel (SYNC-05), `prefs` und `days` eine Ebene tiefer. Der Grabstein `cleared` („Trainingsprofil
@@ -176,6 +201,10 @@ export function validCoach(v) {
  */
 export function mergeCoach(base, local, server) {
 	const out = mergeKeys(base, local, server, ['prefs', 'days']);
+	// Hier gerade gelöscht („Trainingsprofil löschen“): dann bleibt es leer, auch wenn das andere Gerät noch etwas änderte
+	const wiped = local?.cleared === true && base?.cleared !== true;
+	if (wiped) { if (Array.isArray(local.restrictions)) out.restrictions = local.restrictions; else delete out.restrictions; }
+	else if (Array.isArray(local?.restrictions) && Array.isArray(server?.restrictions)) out.restrictions = mergeRestrictions(base?.restrictions, local.restrictions, server.restrictions);
 	if (out && typeof out === 'object' && local && typeof local === 'object' && local.cleared !== true) delete out.cleared;
 	return out;
 }
@@ -202,7 +231,8 @@ export const restrictionsOf = (c = coach.get(), legacy = legacyAccount()) => {
 	const saved = restrictionsDecided(c) ? c.restrictions : [];
 	return legacyOpen(c, legacy) ? [...saved, LEGACY_AVOID] : saved;
 };
-/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026): nur mit Schulter-Einschränkung im Profil
+/** Schulter-Abfrage im Abschluss und im Bearbeiten (Lukas, 19. 12. 2026) und seit 31. 12. 2026 jede Anzeige eines
+ * Schulterwerts samt Reiter im Verlauf (`shoulderEntries` in stats.js, `verlaufTabs` in nav.js): nur mit Schulter-Einschränkung im Profil
  * (auch dem Rückfall des offenen Vorschlags). Gesperrtes Profil zählt als „ja“, weil unbekannt nicht leer ist. */
 export const asksShoulder = (c = coach.get(), legacy = legacyAccount()) => coach.locked?.() || restrictionsOf(c, legacy).some((r) => r.area === 'schulter');
 /** Gespeicherte Einschränkung eines Bereichs (nicht der Rückfall). */

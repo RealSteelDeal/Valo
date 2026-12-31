@@ -40,7 +40,7 @@
 	import { tipsState, shoulderRise } from '$lib/tips';
 	import { asksShoulder } from '$lib/coach';
 	import { loadRefOf, volumeFactor } from '$lib/loadRef.js';
-	import { cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
+	import { cachedStatsData, buildEntries, shoulderEntries, buildActivities, weekSummary, streakFor } from '$lib/stats';
 	import { monthLine } from '$lib/monthStats';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from '$lib/activityOutbox';
 	import { milestoneState, summaryCelebration, milestoneName } from '$lib/milestones';
@@ -212,6 +212,8 @@
 		if (!s.sid) persist({ touch: false });
 		const clientId = s.sid || newClientId(s.startedAt);
 		const trace = planTrace($state.snapshot(s));
+		// ohne Schulter-Einschränkung fragt der Abschluss nicht, also auch nichts Unsichtbares speichern
+		const shoulderVal = asksShoulder(coachV) ? s.fin.shoulder : null;
 		const entry = {
 			client_id: clientId,
 			tplKey: plan.tplKey,
@@ -227,8 +229,8 @@
 				volume_kg: Math.round(volume),
 				rpe: Number(s.fin.rpe) || 0,
 				sets_planned: items.filter((it) => it.type === 'sets' && !skipped(it.block) && !dropped(it)).reduce((a, it) => a + it.sets, 0),
-				shoulder: s.fin.shoulder == null ? 0 : Math.round(num(s.fin.shoulder)),
-				shoulder_none: s.fin.shoulder == null,
+				shoulder: shoulderVal == null ? 0 : Math.round(num(shoulderVal)),
+				shoulder_none: shoulderVal == null,
 				note: String(s.fin.note).slice(0, 1000),
 				prep_done: items.filter((it) => it.type === 'check' && s.checks[it.id]).map((it) => it.key),
 				...hrData,
@@ -321,7 +323,7 @@
 			if (res.progress) progressField.set(res.progress);
 			// „Woche geschafft“ (Erfolge EF-3, B3): nur beim Übergang durch diese Einheit
 			const week = weekMoment({ before, after, goal: opts.goal, paused: opts.paused, now, at: serverDate(entry.session.started), activities });
-			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(after.filter((e) => serverDate(e.started) <= now)), locked: feierLocked() });
+			const calm = !celebrationAllowed({ shoulder: entry.session.shoulder, shoulderRise: !!shoulderRise(shoulderEntries(after, asksShoulder(coachV)).filter((e) => serverDate(e.started) <= now)), locked: feierLocked() });
 			// Monatsaufgabe (EF-5): geschafft durch diese Einheit → einmal gefeiert wie ein Meilenstein
 			const month = monthCelebration({ prog, before, after, now, ctx: { goal: opts.goal, activities, paused: (w) => opts.paused(w), tracking, planDays: planDaysOf(readNotify().plan) } });
 			return { ...(res.fresh.length ? { milestones: res.fresh.map((m) => ({ id: m.id, name: milestoneName(m) })) } : {}), ...(month ? { monthTask: month } : {}), ...(week ? { week } : {}), weekCard: weekCardOf({ after, at: serverDate(entry.session.started), now, opts, counts: !!countsFor(after.find((e) => e.id === entry.client_id) || entry.session) }), calm };
@@ -362,7 +364,7 @@
 	{/if}
 	<!-- Abschluss 19. 12. 2026 (Variante B): Regler mit Vorschlag aus der Reserve der Sätze (F) -->
 	<EffortField bind:value={s.fin.rpe} suggested={Math.max(0, s.fin.rpeSug || 0)} onchange={effortChanged} class="fin-ef" />
-	{#if asksShoulder(coachV) || s.fin.shoulder != null}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
+	{#if asksShoulder(coachV)}<ShoulderField bind:value={s.fin.shoulder} onchange={persist} class="fin-sh" />{/if}
 	<!-- „Heute anders“ offen als Karte (Lukas 20. 12. 2026, Skizze A; vorher seit 19. 12. im Akkordeon „Notiz und mehr“):
 	     getauschte Übungen sollen am Ende auffallen, „Nur heute so?“ sagt, dass Speichern die Routine nicht ändert -->
 	{#if takeEdits.length}

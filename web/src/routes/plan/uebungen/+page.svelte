@@ -5,7 +5,7 @@
 	// Gruppe mit Bearbeiten und Löschen (archivieren, mit Rückgängig); „Neu“ oben rechts legt eine an.
 	import { routineLabel } from '$lib/routineName.js';
 	import { onMount } from 'svelte';
-	import { goto, pushState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { pb } from '$lib/pb';
 	import { failedText } from '$lib/safeSend';
@@ -146,9 +146,9 @@
 	}
 	function openTile(k) {
 		tilesY = window.scrollY;
-		pushState('', { tile: k });
+		goto('', { shallow: true, state: { tile: k } });
 	}
-	// Gruppe beginnt oben, „Zurück“ führt an dieselbe Stelle der Kacheln (SvelteKit 3 stellt sie bei `pushState` nicht wieder her)
+	// Gruppe beginnt oben, „Zurück“ führt an dieselbe Stelle der Kacheln (SvelteKit 3 stellt sie bei `shallow` nicht wieder her)
 	let tilesY = 0, tileOpen = false;
 	$effect(() => {
 		if (!!tile === tileOpen) return;

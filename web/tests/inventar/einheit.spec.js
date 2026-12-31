@@ -11,7 +11,7 @@ function richPreset() {
 	const list = [];
 	for (let w = 0; w < 6; w++) {
 		const bump = (6 - w) * 2.5;
-		list.push({ started: ago(w * 7 + 2), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: w % 3, rpe: 7, sets: [
+		list.push({ started: ago(w * 7 + 2), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: w % 3, rpe: 7, sets: [
 			{ key: 'bp', kg: 60 + bump, reps: 12 }, { key: 'bp', kg: 60 + bump, reps: 12 },
 			{ key: 'br', kg: 40 + bump, reps: 12 }, { key: 'br', kg: 40 + bump, reps: 10 },
 			{ key: 'kz', kg: 30, reps: 8 }, { key: 'plk', seconds: 45 }

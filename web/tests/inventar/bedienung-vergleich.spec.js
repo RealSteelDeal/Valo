@@ -12,7 +12,7 @@ const found = {};
 
 function preset() {
 	const base = presetRoutines();
-	const list = [0, 1, 2].map((w) => ({ started: ago(w * 7 + 3), kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 55, shoulder: 1, rpe: 7,
+	const list = [0, 1, 2].map((w) => ({ started: ago(w * 7 + 3), kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 55, shoulder: 1, rpe: 7,
 		sets: [{ key: 'bp', kg: 60, reps: 12 }, { key: 'bp', kg: 60, reps: 11 }, { key: 'br', kg: 40, reps: 12 }] }));
 	return { ...base, ...presetSessions(list), body_log: undefined };
 }

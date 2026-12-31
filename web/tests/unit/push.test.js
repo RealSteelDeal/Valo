@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { readNotify, saveNotify, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
+import { readNotify, saveNotify, adoptSaved, sortPlan, planEntry, DEFAULT_NOTIFY } from '../../src/lib/notify.js';
 import { schedulePush, cancelPush, scheduleUploadCheck, flushPushQueue, PUSH_QUEUE, refreshPush, enablePush, disablePush, releaseDevice, forgetReport, pushLost, REPORT_EVERY_MS } from '../../src/lib/push.js';
 
 let calls;
@@ -83,10 +83,31 @@ test('Wochenplan: Routine und Bonus bleiben unverändert erhalten, falsche Typen
 
 test('Wochenplan speichern: Zusatzfelder gehen ans Konto', async () => {
 	let sent = null;
-	pb.collection = () => ({ update: async (_id, d) => { sent = d; return d; } });
+	let server = {};
+	pb.collection = () => ({ getOne: async () => ({ notify: server }), update: async (_id, d) => { sent = d; return d; } });
 	const plan = [{ day: 5, time: '16:00', kind: 'kraft', routine: 'r1', optional: false }, { day: 1, time: '16:00', kind: 'kraft', routine: 'r2', optional: true }];
 	await saveNotify({ rest: true, reminder: true, upload: true, weekly: false, plan });
 	assert.deepEqual(sent.notify.plan, [plan[1], plan[0]]);
+	// anderes Gerät hat inzwischen den Plan geändert: ein Schalter hier lässt ihn stehen, und umgekehrt
+	const base = { rest: true, reminder: true, upload: true, weekly: true, catchup: false, plan };
+	server = { ...base, plan: [plan[0]] };
+	await saveNotify({ ...base, weekly: false }, { base });
+	assert.deepEqual([sent.notify.weekly, sent.notify.plan], [false, [plan[0]]]);
+	server = { ...base, weekly: false };
+	await saveNotify({ ...base, plan: [plan[1]] }, { base });
+	assert.deepEqual([sent.notify.weekly, sent.notify.plan], [false, [plan[1]]]);
+	// zwei Schalter nacheinander: der übernommene Plan des anderen Geräts bleibt auch beim zweiten
+	server = { ...base, plan: [plan[0]] };
+	const first = { ...base, weekly: false };
+	const saved1 = await saveNotify(first, { base });
+	const page = adoptSaved({ ...first, rest: false }, first, saved1); // Pausenende während des Speicherns umgelegt
+	assert.deepEqual([page.rest, page.weekly, page.plan], [false, false, [plan[0]]]);
+	server = sent.notify;
+	await saveNotify(page, { base: saved1 });
+	assert.deepEqual([sent.notify.rest, sent.notify.weekly, sent.notify.plan], [false, false, [plan[0]]]);
+	// beim Verlassen ohne Holen: wie hier eingestellt
+	await saveNotify({ ...base, rest: false }, { base, keepalive: true });
+	assert.deepEqual([sent.notify.weekly, sent.notify.rest], [true, false]);
 });
 
 test('Mitteilungen: push.js und localNotify.js lesen Trainingsprofil und Tipps nicht', async () => {

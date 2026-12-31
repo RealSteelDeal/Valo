@@ -26,7 +26,7 @@
 	import ExercisePicker from '$lib/ExercisePicker.svelte';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import { trackingOf, formatSet, targetText, recentKeys, swapReps, defaultTarget } from '$lib/exercises';
-	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase } from '$lib/setTargets';
+	import { baseOf, targetAt, shiftOf, varies, variesKg, variesReps, planRun, hintForBase, inputId, ownInputId, lastOfItem, followInput } from '$lib/setTargets';
 	import { schedulePush, cancelPush, uploadRef, refreshPush, pushSupport, deviceEnabled, permission, enablePush } from '$lib/push';
 	import { restTitle, timerMessage, countdownMessage, countdownPushes } from '$lib/notifyText.js';
 	import Message from '$lib/Message.svelte';
@@ -78,7 +78,7 @@
 	import { failReason, actionError } from '$lib/safeSend.js';
 	import { pickTips, readTipContext, tipsState, stillShown, shoulderRise } from '$lib/tips';
 	import { RIR_ASK, cardLine, nextSet, plusOptions, plusWhy, blockHintParts } from '$lib/cardline';
-	import { coach, exerciseFlag, legacyAccount } from '$lib/coach';
+	import { asksShoulder, coach, exerciseFlag, legacyAccount } from '$lib/coach';
 	import { swapSuggestions, swapTargetOk } from '$lib/swap.js';
 	import NetOnly from '$lib/NetOnly.svelte';
 	import { homeAvailable } from '$lib/gear.js';
@@ -101,7 +101,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { exNotes, setNote, exerciseHistory, recentWorkSets } from '$lib/exNotes';
-	import { cachedStatsData, loadStatsData, knownEntries } from '$lib/stats';
+	import { cachedStatsData, loadStatsData, knownEntries, shoulderEntries } from '$lib/stats';
 	import { feierLocked, liveFeier, avoidedKeys, showAchievements } from '$lib/achieve';
 	import { progress as progressField } from '$lib/progressField';
 	import { play, moments, glowOnce, drawIcon, space, segmentGlow, REST_END_MS, TIMER_GLOW_MS } from '$lib/motion';
@@ -304,14 +304,19 @@
 
 	// Eingabefelder einmalig beim Laden vorbelegen (nicht während des Renderns). Zeit: Sekunden vom letzten
 	// Mal bzw. die Untergrenze, Zusatzgewicht nur, wenn letztes Mal eines dabei war.
-	function ensureInput(key, reps, tracking) {
-		const L = last[key];
-		const W = (L || []).filter(isWork); // Drop- und Aufwärmsätze zählen nicht
+	function ensureInput(it) {
+		const { reps, tracking } = it;
+		const W = lastOf(it).sets;
 		// Sollwerte je Satz (18. 12. 2026): der Regler zeigt Satz 1 vom letzten Mal, kg und Wdh aus demselben Satz
 		// (sonst speichert ein Tipp ohne Anpassen Wdh, die so nie gemacht wurden, UX-Prüfung E15); ohne Verlauf das Plan-Ziel.
 		const lastReps = W.length ? Number(W[0].reps) || 0 : 0;
-		if (!s.inputs[key]) s.inputs[key] = { kg: W.length ? kgIn(W[0].kg) : '', reps: String(lastReps || defaultReps(reps) || '') };
-		const inp = s.inputs[key]; // erst nach der Zuweisung lesen (Proxy)
+		// Eigener Regler je Item (31. 12. 2026): dieselbe Übung zweimal teilt ihn nicht; Einheiten älterer Stände bringen ihren mit
+		const id = ownInputId(it);
+		// sonst: heute schon gemacht, kommt noch einmal dazu (hinzugefügt, getauscht) → Werte von dort
+		const twin = lastOf(it).own ? null : items.findLast((x) => x.type === 'sets' && x.id !== it.id && x.key === it.key && setsOf(x).length);
+		const given = s.inputs[it.key] ? $state.snapshot(s.inputs[it.key]) : twin && inputOf(twin) ? { ...$state.snapshot(inputOf(twin)), watch: null } : null;
+		if (!s.inputs[id]) s.inputs[id] = given ? { ...given } : { kg: W.length ? kgIn(W[0].kg) : '', reps: String(lastReps || defaultReps(reps) || '') };
+		const inp = s.inputs[id]; // erst nach der Zuweisung lesen (Proxy)
 		if (tracking === 'time' && inp.sec == null) {
 			const prev = W.length ? W[W.length - 1] : null;
 			inp.sec = String(Number(prev?.seconds) || minReps(reps) || defaultReps(reps) || 30);
@@ -319,8 +324,10 @@
 			if (!inp.addKg) inp.kg = '';
 		}
 	}
+	// Arbeitssätze vom letzten Mal für dieses Item (steht die Übung zweimal da: nur sein Teil, `own`)
+	function lastOf(it) { return lastOfItem(last[it.key], (plan?.blocks || []).flatMap((b) => b.items || []), it); }
 	function initInputs() {
-		for (const it of items) if (it.type === 'sets') ensureInput(it.key, it.reps, it.tracking);
+		for (const it of items) if (it.type === 'sets') ensureInput(it);
 	}
 	if (s && plan) initInputs();
 	// Vergessene Einheit (L-G01, 3 h (G)): vor dem ersten persist() prüfen, das `touched` neu setzt
@@ -348,16 +355,17 @@
 	function askEnd() {
 		menu = emptySession ? 'discard' : 'end';
 	}
-	const input = (it) => s.inputs[it.key] || { kg: '', reps: '', sec: '' };
-	const setsOf = (it) => s.sets[it.id] || [];
+	function inputOf(it) { return s.inputs[inputId(s.inputs, it)]; }
+	const input = (it) => inputOf(it) || { kg: '', reps: '', sec: '' };
+	function setsOf(it) { return s.sets[it.id] || []; }
 	// Sollwerte je Satz (setTargets.js): Grundlage = Arbeitssätze vom letzten Mal
-	const baseFor = (it) => baseOf(last[it.key], it.tracking);
+	const baseFor = (it) => baseOf(lastOf(it).sets, it.tracking);
 	/** Vorschau der offenen Sätze: der nächste mit dem Regler, die weiteren wie letztes Mal, um dieselbe kg-Differenz verschoben. */
 	function previewOf(it) {
 		const base = baseFor(it);
 		const from = setsOf(it).length;
 		const n = setCount(it);
-		if (!base.length || from >= n || !s.inputs[it.key]) return [];
+		if (!base.length || from >= n || !inputOf(it)) return [];
 		const first = setFrom(it, input(it));
 		return first ? planRun(base, from, n - 1, first, it.tracking) : [];
 	}
@@ -675,11 +683,13 @@
 	};
 	const hintFor = (it) => {
 		if (it.type !== 'sets') return null;
-		const h = loadHint(last[it.key], recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg, def: defaultStepFor(exByKey[it.key]) }) });
+		// Steht die Übung zweimal da, gilt der Vorschlag für den eigenen Teil; der Verlauf je Übung mischt beide
+		const l = lastOf(it);
+		const h = loadHint(l.sets, l.own ? [] : recentOf(it.key), it.reps, { tracking: it.tracking, step: stepOf(it.key), next: (from, min) => nextLoad(from, min, { key: it.key, plates: plateCfg, steps: stepCfg, def: defaultStepFor(exByKey[it.key]) }) });
 		return hintForBase(breakHold(h, breakDays(it.key)), baseFor(it));
 	};
 	function applyHint(it, h) {
-		const inp = s.inputs[it.key];
+		const inp = inputOf(it);
 		if (h.type === 'time') inp.sec = String(h.seconds);
 		else if (h.type === 'reps') {
 			if (h.why === 'step') inp.kg = kgIn(h.kg);
@@ -692,7 +702,7 @@
 	}
 	// Vorschlag schon übernommen? Gegengewicht: weniger ist mehr; Rückstufung andersherum.
 	function hintTaken(it, h) {
-		const inp = s.inputs[it.key];
+		const inp = inputOf(it);
 		if (!inp) return false;
 		if (h.type === 'time') return num(inp.sec) >= h.seconds;
 		if (h.type === 'reps') return num(inp.reps) >= h.reps;
@@ -795,13 +805,13 @@
 	const flagOf = (it) => (exByKey[it.key] ? exerciseFlag(exByKey[it.key], coachV) : null);
 	// Nur der nächste Satz in Supersatz-Reihenfolge trägt „antippen“ und den betonten Rahmen
 	const nextUp = $derived(s && cur ? nextSet(cur.items.filter((x) => x.type === 'sets' && !skipped(x.block) && !dropped(x)), (x) => setsOf(x).length) : null);
-	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [], kg: num(s.inputs[it.key]?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
+	const plusOf = (it) => plusOptions({ tracking: it.tracking, warm: inputOf(it) ? warmPlan(it, inputOf(it)) : [], kg: num(inputOf(it)?.kg), work: setsOf(it).length, warmed: warmOf(it).length });
 	function openPlus(it) {
 		const opts = plusOf(it);
 		// Geht gerade nichts, kein Sheet ohne Handlung: der Grund steht im Menü ⋯ statt des Knopfs (Review E8, ruhige Einheit)
 		if (opts.none) return;
 		closeToast();
-		const warm = s.inputs[it.key] ? warmPlan(it, s.inputs[it.key]) : [];
+		const warm = inputOf(it) ? warmPlan(it, inputOf(it)) : [];
 		plusFor = { it, opts: plusOf(it), warm: warm.map((w) => `${fmtKg(w.kg)} kg × ${w.reps}`).join(' · '), after: setsOf(it).length };
 	}
 	function plusWarm() {
@@ -942,14 +952,14 @@
 	const hintParts = $derived(cur ? blockHintParts(cur.hint, blockNames(cur.blockId)) : { rest: '', sides: new Set() });
 	const bh = $derived(cur && !skipped(cur.blockId) ? hintParts.rest : '');
 	function step(it, field, dir) {
-		const v = Math.max(0, num(s.inputs[it.key][field]) + dir * stepFor(it.key, field));
-		s.inputs[it.key][field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
+		const v = Math.max(0, num(inputOf(it)[field]) + dir * stepFor(it.key, field));
+		inputOf(it)[field] = field === 'kg' ? kgIn(v) : String(Math.round(v * 100) / 100);
 		persist();
 	}
 	// Stoppuhr für Halteübungen: Antippen startet, erneutes Antippen stoppt und übernimmt die Sekunden.
 	// Über Zeitstempel, damit sie auch bei gesperrtem Bildschirm oder nach dem Neuladen stimmt.
 	function toggleWatch(it) {
-		const inp = s.inputs[it.key];
+		const inp = inputOf(it);
 		if (inp.watch) {
 			inp.sec = String(Math.max(1, Math.min(LIMIT.seconds, Math.round((Date.now() - inp.watch) / 1000))));
 			inp.watch = null;
@@ -958,7 +968,7 @@
 		persist();
 	}
 	function addKg(it) {
-		s.inputs[it.key].addKg = true;
+		inputOf(it).addKg = true;
 		persist();
 	}
 	const elapsed = $derived(s ? elapsedSec(s.clock, now) : 0);
@@ -1063,10 +1073,10 @@
 		if (key && key !== plan.key) {
 			s.swaps[it.id] = key;
 			const tracking = trackingOf(exByKey[key]);
-			ensureInput(key, swapReps(plan, tracking), tracking);
+			ensureInput({ id: it.id, key, reps: swapReps(plan, tracking), tracking });
 		} else {
 			delete s.swaps[it.id];
-			ensureInput(plan.key, plan.reps, plan.tracking ?? trackingOf(exByKey[plan.key]));
+			ensureInput({ id: it.id, key: plan.key, reps: plan.reps, tracking: plan.tracking ?? trackingOf(exByKey[plan.key]) });
 		}
 		if (s.rest?.from === it.id) aimRest();
 		persist();
@@ -1135,7 +1145,7 @@
 		s.added[id] = splitEntry(it, ex, n);
 		syncAdded();
 		const ni = items.find((x) => x.id === id);
-		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
+		if (ni) ensureInput(ni);
 		// Läuft die Pause noch auf die alte Übung, kündigt sie ab jetzt die neue an (Panel, Ansage, Mitteilung)
 		const aimed = s.rest?.from === it.id;
 		if (aimed) aimRest(id);
@@ -1180,7 +1190,7 @@
 		s.added[id] = addEntry(ex, t);
 		syncAdded();
 		const ni = items.find((x) => x.id === id);
-		if (ni) ensureInput(ni.key, ni.reps, ni.tracking);
+		if (ni) ensureInput(ni);
 		persist();
 		const i = steps.findIndex((st) => st.items.some((x) => x.id === id));
 		if (i >= 0) go(i);
@@ -1552,7 +1562,7 @@
 	}
 	// Feiern live (Erfolge D2/J3): Verlauf bekannt, „Schulterwert steigt“ und Schalter „Erfolge zeigen“
 	const statsKnown = $derived(!!statsData?.at);
-	const riseBefore = $derived(!!shoulderRise(pastEntries));
+	const riseBefore = $derived(!!shoulderRise(shoulderEntries(pastEntries, asksShoulder(coachV))));
 	// Nur wenn noch nie geladen: im Studio mit schlechtem Empfang sonst kein Abruf beim Öffnen. Offline bleibt es leer.
 	function fetchStatsIfMissing() {
 		if (statsData?.at || !navigator.onLine) return;
@@ -1577,8 +1587,9 @@
 	}
 	// L-E07/L-E41 (M-12): letztes Arbeitsgewicht (in dieser Einheit, sonst vom letzten Mal) und bisher meiste Wdh
 	function suspectOf(it, rec) {
-		const here = sessionSets(it.key).map((x) => x.set).filter((x) => isWork(x) && !x.check);
-		const lastKg = Number(here.at(-1)?.kg) || Number((last[it.key] || []).filter(isWork).at(-1)?.kg) || 0;
+		const l = lastOf(it);
+		const here = (l.own ? setsOf(it) : sessionSets(it.key).map((x) => x.set)).filter((x) => isWork(x) && !x.check);
+		const lastKg = Number(here.at(-1)?.kg) || Number(l.sets.at(-1)?.kg) || 0;
 		const maxReps = Math.max(0, ...history.filter((x) => x.key === it.key && isWork(x)).map((x) => Number(x.reps) || 0));
 		const why = suspiciousSet(rec, { lastKg, maxReps, range: it.reps, loadRef: loadRefOf(exByKey[it.key] ?? it, it.tracking), tracking: it.tracking });
 		return why ? { ...why, lastKg } : null;
@@ -1610,10 +1621,10 @@
 			editSet = { it, i, kind: 'work', kg: kgIn(list[i].kg), reps: String(list[i].reps), sec: String(list[i].seconds || ''), rpe: Number(list[i].rpe) || 0, failure: !!list[i].failure, err: '', check: list[i].check ? checkQuestion(it, list[i]) : '' };
 			return;
 		} else {
-			if (it.tracking === 'time' && s.inputs[it.key]?.watch) toggleWatch(it);
+			if (it.tracking === 'time' && inputOf(it)?.watch) toggleWatch(it);
 			// laufende Einheit eines älteren Stands ohne Eintrag für diese Übung (EINHEIT-13): erst die Vorgabe anlegen und
 			// zeigen; erfasst wird mit dem nächsten Tipp, nie mit Werten, die noch niemand gesehen hat
-			if (!s.inputs[it.key]) { ensureInput(it.key, it.reps, it.tracking); persist(); return; }
+			if (!inputOf(it)) { ensureInput(it); persist(); return; }
 			const rec = setFrom(it, input(it));
 			if (!rec) return showToast(implausible(it), null);
 			if (i > list.length && !sure) {
@@ -1634,11 +1645,12 @@
 			// `at`: Zeit der Eingabe (vergessene Einheit, L-G01); der Upload übernimmt nur die bekannten Felder
 			while (list.length <= i) list.push({ ...(recs ? recs[list.length - before] : rec), at: Date.now(), ...(why ? { check: why.kind, checkLast: why.lastKg } : {}) });
 			// Regler folgt dem nächsten Satz (Sollwerte je Satz, 18. 12. 2026); Rückgängig stellt ihn wieder her
-			const inp = s.inputs[it.key];
+			const inp = inputOf(it);
 			const prevInp = inp ? { kg: inp.kg, reps: inp.reps } : null;
 			// Nur, was letztes Mal je Satz verschieden war: gleiche Gewichte bzw. Wdh lassen den Regler wie bisher stehen
 			const baseNow = baseFor(it);
 			const nextT = it.tracking !== 'time' && inp && list.length < setCount(it) ? targetAt(baseNow, list, list.length, it.tracking) : null;
+			const twins = carryTwins(it, list.at(-1), list);
 			if (nextT) {
 				if (it.tracking !== 'bodyweight' && variesKg(baseNow)) inp.kg = kgIn(nextT.kg);
 				if (variesReps(baseNow)) inp.reps = String(nextT.reps);
@@ -1649,7 +1661,8 @@
 			rirAsk = it.tracking === 'time' ? null : { itemId: it.id, index: list.length - 1 };
 			const undo = () => {
 				s.sets[it.id].length = before;
-				if (nextT && prevInp) Object.assign(s.inputs[it.key], prevInp);
+				if (nextT && prevInp) Object.assign(inputOf(it), prevInp);
+				twins();
 				if (!was) celebrated.delete(steps[stepIndexOf(it)]?.id); // erneut erfasst = neuer Übergang
 				clearRest();
 			};
@@ -1675,14 +1688,54 @@
 				const lastNo = next === it && setCount(it) >= 2 && setsOf(it).length === setCount(it) - 1 && !feier && voiceOn() ? items.filter((x) => x.type === 'sets').indexOf(it) : null;
 				s.rest = { until: Date.now() + sec * 1000, total: sec, of: it.id, body, title: restTitle(restCount++), ...(next ? { next: `${shortName(next.name)} · Satz ${setsOf(next).length + 1}`, from: next.id } : {}), ...(lastNo != null ? { last: lastNo } : {}) };
 				schedulePush('rest', restRef(), s.rest.until, { title: s.rest.title, body, url: '/einheit' });
-			} else if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
+			} else {
+				// Erster Satz im angekündigten Schritt (Wechsel, noch keine Satzpause): Die Pause davor ist vorbei und verdeckte
+				// sonst die Karte der Partnerübung (31. 12. 2026)
+				const before = s.rest;
+				if (isDone(it)) startTransition(stepIndexOf(it), was, feier);
+				// erst danach: Eine neue Pause ersetzt die Mitteilung selbst, ein Storno davor käme womöglich nach ihr an
+				if (before?.step && before === s.rest && before.step === steps[stepIndexOf(it)]?.id) clearRest();
+			}
 		}
 		persist();
 	}
 
+	/**
+	 * Steht dieselbe Übung später mit denselben Wdh noch einmal da und ist ihr Teil vom letzten Mal nicht bekannt, übernimmt
+	 * ihr Regler die Werte dieses Satzes `v`, solange dort nichts erfasst und nichts verstellt ist (`from` = Sätze, deren
+	 * Werte er schon übernommen haben kann). → Rückgängig
+	 */
+	function carryTwins(it, v, from) {
+		const undo = [];
+		if (v && it.tracking !== 'time') for (const x of items.slice(items.findIndex((y) => y.id === it.id) + 1)) {
+			if (x.type !== 'sets' || x.key !== it.key || x.reps !== it.reps || setsOf(x).length || lastOf(x).own) continue;
+			const to = inputOf(x);
+			if (!to || to === inputOf(it)) continue;
+			const pre = lastOf(x).sets[0];
+			const known = (f, preset) => String(to[f]) === preset || from.some((y) => Number(y[f]) === num(to[f]));
+			if (!known('kg', pre ? kgIn(pre.kg) : '') || !known('reps', String(Number(pre?.reps) || defaultReps(x.reps) || ''))) continue;
+			const { kg, reps } = to;
+			undo.push(() => Object.assign(to, { kg, reps }));
+			Object.assign(to, { kg: kgIn(v.kg), reps: String(v.reps) });
+		}
+		return () => undo.forEach((f) => f());
+	}
+	/** Regler nach einer Änderung an erfassten Sätzen nachrücken (`before` = Sätze davor, `full` = alle erfasst). → Rückgängig */
+	function moveInput(it, before, full) {
+		const inp = inputOf(it);
+		if (!inp) return () => {};
+		const { kg, reps } = inp;
+		const after = $state.snapshot(setsOf(it));
+		const next = followInput(baseFor(it), before, after, { kg: num(kg), reps: num(reps) }, it.tracking, full);
+		if (next.kg != null) inp.kg = kgIn(next.kg);
+		if (next.reps != null) inp.reps = String(next.reps);
+		const twins = carryTwins(it, after.filter(isWork).at(-1), before);
+		return () => { Object.assign(inp, { kg, reps }); twins(); };
+	}
+
 	// Hinweis nach einem Satz: Vergleich mit demselben Satz vom letzten Mal statt „Satz 1 erfasst“ (UX-Prüfung E14)
 	function setLine(it, i, rec) {
-		const prev = (last[it.key] || []).filter(isWork)[i];
+		const prev = lastOf(it).sets[i];
 		const cmp = setVsLast(rec, prev, it.tracking || 'weight_reps');
 		// mit Vergleich ohne Namen: die Übung steht darüber, und bei 360 px bliebe es sonst nicht bei zwei Zeilen (E-089)
 		return cmp ? `Satz ${i + 1}: ${cmp}` : `${shortName(it.name)}: Satz ${i + 1} von ${it.sets}`;
@@ -1765,7 +1818,17 @@
 		else {
 			// an Ort und Stelle ändern: Drop-Sätze des Satzes bleiben erhalten
 			const effort = it.tracking === 'time' ? { rpe: 0, failure: false } : { rpe: editSet.rpe, failure: editSet.failure };
-			Object.assign(s.sets[it.id][i], rec, effort);
+			const before = $state.snapshot(setsOf(it));
+			const full = before.length >= setCount(it);
+			const x = s.sets[it.id][i];
+			// „Stimmt das?“ galt den alten Werten: mit den neuen noch einmal prüfen (sonst zählt der Satz nie als Bestwert)
+			if (x.check && (x.kg !== rec.kg || x.reps !== rec.reps)) {
+				const why = suspectOf(it, rec);
+				if (why) Object.assign(x, { check: why.kind, checkLast: why.lastKg });
+				else { delete x.check; delete x.checkLast; }
+			}
+			Object.assign(x, rec, effort);
+			moveInput(it, before, full);
 		}
 		persist();
 		editSet = null;
@@ -1774,12 +1837,16 @@
 	function deleteEdit() {
 		const { it, i, kind } = editSet;
 		const key = kind === 'warm' ? warmId(it) : it.id;
+		const before = $state.snapshot(setsOf(it));
+		const full = before.length >= setCount(it);
 		const [gone] = (kind === 'warm' ? s.warm[key] : s.sets[key]).splice(i, 1);
+		const back = kind === 'warm' ? null : moveInput(it, before, full);
 		persist();
 		editSet = null;
 		showToast(`${shortName(it.name)}: ${kind === 'warm' ? 'Aufwärmsatz' : `Satz ${i + 1}`} gelöscht`, () => {
 			const list = kind === 'warm' ? s.warm[key] : s.sets[key];
 			if (list && gone) list.splice(i, 0, gone);
+			back?.();
 			persist();
 		});
 	}
@@ -1828,7 +1895,7 @@
 	const warmPlan = (it, inp) => (it.tracking === 'weight_reps' && !setsOf(it).length && !warmOf(it).length ? warmupSets(num(inp.kg), snapFor(it.key)) : []);
 	function addWarmups(it) {
 		if (!s.warm) s.warm = {};
-		s.warm[warmId(it)] = warmPlan(it, s.inputs[it.key]).map((w) => ({ ...w, done: false }));
+		s.warm[warmId(it)] = warmPlan(it, inputOf(it)).map((w) => ({ ...w, done: false }));
 		persist();
 	}
 	function tapWarm(it, i) {
@@ -1908,10 +1975,10 @@
 	const plateDetail = (t) => { const d = t.replace(/ – Scheiben$/, '').replace(/^Scheiben$/, 'kein Gewicht'); return d.charAt(0).toLowerCase() + d.slice(1); };
 	function openPlates(it) {
 		closeToast();
-		plateFor = { it, name: it.name, kg: s.inputs[it.key]?.kg ?? '', setup: setupOf(it.key), dumbbell: perDumbbell(it) };
+		plateFor = { it, name: it.name, kg: inputOf(it)?.kg ?? '', setup: setupOf(it.key), dumbbell: perDumbbell(it) };
 	}
 	function applyPlates(kg) {
-		s.inputs[plateFor.it.key].kg = kgIn(kg);
+		inputOf(plateFor.it).kg = kgIn(kg);
 		persist();
 		plateFor = null;
 	}
@@ -2323,7 +2390,7 @@
 		get restOn() { return restOn; },
 		get editOpen() { return !!editSet; },
 		set editSet(v) { editSet = v; },
-		previewOf, shiftNote, lineOf, step, toggleWatch, addKg, tapWarm, removeWarmups, setAria, tileText, dropLine, sollText, removeAdded, addSet, askable, pickRir, hintFor, hintTaken, hintTitle, hintWhy, applyHint, hintValue, last, openHistory,
+		inputOf, lastOf, previewOf, shiftNote, lineOf, step, toggleWatch, addKg, tapWarm, removeWarmups, setAria, tileText, dropLine, sollText, removeAdded, addSet, askable, pickRir, hintFor, hintTaken, hintTitle, hintWhy, applyHint, hintValue, last, openHistory,
 		get recordMarks() { return recordMarks; },
 		get nextUp() { return nextUp; },
 		get rirInRest() { return rirInRest; },
@@ -2608,7 +2675,7 @@
 		ondone={moreView?.type === 'timer' ? () => { const it = moreView; moreFor = null; toggleCheck(it); } : undefined} doneOn={moreView?.type === 'timer' && !!s.checks[moreView.id]}
 		onaddsec={moreView?.type === 'timer' && zone2Block(moreView) ? () => { const b = moreView.block; moreFor = null; addSection(b); } : undefined}
 		onswitchdev={moreView?.type === 'timer' && switchable(moreView) ? () => { const it = moreView; moreFor = null; switchDevice(it); } : undefined}
-		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} plates={moreView?.tracking === 'weight_reps' && !s.ended && !isDone(moreView) && s.inputs[moreView.key] && setupOf(moreView.key) ? plateDetail(plateLabel(moreView, s.inputs[moreView.key])) : ''} onplates={() => { const it = moreView; moreFor = null; openPlates(it); }} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
+		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} plates={moreView?.tracking === 'weight_reps' && !s.ended && !isDone(moreView) && inputOf(moreView) && setupOf(moreView.key) ? plateDetail(plateLabel(moreView, inputOf(moreView))) : ''} onplates={() => { const it = moreView; moreFor = null; openPlates(it); }} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
 		pairName={moreView && !s.ended ? pairCandidate(items, moreView)?.name || '' : ''} paired={!!(moreView?.paired || moreView?.pairedWith)} canDrop={!!moreView && moreView.type !== 'timer' && canDrop(moreView)} plusWhy={moreView?.type === 'sets' && !s.ended && plusOf(moreView)?.none ? plusWhy(plusOf(moreView)) : ''} onplus={moreView?.type === 'sets' && !s.ended && plusOf(moreView) && !plusOf(moreView).none ? () => { const it = moreView; moreFor = null; openPlus(it); } : undefined} onswap={moreView?.type === 'sets' && !isDone(moreView) ? () => { const it = moreView; moreFor = null; openSwap(it); } : undefined} prepWarn={moreView && prepItem(moreView) ? prepItemWarn(moreView) : ''}
 		onhelp={() => moreHelp(moreView)} onhistory={() => openHistory(moreView)} ongear={() => { gearFor = moreView; moreFor = null; }} onpair={() => pairNext(moreView)} onunpair={() => unpair(moreView)} ondrop={() => dropItem(moreView)} blockSkip={moreView ? blockSkipOf(moreView.block) : null} onskipblock={(bs) => skipBlock(bs)} onremove={moreView && moreView.type !== 'timer' && (moreView.swappedFrom ?? moreView).key && !moreView.added ? () => openRemove(moreView) : undefined} blockHint={moreView && cur?.kind === 'sets' && solo && moreView.id === solo.id && bh ? `${cur.blockName || 'Block'}: ${bh}` : ''} onclose={() => (moreFor = null)} />
 	<BottomSheet open={!!blockMore && !moreFor} onclose={() => (blockMore = null)} title={blockSkipOf(blockMore)?.name ?? ''}>

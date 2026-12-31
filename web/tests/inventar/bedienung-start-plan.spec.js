@@ -61,7 +61,7 @@ function way(page, id, task) {
 }
 
 // Bestand: Plan Mo Kraft 16:00, Mi Ausdauer 08:00 (Bonus), Fr Kraft 16:00; Verlauf seit Ende November
-const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Krafttag', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
+const at = (iso, sets, extra = {}) => ({ started: iso, kind: 'kraft', title: 'Ganzkörper · Kraft', template: 'own_gk', duration_min: 55, shoulder: 1, rpe: 7, sets, cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'crosstrainer', minutes: 8 }], ...extra });
 const SETS = (kg) => [{ key: 'bp', kg, reps: 12 }, { key: 'bp', kg, reps: 11 }, { key: 'lz', kg: 35, reps: 12 }, { key: 'br', kg: 30, reps: 12 }];
 function stock(extra = []) {
 	const p = presetRoutines();
@@ -81,7 +81,7 @@ test('S1 geplante Einheit starten (Mo 9:00)', async ({ page }) => {
 	await snap(page, 's1-01-start');
 	const W = way(page, 'S1', 'Geplante Einheit starten');
 	await W.start();
-	await W.tap(page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' }), 'Starten');
+	await W.tap(page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' }), 'Starten');
 	await page.waitForURL(/einheit/);
 	await snap(page, 's1-02-einheit');
 	W.done();
@@ -94,7 +94,7 @@ test('S1b spät am Abend (Mo 20:30) und Nochmal starten', async ({ page }) => {
 	await snap(page, 's1b-01-spaet');
 	const W = way(page, 'S1b', 'Geplante Einheit spät starten (Planzeit vorbei)');
 	await W.start();
-	await W.tap(page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' }), 'Starten');
+	await W.tap(page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' }), 'Starten');
 	await page.waitForURL(/einheit/);
 	W.done();
 });
@@ -212,7 +212,7 @@ test('S5 laufende Einheit fortsetzen (Tab-Wechsel, Neuladen, zweites Gerät)', a
 	await clock(page, '2026-12-14T15:00:00Z');
 	const db = await mockApi(page, { preset: stock() });
 	await login(page);
-	await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' }).click();
+	await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' }).click();
 	await page.waitForURL(/einheit/);
 	await page.waitForTimeout(800);
 	// Weg aus der Einheit: wohin führt man zurück? Tab-Leiste gibt es in /einheit nicht
@@ -248,7 +248,7 @@ test('S6 Tipp lesen und ausblenden', async ({ page }) => {
 	await mockApi(page, { preset: stock() });
 	await login(page);
 	// Tipp „Werte am Gerät eintragen“ erscheint nur mit laufender Einheit von heute
-	await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' }).click();
+	await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' }).click();
 	await page.waitForURL(/einheit/);
 	await page.goto('/');
 	await page.waitForTimeout(1200);
@@ -278,7 +278,7 @@ test('S7 wartende Uploads erkennen und hochladen', async ({ page, context }) => 
 	let fail = false;
 	await mockApi(page, { preset: stock(), offline: () => off, failWrites: () => fail });
 	await login(page);
-	await page.getByRole('button', { name: 'Starten: Ganzkörper · Krafttag' }).click();
+	await page.getByRole('button', { name: 'Starten: Ganzkörper · Kraft' }).click();
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
 	fail = true;
 	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
@@ -386,7 +386,7 @@ test('P2 Routine bearbeiten', async ({ page }) => {
 	await page.goto('/plan');
 	const W = way(page, 'P2', 'Routine: Übung hinzufügen, Sätze +1, Pause, entfernen, speichern');
 	await W.start();
-	await W.tap(page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Krafttag/ }), 'Routine öffnen');
+	await W.tap(page.locator('#routinen').getByRole('link', { name: /Ganzkörper · Kraft/ }), 'Routine öffnen');
 	await snap(page, 'p2-01-editor');
 	const add = page.locator('article[aria-label="Block Kraft"]').getByRole('button', { name: /Übungen hinzufügen|Übung hinzufügen/ });
 	await W.tap(add, 'Übungen hinzufügen (Block Kraft)');
@@ -429,7 +429,7 @@ test('P2b Routine: Block-Sheet, Cardio, Sortieren, Zurück mit ungespeicherten �
 	await page.keyboard.press('Escape');
 	const sort = page.getByRole('button', { name: 'Sortieren' });
 	if (await sort.count()) { await sort.click(); await snap(page, 'p2b-03-sortieren'); await page.getByRole('button', { name: 'Fertig' }).click(); }
-	await page.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Krafttag X');
+	await page.fill('input[aria-label="Name der Routine"]', 'Ganzkörper · Kraft X');
 	await page.getByRole('button', { name: 'Zurück zum Plan' }).click();
 	await page.waitForTimeout(800);
 	await snap(page, 'p2b-04-zurueck-dirty');

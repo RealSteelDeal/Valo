@@ -88,3 +88,24 @@ test('cacheExerciseArchived zieht die Archiv-Marke im Cache nach, ohne Cache ode
 	cacheExerciseArchived('e1', false);
 	assert.deepEqual(cachedCatalog().exercises.map((e) => e.archived), [false, false]);
 });
+
+test('mergeCoach: Einschränkungen je Bereich und Seite', async () => {
+	const { mergeCoach } = await import('../../src/lib/coach.js');
+	const r = (area, side = '', note = '') => ({ area, side, kind: '', avoid: [], ask: [], note });
+	const ids = (o) => o.restrictions.map((x) => [x.area, x.side, x.note]);
+	const base = { restrictions: [r('knie', 'links'), r('schulter')] };
+	// hier das Knie geändert, dort der Rücken dazu und die Schulter entfernt
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('knie', 'links', 'neu'), r('schulter')] }, { restrictions: [r('knie', 'links'), r('ruecken')] })), [['knie', 'links', 'neu'], ['ruecken', '', '']]);
+	// beide dieselbe: dieses Gerät; hier entfernt, dort geändert: bleibt
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('knie', 'links', 'hier')] }, { restrictions: [r('knie', 'links', 'dort'), r('schulter', '', 'dort')] })), [['knie', 'links', 'hier'], ['schulter', '', 'dort']]);
+	// hier entfernt, dort unverändert: weg
+	assert.deepEqual(ids(mergeCoach(base, { restrictions: [r('schulter')] }, base)), [['schulter', '', '']]);
+	// zweimal derselbe Bereich: keine geht verloren, mit einem und mit zwei Geräten
+	const two = [r('sonstiges', '', 'Leiste'), r('sonstiges', '', 'Nacken')];
+	assert.equal(mergeCoach({ restrictions: [two[0]] }, { restrictions: two }, { restrictions: [two[0]] }).restrictions.length, 2);
+	assert.deepEqual(mergeCoach({ restrictions: two }, { restrictions: [two[1]] }, { restrictions: two }).restrictions, [two[1]]);
+	assert.equal(mergeCoach({ restrictions: two }, { restrictions: two, minutes: 60 }, { restrictions: [...two, r('knie')] }).restrictions.length, 3);
+	// Trainingsprofil hier gelöscht, dort eine Einschränkung geändert: gelöscht bleibt gelöscht
+	const gone = mergeCoach(base, { v: 1, cleared: true, restrictions: [] }, { restrictions: [r('knie', 'links', 'dort')] });
+	assert.deepEqual([gone.cleared, gone.restrictions], [true, []]);
+});

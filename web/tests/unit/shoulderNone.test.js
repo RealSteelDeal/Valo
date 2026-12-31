@@ -2,10 +2,11 @@ import '../helpers/tz.js';
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shoulderOf, shoulderSeries, toCsv } from '../../src/lib/stats.js';
-import { shoulderRise } from '../../src/lib/tips.js';
+import { shoulderOf, shoulderEntries, shoulderSeries, toCsv } from '../../src/lib/stats.js';
+import { shoulderRise, tipContext } from '../../src/lib/tips.js';
 import { currentWeek, weekForAccount } from '../../src/lib/localNotify.js';
 import { serverToForm, pendingToForm } from '../../src/lib/edit.js';
+import { planUpdate } from '../../src/lib/planupdate.js';
 
 // UX-Prüfung E2: Schulterwert startet leer; „nicht angegeben“ (shoulder_none) ist kein Wert 0.
 
@@ -41,4 +42,19 @@ test('Bearbeiten übernimmt „nicht angegeben“ ins Formular', () => {
 	const catalog = { exercises: [], templates: [] };
 	assert.equal(serverToForm({ session: { kind: 'kraft', started: '2026-12-01 17:00:00.000Z', shoulder: 0, shoulder_none: true }, sets: [], cardio: [] }, catalog).shoulder, null);
 	assert.equal(pendingToForm({ session: { kind: 'kraft', started: '2026-12-01T17:00:00.000Z', shoulder: 5 }, sets: [], cardio: [] }, catalog).shoulder, 5);
+});
+
+test('Ohne Schulter-Einschränkung gelten gespeicherte Werte in Anzeige, Tipp und „Plan aktualisieren“ als nicht angegeben (31. 12. 2026)', () => {
+	const now = new Date(2026, 11, 20, 12);
+	const entries = [1, 1, 2, 1, 1, 2, 1, 1, 5].map((shoulder, i) => ({ started: new Date(2026, 11, 5 + i, 17).toISOString(), kind: 'kraft', shoulder, sets: [], cardio: [] }));
+	const none = { v: 1, restrictions: [] };
+	const shoulder = { v: 1, restrictions: [{ area: 'schulter', avoid: [], ask: [] }] };
+	assert.equal(shoulderEntries(entries, true), entries);
+	assert.equal(shoulderSeries(shoulderEntries(entries, false)).length, 0);
+	assert.equal(entries.at(-1).shoulder, 5); // der gespeicherte Stand bleibt
+	const s3 = (coach) => planUpdate({ entries, coach, now }).week.filter((r) => r.signal === 'S3').length;
+	assert.equal(shoulderRise(tipContext({ entries, coach: none, now }).entries), null);
+	assert.ok(shoulderRise(tipContext({ entries, coach: shoulder, now }).entries));
+	assert.equal(s3(none), 0);
+	assert.equal(s3(shoulder), 1);
 });

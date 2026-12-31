@@ -4,5 +4,5 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { legacyTarget } from '$lib/nav';
-	onMount(() => { goto(legacyTarget('/auswertung', location.search, location.hash), { replaceState: true }); });
+	onMount(() => { goto(legacyTarget('/auswertung', location.search, location.hash), { replace: true }); });
 </script>

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -349,5 +350,42 @@ func TestLastEnd(t *testing.T) {
 	}
 	if r := e.do("POST", "/api/live/end", map[string]any{"sid": sid, "device": strings.Repeat("x", 21)}, u); r.code != 400 {
 		t.Fatalf("Gerät zu lang: %d", r.code)
+	}
+}
+
+// N12: Eine liegengebliebene Einheit wird nach 7 Tagen geleert, zählt aber nicht als beendet: Das Gerät, das sie noch
+// hat, lädt sie wieder hoch.
+func TestCleanupIdle(t *testing.T) {
+	e := setup(t)
+	idle, fresh := newUser(t, true, false), newUser(t, true, false)
+	for _, u := range []*core.Record{idle, fresh} {
+		if r := e.do("PUT", "/api/live", put("20261214120000-idle", 0, "w1", map[string]any{"step": 2}), u); r.code != 200 {
+			t.Fatalf("Stand: %d %s", r.code, r.body)
+		}
+	}
+	age := func(u *core.Record, d time.Duration) {
+		at := time.Now().Add(-d).UTC().Format(types.DefaultDateLayout)
+		if _, err := testApp.DB().NewQuery("UPDATE live_sessions SET updated = {:t} WHERE user = {:u}").Bind(dbx.Params{"t": at, "u": u.Id}).Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	age(idle, IdleAge+time.Hour)
+	age(fresh, IdleAge-time.Hour)
+	if n, err := e.s.Cleanup(time.Now()); err != nil || n != 1 {
+		t.Fatalf("Aufräumen: %d %v", n, err)
+	}
+	m := e.do("GET", "/api/live", nil, idle).json(t)
+	if m["state"] != nil || m["sid"] != "20261214120000-idle" || m["rev"] != float64(1) || len(m["ended"].([]any)) != 0 {
+		t.Fatalf("geleert: %v", m)
+	}
+	if e.do("GET", "/api/live", nil, fresh).json(t)["state"] == nil {
+		t.Fatal("jüngerer Stand geleert")
+	}
+	age(idle, IdleAge+time.Hour)
+	if n, _ := e.s.Cleanup(time.Now()); n != 0 {
+		t.Fatalf("schon geleert: %d", n)
+	}
+	if r := e.do("PUT", "/api/live", put("20261214120000-idle", 1, "w2", map[string]any{"step": 3}), idle); r.code != 200 {
+		t.Fatalf("Gerät lädt wieder hoch: %d %s", r.code, r.body)
 	}
 }

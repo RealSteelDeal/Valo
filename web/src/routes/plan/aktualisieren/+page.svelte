@@ -61,6 +61,7 @@
 	let bodyV = $state(bodyLog.get());
 	let online = $state(true);
 	let hold = $state(false); // Halteplan (1 Krafttag) nur auf ausdrücklichen Wunsch (A3)
+	const HOLD_KEY = 'S4:w:halten';
 	let picks = $state({}); // eigene Häkchen je Zeile; sonst gilt die Vorauswahl (A4)
 	let why = $state(null);
 	let busy = $state(false);
@@ -87,6 +88,12 @@
 	const empty = $derived(!withChanges.length && !result.week.length);
 	const chosen = $derived(selectedRows(result, picks));
 	const wait = $derived(waiting(result));
+	// Halteplan steht da: derselbe Knopf nimmt ihn wieder weg (samt Haken)
+	const holdShown = $derived(hold && result.week.some((x) => x.key === HOLD_KEY));
+	function toggleHold() {
+		hold = !holdShown;
+		if (!hold) picks = Object.fromEntries(Object.entries(picks).filter(([k]) => k !== HOLD_KEY));
+	}
 	// Einstieg über soll_missed: misst Sätze, nicht Krafttage → zuerst die Sätze je Gruppe (S14) als Ursache zeigen
 	const fromSoll = $derived(from === 'soll');
 	const s14 = $derived(result.week.filter((x) => x.signal === 'S14'));
@@ -327,8 +334,8 @@
 			{:else}
 				<p class="big">Nichts zu ändern – deine Routinen passen zu deinen Einheiten.</p>
 			{/if}
-			{#if result.holdOffer && !hold}
-				<button class="tl-textbtn tb" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
+			{#if result.holdOffer}
+				<button class="tl-textbtn tb" onclick={toggleHold}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
 			{/if}
 			{#if online}
 				<a class="tl-textbtn tb" href={NEW_PLAN_PATH}>Ganz neuen Plan vorschlagen</a>
@@ -357,8 +364,8 @@
 			</section>
 		{/each}
 		{#if !fromSoll}{@render weekCard()}{/if}
-		{#if result.holdOffer && !hold}
-			<button class="tl-textbtn tb hold" onclick={() => (hold = true)}>Nur halten? Halteplan mit 1× Kraft zeigen</button>
+		{#if result.holdOffer || holdShown}
+			<button class="tl-textbtn tb hold" onclick={toggleHold}>{holdShown ? 'Halteplan mit 1× Kraft ausblenden' : 'Nur halten? Halteplan mit 1× Kraft zeigen'}</button>
 		{/if}
 		{#if quiet.length}
 			<p class="note">Ohne Vorschläge: {quiet.map((r) => routineLabel(r.name)).join(', ')}</p>

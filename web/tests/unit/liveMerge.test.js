@@ -231,3 +231,29 @@ test('„Nicht mehr im Studio?“: die Antwort bleibt je Gerät und zählt nicht
 	assert.equal(m.conflicts.length, 0);
 	assert.equal(dataChanged(base, { ...base, studioAsked: 'stay' }), false);
 });
+
+test('planSync: liegengebliebene Einheit am Server geleert (N12) – wer sie noch hat, lädt sie wieder hoch, sonst passiert nichts', () => {
+	const cur = { sid: 's1', rev: 4, state: null, ended: [], stale: [], wid: 'w' };
+	const m = { sid: 's1', rev: 4, base: clone(base), dirty: false, pending: null, ended: [], gone: [] };
+	assert.deepEqual(planSync(clone(base), m, cur), { do: 'push' });
+	assert.deepEqual(planSync(clone(base), { ...m, rev: 2, dirty: true }, cur), { do: 'push' });
+	assert.deepEqual(planSync(null, { ...m, sid: '', base: null }, cur), { do: 'none' });
+});
+
+test('mergeLive: „Rest kürzen“ auf zwei Geräten zählt beides in plan.budget zusammen, ohne zu fragen', () => {
+	const plan = { blocks: [{ id: 'k', items: [{ id: 'a' }, { id: 'b' }] }] };
+	const cut = (to, n, change, skip) => ({ minutes: 30, rest: true, from: 60, to, changes: [change], cut: n, skip });
+	const l = { sid: 's', plan: { ...plan, budget: cut(45, 1, 'A 2 statt 3', []) }, less: { a: 1 } };
+	const r = { sid: 's', plan: { ...plan, budget: cut(50, 2, 'B 1 statt 3', ['d']) }, less: { b: 2 } };
+	const m = mergeLive({ sid: 's', plan }, l, r);
+	assert.deepEqual(m.conflicts, []);
+	assert.deepEqual(m.state.less, { a: 1, b: 2 });
+	assert.deepEqual(m.state.plan.budget, { minutes: 30, rest: true, from: 60, to: 45, changes: ['A 2 statt 3', 'B 1 statt 3'], cut: 3, skip: ['d'] });
+	assert.deepEqual(m.state.plan.blocks, plan.blocks);
+	// gekürzter Start, danach nur dort noch einmal gekürzt
+	const start = { sid: 's', plan: { ...plan, budget: cut(45, 1, 'A', []) } };
+	const more = { ...cut(30, 2, 'A', []), changes: ['A', 'B'] };
+	assert.deepEqual(mergeLive(start, { ...start, step: 2 }, { ...start, plan: { ...plan, budget: more } }).state.plan.budget, more);
+	// verschiedene Blöcke bleiben eine Frage
+	assert.deepEqual(mergeLive({ sid: 's', plan }, { ...l, plan: { blocks: [] } }, { ...r, plan: { blocks: [{ id: 'x', items: [] }] } }).conflicts, ['plan']);
+});

@@ -94,7 +94,7 @@
 	function target() {
 		return safeTarget(new URLSearchParams(location.search).get('ziel'));
 	}
-	const leave = () => goto(target(), { replaceState: true }).catch(() => goto('/', { replaceState: true })); // Ziel ohne Seite: Start
+	const leave = () => goto(target(), { replace: true }).catch(() => goto('/', { replace: true })); // Ziel ohne Seite: Start
 
 	function decide(x, again) {
 		const asked = Math.max(onboarding.get()?.privacy || 0, record?.onboarding?.privacy || 0);
@@ -106,7 +106,7 @@
 	}
 
 	onMount(() => {
-		if (!pb.authStore.isValid) { goto('/', { replaceState: true }); return; }
+		if (!pb.authStore.isValid) { goto('/', { replace: true }); return; }
 		online = navigator.onLine;
 		back = new URLSearchParams(location.search).has('erneut');
 		const on = () => (online = true);

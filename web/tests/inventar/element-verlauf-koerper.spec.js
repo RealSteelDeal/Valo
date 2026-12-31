@@ -20,7 +20,7 @@ function preset({ sessions = true, acts = true, extra = 0 } = {}) {
 	const list = [];
 	const dates = ['2026-11-16', '2026-11-19', '2026-11-23', '2026-11-26', '2026-11-30', '2026-12-03', '2026-12-07', '2026-12-10'];
 	dates.forEach((d, i) => {
-		list.push({ started: `${d}T16:00:00Z`, kind: 'kraft', title: 'Ganzkörper · Krafttag', duration_min: 60, shoulder: i % 3, rpe: 7, note: i === 7 ? 'Schulter rechts etwas zu spüren, Bankdrücken leichter genommen.' : '', sets: [
+		list.push({ started: `${d}T16:00:00Z`, kind: 'kraft', title: 'Ganzkörper · Kraft', duration_min: 60, shoulder: i % 3, rpe: 7, note: i === 7 ? 'Schulter rechts etwas zu spüren, Bankdrücken leichter genommen.' : '', sets: [
 			{ key: 'kh_bank', kg: 16 + i, reps: 10 }, { key: 'kh_bank', kg: 16 + i, reps: 9, rpe: 2 },
 			{ key: 'lh_bank', kg: 50 + i * 2.5, reps: 8 }, { key: 'lh_bank', kg: 50 + i * 2.5, reps: 8, type: i === 7 ? 'drop' : '' },
 			{ key: 'bp', kg: 80 + i * 5, reps: 12, type: i === 0 ? 'warmup' : '' }, { key: 'bp', kg: 90 + i * 5, reps: 12, failure: i === 6 }
@@ -31,7 +31,7 @@ function preset({ sessions = true, acts = true, extra = 0 } = {}) {
 	});
 	for (let k = 0; k < extra; k++) {
 		const d = new Date(Date.UTC(2026, 5, 1 + k * 4, 16));
-		list.unshift({ started: d.toISOString(), kind: 'kraft', title: k === 0 ? 'Oberkörper Drücken und Ziehen mit Schulter-Vorbereitung und langem Namen' : 'Ganzkörper · Krafttag', duration_min: 55, shoulder: k % 4, rpe: 6 + (k % 3), sets: [{ key: 'kh_bank', kg: 12 + k * 0.2, reps: 10 }, { key: 'lh_bank', kg: 40 + k * 0.5, reps: 8 }, { key: 'bp', kg: 70 + k, reps: 12 }], cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'rad', minutes: 8, watts: 80 + k }] });
+		list.unshift({ started: d.toISOString(), kind: 'kraft', title: k === 0 ? 'Oberkörper Drücken und Ziehen mit Schulter-Vorbereitung und langem Namen' : 'Ganzkörper · Kraft', duration_min: 55, shoulder: k % 4, rpe: 6 + (k % 3), sets: [{ key: 'kh_bank', kg: 12 + k * 0.2, reps: 10 }, { key: 'lh_bank', kg: 40 + k * 0.5, reps: 8 }, { key: 'bp', kg: 70 + k, reps: 12 }], cardio: [{ phase: 'aufwaermen', role: 'warm', device: 'rad', minutes: 8, watts: 80 + k }] });
 	}
 	list.push({ started: '2026-12-12T08:00:00Z', kind: 'ausdauer', title: 'Ausdauer', duration_min: 40, cardio: [{ phase: 'ausdauer', role: 'main', device: 'laufband', minutes: 35, speed_kmh: 6.5, incline_pct: 4, avg_hr: 128 }] });
 	return { ...p, ...presetSessions(list), activities: acts ? [{ id: 'act1', user: 'u1', client_id: 'ca1', started: '2026-12-13T09:00:00Z', duration_min: 90, type: 'wandern', intensity: 'mittel', km: 8, note: '' }] : [] };

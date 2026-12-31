@@ -27,7 +27,7 @@
 	import { parsePbDate, isLegacyAccount } from '$lib/legacy';
 	import { onboarding, needsOnboarding, showSetupCard, withOnboarding } from '$lib/onboarding';
 	import { cachedPhaseLog, phaseAt, dayKey } from '$lib/phase';
-	import { loadStatsData, STATS_FRESH_MS, cachedStatsData, buildEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
+	import { loadStatsData, STATS_FRESH_MS, cachedStatsData, buildEntries, shoulderEntries, buildActivities, weekSummary, streakFor, weekStart, weekMet } from '$lib/stats';
 	import { monthLine, monthReview, reviewText, everyWeekIn } from '$lib/monthStats';
 	import { readNotify } from '$lib/notify';
 	import { goalLog, goalOf, adoptPlanGoal, sollMinutes } from '$lib/goal';
@@ -76,7 +76,7 @@
 	import { unlockAudio } from '$lib/sound';
 	import TipCard from '$lib/TipCard.svelte';
 	import { pickTips, tipContext } from '$lib/tips';
-	import { coach } from '$lib/coach';
+	import { asksShoulder, coach } from '$lib/coach';
 	import { breakNotes, reasonOf, setReason, restoreNotes } from '$lib/breakNotes';
 	import { introTrack, INTRO_STEP } from '$lib/intro';
 	import { photoTurn, plannedDevice, cardioLast } from '$lib/photoTurn';
@@ -136,10 +136,10 @@
 		qerr = { ...qerr, [o.key]: '' };
 		today = new Date();
 	}
-	// Ohne Heute- und Nächstes-Karte steht „Training starten“ immer darin (der Weg zum Training)
+	// Ohne Heute- und Nächstes-Karte und in der Pause steht „Training starten“ immer darin (der Weg zum Training)
 	const allRows = $derived.by(() => {
 		const rows = quickRows(quickSel, qOptions).filter((o) => o.kind !== 'routine' || shown.length || !catalog.templates.length);
-		const force = !hasToday && !nextUp && shown.length > 0 && !rows.some((o) => o.kind === 'routine');
+		const force = (pausedHero || (!hasToday && !nextUp)) && shown.length > 0 && !rows.some((o) => o.kind === 'routine');
 		return force ? [qOptions.find((o) => o.kind === 'routine'), ...rows] : rows;
 	});
 	const firstLocked = $derived(allRows.find((o) => o.kind === 'measure' && qLocked(o))?.key);
@@ -157,7 +157,9 @@
 	// Gerade hochgeladene zählen, bis der Auswertungsstand sie enthält (sonst springt „erledigt“ kurz zurück).
 	// Gerade gelöscht und noch zurückholbar (L-W05) steht nicht mehr da
 	let hidden = $state(hiddenIds());
-	const entries = $derived(statsData ? buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog).filter((e) => !hidden.has(e.id)) : []);
+	// Schulterwert nur mit Schulter-Einschränkung im Profil (Lukas 31. 12. 2026)
+	let coachV = $state(coach.get());
+	const entries = $derived(statsData ? shoulderEntries(buildEntries(statsData, [...outbox, ...recentUploads(uploaded, statsData.at)], catalog).filter((e) => !hidden.has(e.id)), asksShoulder(coachV)) : []);
 	// Aktivitäten außerhalb (P4-2): Server + Warteschlange + eben hochgeladene (bis der Auswertungsstand sie kennt).
 	let actQueue = $state(readActivityQueue());
 	let actUploaded = $state(readUploadedActivities());
@@ -232,7 +234,8 @@
 	const studioArgs = $derived({ running: !!live.s, lastEnd, plannedToday: !!todayRoutine, doneToday: todayState.done.length > 0 && !todayState.next, quiet: setup || !!pz.current || !!earlySlot });
 	const DAY_SHORT_MO = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 	// Pause (L-S07, seit 30. 12. 2026 mit Foto): statt STARTEN die Karte „Noch n Tage Pause“ mit „Pause heute beenden“; starten bleibt über „Andere Routine starten“
-	const pausedHero = $derived(!!pz.current && !live.s && !setup);
+	// auch neben einer laufenden Einheit (31. 12. 2026): die Pause endet nicht, weil jemand doch trainiert
+	const pausedHero = $derived(!!pz.current && !setup);
 	// Erster Termin nach der Pause: „Danach geht’s weiter“
 	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pauseSpan.to}T12:00:00`), paused: pdays, days: 56 }) : null);
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
@@ -517,7 +520,7 @@
 		}
 		onbV = onboarding.get();
 		if (!needsOnboarding({ record, fresh, sessions, outbox: readOutbox().length, live: !!live.s, state: onbV, coach: coach.get() })) return false;
-		goto('/willkommen', { replaceState: true });
+		goto('/willkommen', { replace: true });
 		return true;
 	}
 	function hideSetup() {
@@ -588,7 +591,8 @@
 	// Tipp einmal beim Öffnen wählen und bis zum Verlassen halten (markShown macht die Karte selbst).
 	let startTip = $state(null);
 	// nach dem Anmelden (LoginView): Tipp wählen und laden
-	const afterLogin = () => { pickStartTip(); return load(); };
+	// Das Profil gleich holen: bis zum nächsten Abgleich gälte sonst der Rückfall mit Schulter (Werte, Meiden)
+	const afterLogin = () => { pickStartTip(); coach.sync(); return load(); };
 	function pickStartTip() {
 		if (!pb.authStore.isValid) return;
 		const now = new Date();
@@ -688,6 +692,7 @@
 		const unNotes = breakNotes.on((v) => (notes = v));
 		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
+		const unCoach = coach.on((v) => (coachV = v));
 		const unProf = profileField.on((v) => (sex = readProfile(v).sex));
 		const wake = () => { if (document.visibilityState === 'visible') today = new Date(); };
 		document.addEventListener('visibilitychange', wake);
@@ -697,7 +702,7 @@
 		// laden“ sonst vor „Anmeldung prüfen“ in der Ladezeile
 		const planLoad = load();
 		queueMicrotask(() => introTrack(INTRO_STEP.plan, planLoad));
-		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unNotes(); unPr(); unOnb(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
+		return () => { removeEventListener('online', on); removeEventListener('offline', off); un(); unAct(); unGoal(); unBody(); unMore(); unProg(); unNotes(); unPr(); unOnb(); unCoach(); unProf(); offWait(); document.removeEventListener('visibilitychange', wake); };
 	});
 	setStart({
 		STATUS_ICON,

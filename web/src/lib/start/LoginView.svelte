@@ -65,7 +65,7 @@
 			if (fresh) { location.replace(reset ? '/?passwort=neu' : '/'); return; }
 			if (reset) toast.show(RESET_OK, null, { ms: 4000, kind: 'check' });
 			to = await consentTarget();
-			if (to) await goto(to, { replaceState: true });
+			if (to) await goto(to, { replace: true });
 		} finally {
 			// beim Neuladen (fresh) bleibt die Sperre, bis die Seite weg ist
 			if (!fresh) { loginGate.pending = false; signing = false; }

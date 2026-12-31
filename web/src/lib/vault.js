@@ -566,7 +566,7 @@ export function keyStore({ idb = globalThis.indexedDB, name = VAULT_DB, wait = C
 		},
 		async put(uid, entry) {
 			// `<uid>:old` = alter Schlüssel, bis die Fotos umgepackt sind (vaultKey.js)
-			if (!UID_RE.test(String(uid || '').replace(/:old$/, '')) || !KID_RE.test(entry?.kid || '') || !entry.key) throw new VaultError('form', 'entry');
+			if (!UID_RE.test(String(uid || '').replace(/:old[23]?$/, '')) || !KID_RE.test(entry?.kid || '') || !entry.key) throw new VaultError('form', 'entry');
 			if (entry.key.extractable) throw new VaultError('form', 'extractable');
 			mem.set(uid, { kid: entry.kid, key: entry.key });
 			if (!persistent) return false;

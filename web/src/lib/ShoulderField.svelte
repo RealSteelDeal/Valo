@@ -1,7 +1,7 @@
 <!--
 	Schulterwert 0–10 im Abschluss der Einheit und beim Bearbeiten: eine Beschriftung mit der Skala, direkt dahinter
 	der Info-Knopf (Verschlanken N10) mit einer Blase unter der Zeile (kurze Erklärung ohne Daten und Quelle). Seit 19. 12. 2026
-	nur mit Schulter-Einschränkung im Profil oder vorhandenem Wert (`asksShoulder`, Aufrufer); die Listen zeigen weiter nur „Schulter 2“. Seit 19. 12. 2026 ein Regler (`ScaleSlider`, Lukas, Variante B;
+	nur mit Schulter-Einschränkung im Profil (`asksShoulder`, Aufrufer); die Listen zeigen weiter nur „Schulter 2“. Seit 19. 12. 2026 ein Regler (`ScaleSlider`, Lukas, Variante B;
 	vorher Knopfraster L-E16). Startet leer (null = nicht angegeben, UX-Prüfung E2), der Regler zeigt dann einen
 	gestrichelten Griff; „Wert entfernen“ setzt wieder auf leer.
 -->

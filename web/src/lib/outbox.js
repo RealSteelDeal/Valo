@@ -149,7 +149,12 @@ function oneTab(fn) {
 	});
 }
 
-export function flush() {
+// Unbekannte Übung: Katalog höchstens alle 5 min frisch holen (G), außer jemand tippt „Erneut versuchen“ (`fresh`)
+const ASK_EVERY_MS = 5 * 60000;
+let askedAt = { keys: '', at: 0 };
+
+export function flush({ fresh = false } = {}) {
+	if (fresh) askedAt = { keys: '', at: 0 };
 	if (!running) running = oneTab(doFlush).finally(() => (running = null));
 	return running;
 }
@@ -293,10 +298,12 @@ async function doFlush() {
 				// einmal frisch holen. Fehlt sie danach noch, bleibt der Eintrag mit Fehler stehen; früher fielen ihre
 				// Sätze still weg und die Einheit galt als hochgeladen.
 				const unknown = () => it.sets.slice(it.doneSets).some((s) => !exId[s.key]);
-				if (unknown() && !asked) {
+				const missing = () => [...new Set(it.sets.filter((s) => !exId[s.key]).map((s) => s.key))].sort().join();
+				if (unknown() && !asked && !(askedAt.keys === missing() && Date.now() - askedAt.at < ASK_EVERY_MS)) {
 					asked = true;
 					({ exercises } = catalogOf(await fetchCatalog()));
 					exId = Object.fromEntries(exercises.map((e) => [e.key, e.id]));
+					askedAt = { keys: missing(), at: Date.now() };
 				}
 				if (unknown()) throw Object.assign(new Error('unknown exercise'), { status: 422, reason: 'exercise' });
 				if (!it.sessionId) {
