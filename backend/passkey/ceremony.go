@@ -134,7 +134,7 @@ func (s *Service) loadUser(id string) (*user, error) {
 
 // ---- Registrieren (angemeldet) ----
 
-const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+const msgConsentA = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 
 // consentDenied: Konto ohne Einwilligung A (ab dem Stichtag) → 403 `consent_required` wie die Records-API; ein neuer
 // Passkey ist ein neuer Datensatz am Konto (Abgleich Code und Doku, 24. 12. 2026).

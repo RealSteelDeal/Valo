@@ -268,7 +268,7 @@ test('Noch nicht hochgeladene Einheit: lokal bearbeiten und löschen', async ({ 
 	await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
 	await endTraining(page);
 	await saveSession(page);
-	await expect(page.getByText('1 Einheit wartet aufs Hochladen')).toBeVisible();
+	await expect(page.getByText('1 Einheit nicht hochgeladen')).toBeVisible();
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list').getByText('noch nicht hochgeladen')).toBeVisible();
@@ -485,11 +485,11 @@ test('Entwurf (L-V05): Änderungen überstehen ein Neuladen, „Weiter bearbeite
 	await page.evaluate(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
 	await page.reload();
 	const box = page.locator('[data-draft]');
-	await expect(box).toContainText(/^Nicht gespeicherte Änderungen von \d\d:\d{2}/);
+	await expect(box).toContainText(/^Nicht gespeicherte Änderungen von heute, \d\d:\d{2}/);
 	await box.getByRole('button', { name: 'Änderungen verwerfen' }).click();
 	await expect(box).toHaveCount(0);
 	await page.getByRole('button', { name: 'Rückgängig' }).click();
-	await box.getByRole('button', { name: 'Weiter bearbeiten' }).click();
+	await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(page.getByLabel('Notiz')).toHaveValue('Entwurf');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByTestId('session-view')).toBeVisible();

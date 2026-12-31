@@ -49,7 +49,7 @@ const (
 )
 
 const (
-	msgConsent  = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App zustimmen."
+	msgConsent  = "Ohne deine Einwilligung speichert die App nichts. Bitte in der App einwilligen."
 	msgInvalid  = "Der Stand der Einheit ist ungültig."
 	msgTooLarge = "Die Einheit ist zu groß für den Abgleich mit anderen Geräten. Auf diesem Gerät läuft sie normal weiter."
 	msgRate     = "Zu viele Abgleiche – in einer Stunde noch einmal versuchen."

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, moreValues, presetSessions, chooseAct } from '../helpers/mock-api.js';
 
 // Cardio-Werte (9. 12. 2026, Karte je Gerät seit 18. 12. 2026): Felder je Gerät, Vorschlag „Letztes Mal, …“ mit „Übernehmen“, Verlauf → „Ausdauer“.
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -26,7 +26,7 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	// Beschriftung unter dem Feld wie bei den Reglern
 	const lab = await step.locator('.vals label').first().evaluate((l) => [l.querySelector('span').getBoundingClientRect().top, l.querySelector('input').getBoundingClientRect().top]);
 	expect(lab[0]).toBeGreaterThan(lab[1]);
-	// sichtbar: Ø Puls, Steigung, Stufe (Reihenfolge der Konsole); Watt, Schritte/min, Distanz hinter „Weitere Werte (3)“
+	// sichtbar: Ø Puls, Steigung, Stufe (Reihenfolge der Konsole); Watt, Schritte/min, Strecke hinter „Weitere Werte (3)“
 	const vals = step.locator('.vals label > span');
 	await expect(vals).toHaveText(['Ø Puls', 'Steigung', 'Stufe']);
 	await expect(step.getByRole('textbox', { name: /^Watt / })).toHaveCount(0);
@@ -39,10 +39,10 @@ test('Timer-Karte (18. 12. 2026): Gerät als Titel, Ø Puls und zwei Hauptwerte,
 	await expect(step.getByRole('textbox', { name: /^Stufe / })).toHaveValue('8');
 	await expect(last).toHaveCount(0);
 	// übernommene Werte stehen sichtbar da (Schritte/min, Watt): die weiteren Felder sind offen
-	await expect(step.locator('.vals label > span')).toHaveText(['Ø Puls', 'Steigung', 'Stufe', 'Schritte/min', 'Watt', 'Distanz km']);
+	await expect(step.locator('.vals label > span')).toHaveText(['Ø Puls', 'Steigung', 'Stufe', 'Schritte/min', 'Watt', 'Strecke km']);
 	await expect(step.getByRole('textbox', { name: /^Watt / })).toHaveValue('130');
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
-	await step.getByRole('textbox', { name: /^Distanz / }).fill('1,8');
+	await step.getByRole('textbox', { name: /^Strecke / }).fill('1,8');
 	// Schritte gesamt fragt die App am Crosstrainer nicht mehr ab
 	await expect(step.getByRole('textbox', { name: /^Schritte / })).toHaveCount(0);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -64,11 +64,14 @@ test('Abschluss: Rad mit Stufe, U/min und weiteren Werten, „Letztes Mal“ auc
 	await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Rad']);
 	await endTraining(page);
 	const part = await openPart(page, 'Aufwärmen');
-	for (const n of [/^Stufe /, /^U\/min /, /^Watt /, /^Distanz /, /^kcal /]) await expect(part.getByRole('textbox', { name: n })).toBeVisible();
+	for (const n of [/^Stufe /, /^U\/min /]) await expect(part.getByRole('textbox', { name: n })).toBeVisible();
+	await expect(part.getByRole('textbox', { name: /^Watt / })).toHaveCount(0); // nur zwei Hauptwerte offen
+	await moreValues(part);
+	for (const n of [/^Stufe /, /^U\/min /, /^Watt /, /^Strecke /, /^kcal /]) await expect(part.getByRole('textbox', { name: n })).toBeVisible();
 	await expect(part.locator('.lastbox')).toContainText('120 W');
 	await part.locator('.lastbox').getByRole('button').click();
 	await expect(part.getByRole('textbox', { name: /^U\/min / })).toHaveValue('85');
-	await expect(part.getByRole('textbox', { name: /^Distanz / })).toHaveValue('');
+	await expect(part.getByRole('textbox', { name: /^Strecke / })).toHaveValue('');
 });
 
 for (const width of [390, 360]) {

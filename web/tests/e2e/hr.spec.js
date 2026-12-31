@@ -267,7 +267,7 @@ test('Einheit: Gurt-Status im Puls-Sheet – jeder Status zeigt Text und Aktion,
 	expect(await h('Neu verbinden')).toBe(48);
 	expect(await h('Schließen')).toBe(44);
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
-	await expect(status).toHaveText(/Verbunden · 120 \/min · Ausdauer-Puls|Verbunden · 120 \/min/);
+	await expect(status).toHaveText(/Verbunden · 120\s\/min · Ausdauer-Puls|Verbunden · 120\s\/min/);
 	await expect(sheet.getByRole('button', { name: /Erneut|Einstellungen|Neu verbinden/ })).toHaveCount(0);
 	await sheet.getByRole('button', { name: 'Schließen' }).click();
 	await expect(pill).toHaveText('120');
@@ -348,7 +348,7 @@ test('Ruhepuls messen: erst der Gurt-Status, die 2 min laufen ab dem ersten Wert
 	await page.evaluate(() => window.__tlBelt.emit('connected'));
 	await expect(belt.locator('.bs-state')).toHaveCount(0);
 	await expect(belt).toContainText('Ruhig sitzen');
-	await expect(belt).toContainText(/noch 1[12]\d\ss · 120 \/min/);
+	await expect(belt).toContainText(/noch 1[12]\d\ss · 120\s\/min/);
 	// Gurt fällt aus: Messung beginnt neu, wieder nur der Status mit „Neu verbinden“
 	await page.evaluate(() => window.__tlBelt.emit('noData'));
 	await expect(belt).not.toContainText('Ruhig sitzen');

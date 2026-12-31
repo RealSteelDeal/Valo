@@ -164,9 +164,9 @@ Aus der Prüfung Server und Sicherheit (`docs/protokoll/2026-12-23-pruefung-serv
 - **S9 Container:** Der Server läuft im Container ohne root und mit Grenzen für Speicher und Prozesse; der Smoke-Test der CI startet ihn mit derselben Härtung wie `docker-compose.yml` (seit 25. 12. 2026).
 - **S10 Abhängigkeiten:** Ein Update prüft die Peer-Angaben, das Alter jedes geänderten Lockfile-Eintrags (14 Tage) und bei Icon- und UI-Paketen, ob sich Gezeichnetes ändert (Vergleich der genutzten Icons alt gegen neu); was das Aussehen ändert, entscheidet Lukas (seit 25. 12. 2026). Nach einem Sprung des Build-Werkzeugs das gebaute CSS gegen den Quelltext zählen (Präfix-Paare, `min-width`/`max-width`, Ersatzwerte) und die Zielbrowser prüfen (iOS 15).
 
-### Vorschläge, noch nicht übernommen
+### Vorschläge der Prüfung vom 23. 12. 2026
 
-Die Prüfung „Oberfläche und Texte“ vom 23. 12. 2026 hat 86 Kriterien vorgeschlagen (Projektdateien `pruefung-2026-12-23/bericht/daten.json`, Schlüssel `kriterien`). Übernommen sind oben die nummerierten (A10, B13, C7, D8, G7–G11, H6, H7, I17). Die übrigen, vor allem zu Umbruch bei 360 px, Breite ab Tablet, Rückfragen-Schema, Diagrammen und Mails, sind Verfeinerungen bestehender Kriterien und kommen dazu, wenn Lukas sie als verbindlich will.
+Die Prüfung „Oberfläche und Texte“ hat 86 Kriterien vorgeschlagen (Projektdateien `pruefung-2026-12-23/bericht/daten.json`, Schlüssel `kriterien`). Übernommen sind oben die nummerierten (A10, B13, C7, D8, G7–G11, H6, H7, I17) und seit 31. 12. 2026 als Test alles, was sich von selbst prüfen lässt (Tabelle unten). Die übrigen brauchen ein Urteil und sind nicht verbindlich (Lukas, 31. 12. 2026).
 
 ## Automatische Prüfungen
 
@@ -187,5 +187,11 @@ Was sich als Regel fassen lässt, wird zum Test, damit es nicht wieder einschlei
 | B7 Formate | geschütztes Leerzeichen zwischen Zahl bzw. Ausdruck und Einheit (kg, min, s, km, km/h, kcal, %, cm, h); Datum weiter in `einfach.test.js` |
 | D2 Typografie | keine px in `font-size`, `font`-Kurzform und `text-[Npx]`, nie unter 12 px (Ausnahme Tab-Beschriftung) |
 | G1 aria-label | Knöpfe, Links und `summary` mit festem Text: das `aria-label` beginnt damit, wo beide statisch feststehen |
+| B7 Schätzung und Einheit (31. 12. 2026) | „ca.“ statt „≈“; „/min“, „/h“ und „/Woche“ mit geschütztem Leerzeichen; „Jänner“ |
+| B8/B13 Texte des Servers (31. 12. 2026) | deutsche Sätze in `backend/**/*.go`, die die App zeigt: dieselben Regeln für Ton, Floskeln, Einheiten, Zeichen und Wortwahl |
+| B7 Typografische Zeichen (31. 12. 2026) | Apostroph, Anführung und Auslassungszeichen typografisch statt von der Schreibmaschine; Namen und Studientitel ausgenommen |
+| G7 Fehler am Feld (31. 12. 2026) | jede Kennung eines Fehlertexts hängt über `aria-describedby` an ihrem Feld |
+| B13 Umbruch (31. 12. 2026) | `umbruch.spec.js`, 360 px: kein Trennpunkt am Zeilenrand, Zahl und Einheit bzw. Bereich in einer Zeile |
+| I12/I17 Breite (31. 12. 2026) | `umbruch.spec.js`, 810 und 1280 px: feste Leiste fluchtet mit dem Inhalt, Fließtext höchstens 80 Zeichen je Zeile |
 
 Weiter maschinell: Leerraum an Blockgrenzen (`whitespace.test.js`), Datum und frühere Wortliste (`einfach.test.js`), Bausteine und Titeltreppe (`bausteine.test.js`), Name „Valo“ (`brand.test.js`), Radiogruppen G6 (`radioGroup.test.js`), Touch-Ziele E1 und Querscrollen E3 (`ui.spec.js`), Ebene 1 A2/A5 (`ersterblick.spec.js`). Inhaltliche Kriterien (A1, A3, A9, B1, B3, B4, C, D1, D5, F) bleiben Prüfung von Hand.

@@ -282,7 +282,7 @@ test('Nachprüfung E1 bei 360 px: Wochentabelle passt, Zahl und Einheit bleiben 
 	// L-T26: WHO-Hinweis in der Info-Blase; „Warum N min?“ und der Satz darin brechen nicht zwischen Zahl und Einheit
 	expect(await linesOf(page, '.now .wmore', 'min?')).toBe(1);
 	await page.locator('.now .wmore button').click();
-	expect(await linesOf(page, '#who-why', 'Die WHO empfiehlt 150 min.')).toBe(1);
+	expect(await linesOf(page, '#who-why', 'Die WHO empfiehlt 150 min')).toBe(1);
 
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.locator('.list li').first()).toContainText('Ausdauer 30 min');

@@ -1,5 +1,7 @@
 <script>
 	import { fmtNum } from '$lib/chart';
+	import { kcalGap } from '$lib/energy';
+	import { readProfile, profileValues } from '$lib/profile';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import { loadCompare } from '$lib/strengthTrend.js';
 	import WeekChart from '$lib/WeekChart.svelte';
@@ -73,15 +75,15 @@
 		</Disclosure>
 	</Disclosure>
 
-	{#snippet kcalTeaser()}{#if weekEnergy?.active}≈&nbsp;<b>{fmtNum(weekEnergy.active, 0)}</b>&nbsp;kcal diese Woche{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
+	{#snippet kcalTeaser()}{#if weekEnergy?.active}ca.&nbsp;<b>{fmtNum(weekEnergy.active, 0)}</b>&nbsp;kcal diese Woche{:else if weekEnergy}Diese Woche noch keine Einheit{:else if profLocked}Auf diesem Gerät gesperrt{:else}Braucht das Körperprofil{/if}{/snippet}
 	<Disclosure variant="teaser" class="kcal" id="kcal" icon={Flame} title="Aktive kcal" teaser={kcalTeaser}>
 		{#if weekEnergy}
-			<p class="kcalrange">Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}&nbsp;kcal</p>
+			{#if weekEnergy.high}<p class="kcalrange">Bereich {fmtNum(weekEnergy.low, 0)}–{fmtNum(weekEnergy.high, 0)}&nbsp;kcal</p>{/if}
 			<p class="mute small">Geschätzte aktive kcal dieser Woche aus Einheiten und sonstigen Aktivitäten, als Bereich. Wie gerechnet wird, steht in jeder Einheit beim Bearbeiten.</p>
 		{:else if profLocked}
 			<LockedNote text="Für die Schätzung braucht die App dein Körperprofil. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 		{:else}
-			<p class="mute small">Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.</p>
+			<p class="mute small">{kcalGap(profileValues(readProfile()))}</p>
 			<a class="tl-textbtn" href="/einstellungen/koerper">Körperprofil ergänzen</a>
 		{/if}
 	</Disclosure>

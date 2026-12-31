@@ -317,11 +317,11 @@ test('Vom Server abgewiesen: Formular bleibt mit Fehler, Liste zeigt „Nicht ho
 	expect(db.activities[0].duration_min).toBe(20);
 });
 
-test('Ohne Körperprofil: Link „Körperprofil ausfüllen“ im Akzent der App, 44 px hoch; Codes aufsteigend', async ({ page }) => {
+test('Ohne Körperprofil: Link „Körperprofil ergänzen“ im Akzent der App, 44 px hoch; Codes aufsteigend', async ({ page }) => {
 	await setup(page, { profile: {} });
 	await page.goto('/koerper/aktivitaet?neu');
 	await types(page).getByRole('radio', { name: 'Gehen' }).click();
-	const link = page.getByRole('link', { name: 'Körperprofil ausfüllen' });
+	const link = page.getByRole('link', { name: 'Körperprofil ergänzen' });
 	await expect(link).toBeVisible();
 	const { color, ink, h } = await link.evaluate((a) => {
 		const probe = document.createElement('span');

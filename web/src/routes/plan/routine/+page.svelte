@@ -1,4 +1,5 @@
 <script>
+	import { draftText } from '$lib/editDraft.js';
 	// Routineneditor: Blöcke als Karten, Cardio und Übungen in Sheets, Umsortieren am Griff. Jede
 	// Änderung landet nach 300 ms als lokaler Entwurf; gespeichert wird nur online über „Speichern“.
 	import { routineLabel } from '$lib/routineName.js';
@@ -624,7 +625,7 @@
 	{:else}
 		{#if offer}
 			<div class="banner card" role="status">
-				<p>{offer.conflict ? `Inzwischen auf einem anderen Gerät geändert. Dein Entwurf von ${draftTime} würde das überschreiben.` : `Nicht gespeicherte Änderungen von ${draftTime}`}</p>
+				<p>{offer.conflict ? `Inzwischen auf einem anderen Gerät geändert. Dein Entwurf von ${draftTime} würde das überschreiben.` : draftText(offer.draft.at)}</p>
 				<div class="bbtns">
 					<button class="primary" onclick={useDraft}>Weiter bearbeiten</button>
 					<button onclick={dropDraft}>Entwurf verwerfen</button>

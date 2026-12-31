@@ -35,7 +35,7 @@ test('Laufende Einheit im alten Format (Phase, ohne Plan) läuft weiter und spei
 	await expect(page.locator('header .rn')).toHaveText('Ganzkörper · Kraft');
 	await goToStep(page, 'Beinpresse');
 	await expect(item(page, 'Beinpresse').locator('.set[data-set$=":0"]')).toHaveAttribute('aria-pressed', 'true');
-	await expect(item(page, 'Beinpresse').locator('.sets .set')).toHaveCount(2); // Phase a: 2 Sätze
+	await expect(item(page, 'Beinpresse').locator('.sets .set[data-set]')).toHaveCount(2); // Phase a: 2 Sätze
 	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tl-live')).plan.blocks.map((b) => b.id))).toEqual(['warm', 'prep', 'kraft', 'cardio']);
 
 	await endTraining(page);
@@ -57,7 +57,7 @@ test('Routine auf einem zweiten Gerät geändert: die laufende Einheit bleibt be
 	await login(page);
 	await startRoutine(page);
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.sets .set')).toHaveCount(2);
+	await expect(item(page, 'Beinpresse').locator('.sets .set[data-set]')).toHaveCount(2);
 
 	// zweites Gerät: Beinpresse raus, alle anderen Übungen auf 4 Sätze
 	const gk = db.templates.find((t) => t.id === 'own_gk');
@@ -69,8 +69,8 @@ test('Routine auf einem zweiten Gerät geändert: die laufende Einheit bleibt be
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-catalog')).templates.find((t) => t.id === 'own_gk').blocks.find((b) => b.id === 'kraft').items.length)).toBe(6);
 	await page.goto('/einheit');
 	await goToStep(page, 'Beinpresse');
-	await expect(item(page, 'Beinpresse').locator('.sets .set')).toHaveCount(2);
-	await expect(item(page, 'Latzug').locator('.sets .set')).toHaveCount(2);
+	await expect(item(page, 'Beinpresse').locator('.sets .set[data-set]')).toHaveCount(2);
+	await expect(item(page, 'Latzug').locator('.sets .set[data-set]')).toHaveCount(2);
 });
 
 test('Alter Outbox-Eintrag ohne title/tplId wird hochgeladen', async ({ page }) => {

@@ -35,7 +35,7 @@
 <div class="belt-status" data-state={status || 'pending'}>
 	<p class="bs-line bs-state" role="status" use:glowWhen={{ on: status === 'connected', tone: 'ok', ms: 900 }}>
 		<Icon class="bs-ico" aria-hidden="true" />
-		<span>{#if status === 'connected'}<b>{st.text}</b>{#if bpm}{' · '}{bpm} /min{#if zone}{' · '}{zone}{/if}{:else}{' · '}wartet auf den ersten Wert{/if}{:else}{st.text}{/if}</span>
+		<span>{#if status === 'connected'}<b>{st.text}</b>{#if bpm}{' · '}{bpm}&nbsp;/min{#if zone}{' · '}{zone}{/if}{:else}{' · '}wartet auf den ersten Wert{/if}{:else}{st.text}{/if}</span>
 	</p>
 	<!-- „Erneut versuchen“ startet die Aufzeichnung und verbindet; ein zweites „Erneut suchen“ daneben wäre doppelt. -->
 	{#if error}

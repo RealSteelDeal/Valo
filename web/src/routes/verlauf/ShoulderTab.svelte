@@ -1,6 +1,7 @@
 <script>
 	import { serverDate } from '$lib/dates.js';
 	import { fmtNum } from '$lib/chart';
+	import { routineLabel } from '$lib/routineName.js';
 	import StartEmpty from '$lib/StartEmpty.svelte';
 	import { PERIODS, inPeriod, periodUseful } from '$lib/cardioStats';
 	import Segment from '$lib/Segment.svelte';
@@ -48,14 +49,14 @@
 				<thead><tr><th>Datum</th><th>Einheit</th><th>Schulter</th></tr></thead>
 				<tbody>
 					{#each rows as { e, date } (e.id)}
-						<tr class:pending={e.pending}><td>{fmtDay(date)}</td><td class="nm">{e.name}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
+						<tr class:pending={e.pending}><td>{fmtDay(date)}</td><td class="nm">{routineLabel(e.name)}</td><td>{e.shoulder ?? 'nicht angegeben'}</td></tr>
 					{/each}
 				</tbody>
 			</table>
 		</div>
 	</Disclosure>{/if}
 {:else if !entries.length}
-	<StartEmpty icon={Activity} text="Nach deiner ersten Einheit siehst du hier, wie sich deine Schulter entwickelt." class="vempty" data-empty="" />
+	<StartEmpty icon={Activity} text="Nach deiner ersten Einheit siehst du hier, wie sich dein Schulterwert entwickelt." class="vempty" data-empty="" />
 {:else}
 	<EmptyState icon={Activity} size="small" text={'Noch kein Schulterwert. Du gibst ihn im Abschluss jeder Einheit an (0\u00a0=\u00a0keine, 10\u00a0=\u00a0stark).'} class="vempty" />
 {/if}

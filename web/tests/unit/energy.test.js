@@ -288,3 +288,12 @@ test('Schulter-Vorbereitung nur, wenn gemacht (L-V18): leer = weggelassen, ohne 
 	assert.deepEqual(labels(sessionEnergy({ kind: 'kraft', duration_min: 60, prep_done: [], cardio: [] }, p, now)), ['Kraft:60']);
 	assert.deepEqual(labels(sessionEnergy({ kind: 'kraft', duration_min: 60, cardio: [] }, p, now)), ['Schulter-Vorbereitung?:4', 'Kraft:56']);
 });
+
+test('kcalGap nennt nur, was im Körperprofil fehlt', async () => {
+	const { kcalGap } = await import('../../src/lib/energy.js');
+	const now = new Date(2026, 11, 31);
+	assert.equal(kcalGap({}, now), 'Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.');
+	assert.equal(kcalGap({ sex: 'm', birth_year: 1990 }, now), 'Für kcal fehlt noch: Gewicht.');
+	assert.equal(kcalGap({ sex: 'm', birth_year: 2012, weight_kg: 60 }, now), 'Die kcal-Schätzung gilt erst ab 18 Jahren.');
+	assert.equal(kcalGap({ sex: 'm', birth_year: 1990, weight_kg: 80 }, now), '');
+});

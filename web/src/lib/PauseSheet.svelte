@@ -170,13 +170,13 @@
 			{:else if !sug.span}
 				<p class="pnote">Gerade keine Termine, die eine Pause bräuchten.</p>
 			{/if}
+			{#if askReason}<ReasonPicker value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent' && !sug.span}<ReasonWay ziel={here} />{:else if reasonWay === 'locked' && !sug.span}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 			{#if !sug.span}
 				<button type="button" class="prow" onclick={() => (view = 'range')} data-testid="pause-custom">
 					<span><b>Eigener Zeitraum</b><small>Von und bis im Kalender wählen</small></span>
 					<ChevronRight aria-hidden="true" />
 				</button>
 			{/if}
-			{#if askReason}<ReasonPicker value={reason} onchange={(v) => (reason = v)} />{:else if reasonWay === 'consent' && !sug.span}<ReasonWay ziel={here} />{:else if reasonWay === 'locked' && !sug.span}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{/if}
 		{:else}
 			<div class="pfields" aria-live="polite">
 				<span class="pf" data-on={!to || from === to ? '' : undefined}><small>Von</small><b>{from ? weekdayDay(from) : 'Tippen'}</b></span>

@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct, skipBlock, openSummaryMore } from '../helpers/mock-api.js';
+import { mockApi, login, startRoutine, endTraining, openPart, presetSessions, chooseAct, skipBlock, moreValues, openSummaryMore } from '../helpers/mock-api.js';
 
 // Cardio-Rückmeldung (9. 12. 2026): „Wieder geschafft“ bzw. „Besser als zuletzt“ in der Zusammenfassung, Anstoß
 // „Nächstes Mal“ und beim nächsten Mal „Ziel heute“ auf der Timer-Karte.
@@ -30,6 +30,7 @@ async function finish(page, { minutes, level, spm }) {
 	const part = await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill(String(minutes));
 	await part.getByRole('textbox', { name: /^Stufe / }).fill(String(level));
+	if (await part.getByRole('button', { name: /^Weitere Werte/ }).count()) await moreValues(part);
 	await part.getByRole('textbox', { name: /^Schritte\/min / }).fill(String(spm));
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await page.locator('main.done h1').waitFor();

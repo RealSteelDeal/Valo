@@ -288,7 +288,7 @@
 	const bmiSub = $derived(bmiV != null ? bmiClass(bmiV) : '');
 	const whtrSub = $derived(whtr == null ? '' : bmiV != null && bmiV >= 35 ? 'bei BMI ab 35 nicht eingeordnet' : (WHTR_TEXT[whtrClass(whtr)] ?? 'unter 0,4'));
 	const fatSub = $derived(fatChange ? `${signed(fatChange.diff, '%')} seit ${fmtDay(fatChange.from.date, { day: 'numeric', month: 'numeric' })}` : fat ? fmtDay(fat.date) : '');
-	const forecast = $derived(goal && !goal.reached && !held && goal.date ? `≈ ${goal.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' })} bei ${signed(rate, 'kg')}/Woche` : '');
+	const forecast = $derived(goal && !goal.reached && !held && goal.date ? `ca.\u00a0${goal.date.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' })} bei ${signed(rate, 'kg')}/Woche` : '');
 	const extraMissing = $derived([!waist && canField('waist') && 'Taille', !fat && canField('fat') && 'Körperfett'].filter(Boolean));
 	// Teaser: Werte fett, fehlende als Handlung („Taille und Körperfett eintragen“), sonst die Prognose
 	const teaserParts = $derived.by(() => {
@@ -479,7 +479,7 @@
 		// wie bei Einheit, Aktivität und Foto (U-030)
 		toast.show(`Eintrag vom ${Number(date.slice(8))}.${Number(date.slice(5, 7))}. gelöscht`, () => {
 			if (keys.length) log = saveEntry(date, Object.fromEntries(keys.map((k) => [k, before[k]])));
-			if (moreBefore) more = saveMoreEntry(date, Object.fromEntries(Object.entries(moreBefore).filter(([k]) => k !== 'date')));
+			if (moreBefore) more = saveMoreEntry(date, moreBefore.v);
 			afterSave(keys);
 		});
 	}

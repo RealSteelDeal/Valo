@@ -1795,15 +1795,16 @@
 		const n = mainEl?.querySelector('.set.next');
 		// Reserve-Frage auf der Karte: der Hinweis läge auf ihren Knöpfen, also nach oben (E-010)
 		const ask = !s?.rest && toast ? mainEl?.querySelector('.rir')?.getBoundingClientRect() : null;
-		if (ask && ask.bottom > innerHeight - TOAST_BOTTOM - TOAST_H - 8) toastTop = belowBar();
+		const navTop = document.querySelector('.stepnav')?.getBoundingClientRect().top ?? innerHeight;
+		// Unterkante des Hinweises: über der Schrittleiste, die mit der Safe Area höher liegt
+		const low = Math.min(innerHeight - TOAST_BOTTOM, navTop);
+		if (ask && ask.bottom > low - TOAST_H - 8) toastTop = belowBar();
 		if (!n) return;
 		// Der nächste Tipp liegt unter der Schrittleiste bzw. dem Pausen-Panel (Supersatz, kleine Höhe): heranholen
 		// (scroll-margin über --reveal-bottom; UX-Prüfung E1)
-		const navTop = document.querySelector('.stepnav')?.getBoundingClientRect().top ?? innerHeight;
 		if (n.getBoundingClientRect().bottom > navTop) n.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
 		if (!toast || s.rest) return;
 		const r = n.getBoundingClientRect();
-		const low = innerHeight - TOAST_BOTTOM;
 		if (r.bottom > low - TOAST_H - 8) toastTop = belowBar();
 	}
 	function actToast() {
@@ -2208,6 +2209,8 @@
 	function timerMinutes(it) {
 		if (!it) return 0;
 		let sec = s.timers[it.id] ? ranSec(it) : s.checks[it.id] ? secOf(it) : 0;
+		// Von Hand erledigt nach ein paar Sekunden Timer: Es zählt die geplante Dauer, die auch im Ring steht
+		if (s.checks[it.id] && sec < 30) sec = secOf(it);
 		// L-E19: Überzeit unter 1 min zählt beim Aufwärmen nicht mit (G); die Sollzeit gilt
 		if (roleOf(it) === 'warm' && sec > secOf(it) && sec - secOf(it) < 60) sec = secOf(it);
 		return Math.round(sec / 60);
@@ -2460,7 +2463,7 @@
 				     Hat der Schritt darunter nicht ganz Platz, entfällt er und das Foto liegt hinter der Kopfzeile. -->
 				<div class="startband" class:measure={band === 'measure'} data-testid="start-photo">
 					<PhotoBackdrop kind={plan.kind === 'ausdauer' ? 'ausdauer' : 'kraft'} turn={photoTurnNow} device={plannedDevice(blocks)} height="100%" />
-					<p class="sb-txt"><span class="sb-eye">Los geht's · Schritt 1 von {steps.length}</span><Dots class="sb-flow" parts={blocks.filter((b) => !skipped(b.id)).map((b) => b.name)} /></p>
+					<p class="sb-txt"><span class="sb-eye">Los geht’s · Schritt 1 von {steps.length}</span><Dots class="sb-flow" parts={blocks.filter((b) => !skipped(b.id)).map((b) => b.name)} /></p>
 				</div>
 			{/if}
 			<section class="step" bind:this={stepEl} aria-labelledby="step-title" data-kind={cur.kind}>
@@ -2644,7 +2647,7 @@
 	</main>
 
 	<!-- Über Leiste bzw. Pausen-Panel; bei offenem Sheet (Übersicht, Steuerung …) stellt sich UndoToast selbst über dessen Oberkante -->
-	<UndoToast {toast} up={restShown && !overview} bottom={TOAST_BOTTOM + Math.max(0, restH - REST_BASE_H)} top={toastTop} onundo={undoToast} onaction={actToast} />
+	<UndoToast {toast} up={restShown && !overview} bottom={TOAST_BOTTOM + (restShown ? Math.max(0, restH - REST_BASE_H) : 0)} top={toastTop} onundo={undoToast} onaction={actToast} />
 
 	<!-- Ansage nur bei Start, 10 s vor Ende und Ende (L-E34); die Ziffern selbst sind nicht live -->
 	<p class="sr-only" aria-live="polite">{restSay}</p>

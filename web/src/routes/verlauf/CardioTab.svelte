@@ -51,7 +51,7 @@
 	</section>
 	{#if cRole === 'warm'}<p class="mute cnote" data-testid="cardio-warm">{cWarmLabel} zählt nicht für Bestwerte und Ziele.</p>{/if}
 	{#if cShortMax && !cBests.length}<p class="mute cnote" data-testid="cardio-short">Bestwerte ab 10&nbsp;min · deine Ausdauer-Teile dauern {fmtNum(cShortMax, 0)}&nbsp;min</p>{/if}
-	{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Distanz ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
+	{#if cNoValues}<p class="mute cnote" data-testid="cardio-novalues">Noch keine Werte zu diesem Gerät. Trag in der Einheit auf der Timer-Karte oder im Abschluss z.&nbsp;B. Watt, {metricLabel('level', cDevice)}, Tempo oder Strecke ein – dann stehen hier Verlauf und Bestwerte.</p>{/if}
 	{#if cJourney}
 		<section class="cjourney" data-testid="cardio-journey">
 			<h3>Von Anfang bis heute <span class="sub">seit {fmtDay(cJourney.first)} · {cJourney.count}&nbsp;{cJourney.count === 1 ? 'Teil' : 'Teile'}</span></h3>

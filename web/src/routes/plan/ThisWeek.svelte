@@ -37,7 +37,7 @@
 	<WeekPlan {plan} {list} paused={pausedDays(progV)} entries={weekEntries} activities={weekActivities} since={accountSince} running={!!live.s} reminder={notify.reminder} onsave={savePlanAsync} onfail={(e) => toast.show(failedText('Wochenplan nicht gespeichert', e))} onstart={(r) => startRoutine(r)} minutes={shownMin} />
 	<p class="goalnote">
 		{#if !list.length}
-			<span class="sr-only">Soll wird geladen …</span>
+			{#if !pl.noCatalog}<span class="sr-only">Soll wird geladen …</span>{/if}
 		{:else if eased && !weekGoal.kraft && !weekGoal.zone2}
 			Diese Woche ist pausiert, ohne Soll.
 		{:else if eased}

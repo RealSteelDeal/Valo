@@ -83,5 +83,5 @@ test('Ohne Einwilligung a2: keine Chips, sondern der Weg zur Einwilligung', asyn
 	await expect(s.getByTestId('pause-sheet')).toBeVisible();
 	await expect(s.getByTestId('pause-reason')).toHaveCount(0);
 	await expect(s.getByTestId('pause-reason-way').getByRole('link', { name: 'Einwilligung ansehen' })).toHaveAttribute('href', '/einwilligung?erneut&ziel=%2Fplan');
-	await expect(s).toContainText('Urlaub, krank oder viel los:');
+	await expect(s).toContainText('Einen Grund wie „krank“ kannst du angeben, wenn du in die neue Fassung einwilligst.');
 });

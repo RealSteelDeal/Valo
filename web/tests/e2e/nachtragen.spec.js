@@ -61,7 +61,7 @@ test('Offline nachtragen: Tag-Chips, Routine, gestern 17:00, „Wie geplant“, 
 	await expect(page.locator('[data-edit="cardio:1"] .from')).toContainText('geplant 30 min');
 	await page.getByLabel('Minuten Ausdauer-Teil 2').fill('28');
 	// leere Übungen werden angekündigt und weggelassen (G20 A)
-	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte werden weggelassen');
+	await expect(page.locator('[data-dropped]')).toContainText('7 Einträge ohne Werte fallen weg');
 	await expect(toggles.nth(1)).toContainText('wird weggelassen');
 	await expect(page.getByRole('button', { name: 'Einheit löschen' })).toHaveCount(0);
 
@@ -143,7 +143,7 @@ test('Ohne Routine: Ausdauer mit einem Cardio-Eintrag, Titel leer', async ({ pag
 	await expect(page.getByLabel('Aktivität Ausdauer-Teil 1').locator('option').first()).toHaveText('Gerät wählen');
 	await expect(page.getByLabel('Aktivität Ausdauer-Teil 1').locator('option', { hasText: /^–$/ })).toHaveCount(0);
 	await setEffort(page, 6);
-	await expect(page.locator('.effort .ef-val')).toHaveText('6schwer');
+	await expect(page.locator('.effort .ef-val')).toHaveText('6schwer bis sehr schwer');
 	await page.getByLabel('Minuten Ausdauer-Teil 1').fill('30');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	// L-V03: schon am Server → Leseansicht der neuen Einheit
@@ -314,7 +314,7 @@ test('Ausdauer: Ø Puls in der Hauptzeile, „Gerätewerte“ zugeklappt; ohne K
 	await expect(det).not.toHaveAttribute('open', '');
 	await expect(det.locator('summary')).toHaveText('Gerätewerte');
 	// L-V11: nennt, was fehlt; „Ergänzen“ mit Eingaben fragt „Erst speichern?“
-	await expect(page.getByText('Für kcal fehlen Geschlecht, Jahrgang und Gewicht.')).toBeVisible();
+	await expect(page.getByText('Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.')).toBeVisible();
 	await page.getByRole('button', { name: 'Ergänzen' }).click();
 	const ask = page.getByRole('dialog', { name: 'Erst speichern?' });
 	await expect(ask.getByRole('button', { name: 'Speichern und weiter' })).toBeVisible();

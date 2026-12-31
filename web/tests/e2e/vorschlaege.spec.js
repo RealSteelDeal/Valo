@@ -32,9 +32,9 @@ test.describe('Bereit fürs Studio', () => {
 		await mockApi(page, { preset: monday() });
 		await login(page);
 		await controlled(page);
-		await expect.poll(async () => (await cached(page)).length, { timeout: 15000 }).toBeGreaterThan(5);
+		const want = MEDIA_ITEMS[MEDIA_BY_KEY.bp.dir].frames.map((f) => mediaUrl(f).split('?')[0]); // ganze Folge der Beinpresse
+		await expect.poll(async () => { const have = await cached(page); return want.filter((f) => !have.includes(f)); }, { timeout: 15000 }).toEqual([]);
 		const paths = await cached(page);
-		for (const f of MEDIA_ITEMS[MEDIA_BY_KEY.bp.dir].frames) expect(paths).toContain(mediaUrl(f).split('?')[0]); // ganze Folge der Beinpresse
 		await expect(page.locator('[data-hint="media_missing"]')).toHaveCount(0);
 		// nur die Routine von heute, nicht der ganze Katalog (132 Übungen)
 		expect(paths.length).toBeLessThan(80);

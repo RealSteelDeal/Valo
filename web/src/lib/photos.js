@@ -745,9 +745,9 @@ export function rejectText(e) {
 	const data = e?.response?.data || e?.data?.data || {};
 	const codes = Object.values(data).map((x) => x?.code);
 	if (codes.includes('photo_limit')) return PHOTO_ERRORS.limit;
-	if (codes.includes('photo_meta')) return 'Vom Server abgewiesen: Foto enthält Metadaten.';
-	if (codes.some((c) => c === 'photo_plain' || c === 'photo_state')) return 'Vom Server abgewiesen: Fotos nur verschlüsselt.';
-	return 'Vom Server abgewiesen.';
+	if (codes.includes('photo_meta')) return 'Foto nicht hochgeladen. Bitte noch einmal aufnehmen oder ein anderes wählen.';
+	if (codes.some((c) => c === 'photo_plain' || c === 'photo_state')) return 'Foto nicht hochgeladen: Erst die Verschlüsselung auf diesem Gerät entsperren.';
+	return 'Foto nicht hochgeladen. Bitte noch einmal versuchen.';
 }
 
 /**

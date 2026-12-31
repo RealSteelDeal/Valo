@@ -31,6 +31,7 @@
 	let contactOpen = $state(false);
 	let contact = $state(undefined); // undefined = lädt, '' = keine Angabe
 	let encOpen = $state(false);
+	let failed = $state(false); // Laden gescheitert: Das sagt nichts darüber, ob es einen Kontakt gibt
 	// Beim Öffnen schon laden (Prüfung 23. 12. 2026, K-037): Ohne Kontaktangabe gibt es den Weg nicht, dann sagt das eine Zeile
 	async function loadContact() {
 		if (contact !== undefined) return;
@@ -40,14 +41,15 @@
 	async function showContact() {
 		contactOpen = !contactOpen;
 		if (!contactOpen || contact !== undefined) return;
+		failed = false;
 		await loadContact();
-		contact ??= '';
+		failed = contact === undefined;
 	}
 	const keep = holder();
 	const view = $derived(keep(open ? {} : null));
 
 	$effect(() => {
-		if (open) { email = initial; if (online) untrack(loadContact); }
+		if (open) { email = initial; if (online) { failed = false; untrack(loadContact); } }
 		else { code = ''; pw = ''; showPw = false; tried = false; fail = null; busy = false; contactOpen = false; encOpen = false; }
 	});
 
@@ -85,7 +87,8 @@
 			{:else}<button type="button" class="tl-textbtn nobody" aria-expanded={contactOpen} aria-controls="fg-contact" data-no-inviter onclick={showContact}>Ohne einladende Person: Betreiber kontaktieren</button>{/if}
 			{#if contactOpen && !(contact === '' && online)}
 				<div id="fg-contact" class="contact" data-operator-contact>
-					{#if contact === undefined}<Skeleton kind="lines" rows={1} label="Kontakt wird geladen …" testid="contact-skel" />
+					{#if failed}<p class="mute">Die Kontaktangabe gibt es nur mit Netz.</p>
+					{:else if contact === undefined}<Skeleton kind="lines" rows={1} label="Kontakt wird geladen …" testid="contact-skel" />
 					{:else if contactMailOf(contact)}<p>Der Betreiber setzt dein Passwort zurück.</p><a class="tl-textbtn" href="mailto:{contactMailOf(contact)}">{contactMailOf(contact)}</a>
 					{:else if contact}<p>Der Betreiber setzt dein Passwort zurück: {contact}</p>
 					{:else}<p class="mute">Die Kontaktangabe gibt es nur mit Netz.</p>{/if}

@@ -409,6 +409,7 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 	await expect(page).toHaveURL(/\/einwilligung/);
 	await h1(page, 'Datenschutz geändert');
 	expect(await page.evaluate(() => window.__startSeen)).toBe(false);
+	await page.locator('summary', { hasText: /ältere Fassungen/ }).click();
 	await expect(page.getByText('Fassung 4', { exact: true })).toBeVisible();
 	await expect(page.getByText('Fassung 5', { exact: true })).toBeVisible();
 	await expect(page.getByText('Fassung 6', { exact: true })).toBeVisible();

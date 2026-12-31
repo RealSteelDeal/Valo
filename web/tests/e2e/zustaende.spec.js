@@ -105,14 +105,14 @@ test('Leiste „Hochladen“ (L-S20): fehlgeschlagen mit Grund und „Erneut ver
 	await page.getByRole('button', { name: /speichern/i }).click();
 	await expect(page).toHaveURL(/\/verlauf/);
 	const bar = page.getByTestId('upload-bar');
-	await expect(bar).toContainText('1 Einheit wartet aufs Hochladen');
+	await expect(bar).toContainText('1 Einheit nicht hochgeladen');
 	// Grund deutsch nach Status (503), nie der Text vom Server
-	await expect(bar).toContainText('Server gerade nicht erreichbar – in ein paar Minuten noch einmal versuchen.');
+	await expect(bar).toContainText('Server nicht erreichbar.');
 	await expect(bar).not.toContainText('Wartung');
 	await expect(page.getByTestId('tab-waiting')).toHaveText('1');
-	// erneuter Versuch scheitert: „Noch nicht geklappt, HH:MM“
+	// erneuter Versuch scheitert: „Versuch um HH:MM: …“
 	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
-	await expect(bar).toContainText(/Noch nicht geklappt, \d\d:\d\d/);
+	await expect(bar).toContainText(/Versuch um \d\d:\d\d: /);
 	fail = false;
 	await bar.getByRole('button', { name: 'Erneut versuchen' }).click();
 	await expect(bar).toHaveCount(0);
@@ -201,7 +201,7 @@ for (const width of [390, 360]) {
 			await login(page);
 			await page.goto('/verlauf?tab=einheiten');
 			const empty = page.locator('[data-empty]');
-			await expect(empty.getByRole('heading', { name: 'Noch keine Einheiten' })).toBeVisible();
+			await expect(empty.getByRole('heading', { name: 'Noch keine Einheit' })).toBeVisible();
 			await expect(empty.locator('img.tl-empty-photo')).toBeVisible();
 			const v = await firstView(page);
 			// L-V24: ein Satz und Outline „Einheit starten“ (L-S08: öffnet das Start-Sheet auf Start)
@@ -215,7 +215,7 @@ for (const width of [390, 360]) {
 	}
 }
 
-// Korrektur A14: ohne Serverstand kein „Noch keine Einheiten“, und eine eben hochgeladene Einheit bleibt in der Liste.
+// Korrektur A14: ohne Serverstand kein „Noch keine Einheit“, und eine eben hochgeladene Einheit bleibt in der Liste.
 test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt die Einheit mit Server-Link', async ({ page }) => {
 	let off = false;
 	let blocked = true;
@@ -229,7 +229,7 @@ test('Verlauf → Einheiten: offline kein Leerzustand; nach dem Upload bleibt di
 	await page.goto('/verlauf?tab=einheiten');
 	await expect(page.getByText('Hier steht nur, was noch nicht hochgeladen ist.')).toBeVisible();
 	await expect(page.locator('[data-empty]')).toHaveCount(0);
-	await expect(page.getByText('Noch keine Einheiten')).toHaveCount(0);
+	await expect(page.getByText('Noch keine Einheit')).toHaveCount(0);
 
 	off = false;
 	const started = new Date(Date.now() - 3600000).toISOString();

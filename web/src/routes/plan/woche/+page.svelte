@@ -124,11 +124,13 @@
 			pauseOpen = true;
 			return;
 		}
+		dropMoveUndo();
 		kind = v;
 		if (v === 'short') choice = shortChoice(week.rows);
 		draft = applyKind(draft, v, { list, monday, paused, minutes, choice, now });
 	}
 	function setChoice(v) {
+		dropMoveUndo();
 		choice = v;
 		draft = applyKind(draft, 'short', { list, monday, paused, minutes, choice: v, now });
 	}
@@ -141,6 +143,12 @@
 		target = (choices.find((c) => c.pick && free(c)) || null)?.key ?? null;
 	}
 	const picked = $derived(choices.find((c) => c.key === target) || null);
+	// „Rückgängig“ stellt den ganzen Entwurf von vorher her: nach jeder weiteren Änderung gilt es nicht mehr
+	let moveUndo = false;
+	function dropMoveUndo() {
+		if (moveUndo) toast.dismiss();
+		moveUndo = false;
+	}
 	function doMove() {
 		if (!picked || !moveView) return;
 		const r = moveView;
@@ -148,6 +156,7 @@
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
 		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`, () => (draft = before));
+		moveUndo = true;
 	}
 	function doSkip() {
 		const r = moveView;
@@ -155,8 +164,12 @@
 		draft = patchWeek(draft, r.slot.entry, monday, { skip: true }, now);
 		moveFor = null;
 		toast.show(`In KW ${kw} ausgelassen`, () => (draft = before));
+		moveUndo = true;
 	}
-	const unskip = (e) => (draft = patchWeek(draft, e, monday, { skip: null }, now));
+	function unskip(e) {
+		dropMoveUndo();
+		draft = patchWeek(draft, e, monday, { skip: null }, now);
+	}
 
 	async function fix() {
 		if (busy) return;
@@ -210,6 +223,7 @@
 				if (r !== 'ok' || busy) return;
 				const p = readNotify().plan || [];
 				if (dirty) {
+					dropMoveUndo();
 					draft = rebaseDraft(saved, draft, p);
 					saved = p;
 					return;
@@ -333,12 +347,15 @@
 	{/if}
 </BottomSheet>
 
-<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => toast.show(text, undo)} />
+<PauseSheet open={pauseOpen} plan={saved} {list} {catalog} goal={goalOf(gLog, catalog.templates)} {minutes} preset={{ from: mondayKey(monday), to: dayKey(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) }} onclose={() => (pauseOpen = false)} ondone={(text, undo) => { moveUndo = false; toast.show(text, undo); }} />
 
 <style>
 	.ritual { position: relative; }
 	.over { position: relative; z-index: 1; padding-top: 150px; }
 	:global(.ritphoto) { height: 300px; }
+	/* Titel und Woche stehen auf der unteren Hälfte des Fotos: Schleier dort fast deckend (Prüfung S-044, im Hellen blass) */
+	:global(.ritual .ritphoto::after) { background: linear-gradient(180deg, color-mix(in oklab, var(--background) 25%, transparent) 0%, color-mix(in oklab, var(--background) 10%, transparent) 22%, color-mix(in oklab, var(--background) 86%, transparent) 50%, var(--background) 82%); }
+	.over :global(.tl-page-sub) { color: var(--foreground); }
 	:global(.ritual .kinds) { margin: 4px 0 0; }
 	.line { margin: 6px 0 14px; font-size: var(--fs-lg); line-height: 1.4; }
 	.lead b { color: var(--foreground); font-weight: 600; }

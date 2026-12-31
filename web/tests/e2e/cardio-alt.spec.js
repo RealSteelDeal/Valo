@@ -1,5 +1,5 @@
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openMore, openPart, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, saveSession, presetRoutines, startRoutine, cardMenu, openMore, openPart, moreValues, actGroup, chooseAct, startEditing } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -95,9 +95,9 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await endTraining(page);
 	// Teile zugeklappt (N19); ein Teil ohne Minuten fragt nicht nach dem Gerät (UX-Prüfung E6)
 	await expect(page.locator('.fin details.part[open]')).toHaveCount(0);
-	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Doch eintragen“ zeigt sie einzeln
-	await expect(page.getByTestId('ausdauer-nicht-gemacht')).toHaveText(/Ausdauer: nicht gemacht/);
-	await page.getByRole('button', { name: 'Doch eintragen: Ausdauer' }).click();
+	// L-E20: mehrere nicht gemachte Teile stehen als eine Zeile; „Eintragen“ zeigt sie einzeln
+	await expect(page.getByTestId('ausdauer-nicht-gemacht')).toHaveText(/Ausdauer\s*nicht gemacht/);
+	await page.getByRole('button', { name: 'Eintragen: Ausdauer' }).click();
 	await expect(page.locator('.fin details.part', { hasText: 'Aufwärmen' }).locator('summary')).not.toContainText('Gerät wählen');
 	await openPart(page, 'Aufwärmen');
 	await openPart(page, 'Ausdauer');
@@ -109,6 +109,8 @@ test('Cardio-Art mit Intensität und Puls; beim nächsten Mal vorbelegt', async 
 	await page.getByLabel('Ø Puls Ausdauer').fill('125');
 	await page.getByLabel('Ausdauer-Minuten').fill('30');
 	await chooseAct(page, 'Aufwärmen', 'Rad');
+	// im Abschluss stehen je Gerät zwei Werte, der Rest hinter „Weitere Werte“ (31. 12. 2026)
+	await moreValues(page.locator('.fin details.part', { hasText: 'Aufwärmen' }));
 	await expect(page.getByLabel('Watt Aufwärmen')).toBeVisible();
 	await page.getByLabel('Aufwärm-Minuten').fill('10');
 	await z2.getByRole('radio', { name: 'Rudern' }).click();

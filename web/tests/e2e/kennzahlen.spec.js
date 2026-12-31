@@ -23,8 +23,8 @@ test('Abschluss: Anstrengung 1–10 mit Beschreibung; Liste zeigt Sätze x/y, Au
 	await endTraining(page);
 	await expect(page.locator('.fin .ef-note')).toHaveText('Noch offen. Zum Angeben antippen oder schieben.');
 	await setEffort(page, 8);
-	await expect(page.locator('.fin .ef-val')).toHaveText('8sehr schwer');
-	await expect(effortSlider(page)).toHaveAttribute('aria-valuetext', 'Anstrengung 8/10 · sehr schwer');
+	await expect(page.locator('.fin .ef-val')).toHaveText('8mehr als sehr schwer');
+	await expect(effortSlider(page)).toHaveAttribute('aria-valuetext', 'Anstrengung 8/10 · mehr als sehr schwer');
 	await setEffort(page, 7);
 	await openPart(page, 'Ausdauer');
 	await page.getByLabel('Ausdauer-Minuten').fill('28');

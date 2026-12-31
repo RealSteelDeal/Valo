@@ -37,7 +37,8 @@ const card = (page, name) => page.getByRole('region', { name, exact: true });
 /** „Nicht jetzt“ bzw. „Nicht mehr vorschlagen“ im Fuß des Warum-Sheets der Zeile. */
 async function dismiss(page, scope, title, name = 'Nicht jetzt') {
 	await scope.getByRole('button', { name: `Warum: ${title}` }).click();
-	const why = page.getByRole('dialog', { name: title });
+	// lange Titel stehen im Inhalt, die Titelzeile fragt kurz (S-029)
+	const why = page.getByRole('dialog', { name: title.length > 36 ? 'Warum dieser Vorschlag?' : title });
 	await why.getByRole('button', { name, exact: true }).click();
 	await expect(why).toBeHidden();
 }
@@ -77,7 +78,8 @@ test('Vorschläge je Routine und Woche, nur Sicherheit vorab angehakt, Warum? mi
 	await expect(page.getByRole('button', { name: '3 Änderungen übernehmen' })).toBeVisible();
 
 	await gk.getByRole('button', { name: `Warum: ${LZ}` }).click();
-	const why = page.getByRole('dialog', { name: LZ });
+	const why = page.getByRole('dialog', { name: 'Warum dieser Vorschlag?' });
+	await expect(why).toContainText(LZ);
 	await expect(why).toContainText('Im Trainingsprofil als fehlend markiert.');
 	await expect(why).toContainText('Routine: Ganzkörper · Kraft');
 	await expect(why).toContainText('Von der App festgelegt, ohne Studie');
@@ -220,7 +222,7 @@ test('Leerzustand: zu wenig Daten, Link zum ganz neuen Plan öffnet den Vorschla
 	await login(page);
 	await page.goto('/plan/aktualisieren');
 	await expect(page.getByText('Noch zu wenig Einheiten seit der letzten Änderung.')).toBeVisible();
-	await expect(page.getByText('Ganzkörper · Kraft: noch 3 Einheiten, dann vergleicht die App Dauer, Tausch und Weglassen.')).toBeVisible();
+	await expect(page.getByText('Ganzkörper · Kraft: noch 3 Einheiten, dann sieht die App, ob Dauer und Übungen noch passen.')).toBeVisible();
 	await expect(page.locator('.savebar')).toHaveCount(0);
 	await page.getByRole('link', { name: 'Ganz neuen Plan vorschlagen' }).click();
 	// Neustart des Onboardings (E7, A17) statt Sheet

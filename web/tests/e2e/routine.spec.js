@@ -189,9 +189,9 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await page.getByLabel('Name der Routine').fill('Kraft A neu');
 	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tl-routine-draft:own_gk'))?.form?.name)).toBe('Kraft A neu');
 	await page.reload();
-	await expect(page.getByText(/^Nicht gespeicherte Änderungen von \d\d:\d\d$/)).toBeVisible();
+	await expect(page.getByText(/^Nicht gespeicherte Änderungen von heute, \d\d:\d\d$/)).toBeVisible();
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Ganzkörper · Kraft');
-	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft A neu');
 
 	await context.setOffline(true);
@@ -204,7 +204,7 @@ test('Entwurf übersteht Neuladen; offline ist Speichern gesperrt, der Entwurf b
 	await expect(page).toHaveURL(/\/plan$/);
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.draft')).toHaveText('Entwurf');
 	await page.locator('.rcard', { hasText: 'Ganzkörper · Kraft' }).locator('.rlink').click();
-	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await page.getByRole('button', { name: 'Weiter bearbeiten' }).click();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText(/^Gespeichert/)).toBeVisible();
 	expect(db.templates.find((t) => t.id === 'own_gk').name).toBe('Kraft A neu');

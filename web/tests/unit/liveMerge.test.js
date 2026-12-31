@@ -95,7 +95,7 @@ test('planSync: beide geändert → zusammenführen bzw. fragen', () => {
 	assert.equal(p.meta.dirty, true);
 	assert.equal(p.state.sets.a.length, 2);
 	const clash = clone(base); clash.sets.a.push({ kg: 50, reps: 5 });
-	assert.deepEqual(planSync(clash, meta({ dirty: true }), server({ rev: 5, state: remote })), { do: 'conflict', kind: 'both' });
+	assert.deepEqual(planSync(clash, meta({ dirty: true }), server({ rev: 5, state: remote })), { do: 'conflict', kind: 'both', conflicts: ['sets.a'] });
 });
 
 test('planSync: anderswo beendet → still entfernen, außer hier wurde seither etwas eingetragen', () => {
@@ -267,6 +267,10 @@ test('setDiffs: Übungen, deren Sätze sich auf zwei Geräten unterscheiden (E-0
 	const diffs = setDiffs(there, here);
 	assert.deepEqual(diffs, [{ name: 'Beinpresse', there: 2, here: 1 }]);
 	assert.deepEqual(setDiffs(there, there), []);
+	// Nur strittige Übungen: Was die App von selbst zusammenführt, steht nicht in der Rückfrage
+	const m = planSync({ sid: 's', plan, sets: { a: [set], c: [set] } }, { sid: 's', rev: 1, base: { sid: 's', plan, sets: {} }, dirty: true }, { sid: 's', rev: 2, state: { sid: 's', plan, sets: { a: [set, set], b: [set] } } });
+	assert.deepEqual([m.kind, m.conflicts], ['both', ['sets.a']]);
+	assert.deepEqual(setDiffs({ plan, sets: { a: [set, set], b: [set] } }, { plan, sets: { a: [set] } }, m.conflicts), [{ name: 'Beinpresse', there: 2, here: 1 }]);
 	const lines = conflictText('both', { diffs }).lines;
 	assert.equal(lines.length, 1);
 	assert.match(lines[0], /Beinpresse/);

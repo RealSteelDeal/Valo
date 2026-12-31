@@ -58,7 +58,7 @@ test('L-E09: Tausch nach Satz 1 – „Rest mit …?“, erfasster Satz bleibt, 
 	const split = Object.values(s.added)[0];
 	expect(split).toMatchObject({ from: 'kraft-hy-6', keep: 1, sets: 2 });
 	await showTab(page, 'Hyperextension');
-	await expect(hy.locator('.set')).toHaveCount(1);
+	await expect(hy.locator('.set[data-set]')).toHaveCount(1);
 });
 
 test('L-E11: Vorbereitung heute weglassen warnt sichtbar, „Doch machen“ nimmt es zurück; Entfernen aus Routinen nur mit Netz', async ({ page, context }) => {
@@ -205,7 +205,7 @@ test('L-E12: Leseansicht im Verlauf – „Anders als die Routine“ und „Als 
 	await expect(line).toContainText('Anders als die Routine');
 	await expect(line.locator('li')).toHaveText(['Beinbeuger-Maschine dazu', 'Pause 1:45 statt 1:30']);
 	await line.getByRole('button', { name: 'Als neue Routine speichern' }).click();
-	const sheet = page.getByRole('dialog', { name: 'In die Routine übernehmen' });
+	const sheet = page.getByRole('dialog', { name: 'Als neue Routine speichern' });
 	await expect(sheet.getByRole('textbox', { name: 'Name' })).toHaveValue('Ganzkörper · Kraft (Kopie)');
 	const n = db.templates.length;
 	await sheet.getByRole('button', { name: 'Als neue Routine speichern' }).click();

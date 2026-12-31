@@ -2,6 +2,8 @@
 	import { NEW_PLAN_PATH } from '$lib/planentry';
 	import LockedNote from '$lib/LockedNote.svelte';
 	import PlanCheck from '$lib/PlanCheck.svelte';
+	import EmptyState from '$lib/EmptyState.svelte';
+	import SearchX from '@lucide/svelte/icons/search-x';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import { netOnly } from '$lib/words.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -34,6 +36,10 @@
 <!-- Solange kein eigener Plan gewählt ist („Plan einrichten“), kein Plan-Check zu einem Plan, den niemand gewählt hat -->
 {#if coachLocked}
 	<LockedNote text="Plan-Check, „Plan aktualisieren“ und „Plan vorschlagen“ brauchen dein Trainingsprofil mit den Einschränkungen. Es ist verschlüsselt und auf diesem Gerät noch gesperrt." />
+{:else if !setup && pl.noCatalog}
+	<EmptyState icon={SearchX} size="small" text="Katalog noch nicht geladen. Er braucht einmal Netz." data-testid="plan-ohne-katalog">
+		<button class="secondary" onclick={pl.reload}>Erneut versuchen</button>
+	</EmptyState>
 {:else if !setup && !list.length}
 	<!-- ohne Routinen gäbe es Hinweise zu einem leeren Plan (S-003) -->
 	<Skeleton kind="list" rows={1} label="Plan-Check wird geladen …" testid="check-skeleton" />

@@ -381,7 +381,7 @@
 				{#if sum.budget}<p class="mute cut">Gekürzt auf ca. {cutMin(sum.budget.minutes, sum.budget.wanted)}&nbsp;min ({sum.budget.learned ? 'meist' : 'geplant'} ca. {approxMin(sum.budget.from)}&nbsp;min)</p>{/if}
 				{#if !waiting}<p class="up" role="status"><CloudCheck aria-hidden="true" />Hochgeladen</p>{/if}
 				{#if sum.kcal || sum.hr}
-					<p class="mute morekpi">{#if sum.kcal}Aktiv ≈&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
+					<p class="mute morekpi">{#if sum.kcal}Aktiv ca.&nbsp;{fmt(sum.kcal)}&nbsp;kcal{/if}{#if sum.kcal && sum.hr}{' · '}{/if}{#if sum.hr}<span data-testid="hr-line">Puls Ø&nbsp;{sum.hr.avg} · max&nbsp;{sum.hr.max}</span>{/if}</p>
 				{/if}
 				{#if sum.hrMissed && !sum.hr}<p class="mute" data-testid="hr-missed">Ohne Puls gespeichert: Die Messwerte vom Pulsgurt ließen sich nicht lesen.</p>{/if}
 				{#if sum.brisk}<p class="mute brisk" data-testid="brisk-line">{fmt(sum.brisk)}&nbsp;min zügig · zählen doppelt zum Soll</p>{/if}

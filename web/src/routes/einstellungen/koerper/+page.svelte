@@ -87,11 +87,11 @@
 	<div class="card tl-set" id="ausdauer-puls" data-unsaved={form.unsaved && form.from === 'hr' ? '' : undefined}>
 		<div class="pgrid two">
 			<label>Ruhepuls (/min) <input id="hr-rest" inputmode="numeric" bind:value={form.prof.hr_rest} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_rest')} aria-invalid={!!form.shown('hr_rest')} placeholder="optional" />{#if form.shown('hr_rest')}<small class="perr">{form.err.hr_rest}</small>{/if}</label>
-			<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `≈ ${zones.max}` : 'optional'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
+			<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `ca.\u00a0${zones.max}` : 'optional'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
 		</div>
 		<p class="save" aria-live="polite"><OkText text={form.from === 'hr' ? profileStateText(form.state) : ''} ok={form.state === 'gespeichert'} saved /></p>
 		{#if zones}
-			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]} /min</b></span><small><Dots parts={[`HFmax\u00a0${zones.max}`, zones.source, zones.rest ? `Ruhepuls\u00a0${zones.rest}` : '', `nach ${zones.method}`]} /></small></p>
+			<p class="need" role="status"><span>Ausdauer-Puls <b>{zones.z2[0]}–{zones.z2[1]}&nbsp;/min</b></span><small><Dots parts={[`HFmax\u00a0${zones.max}`, zones.source, zones.rest ? `Ruhepuls\u00a0${zones.rest}` : '', `nach ${zones.method}`]} /></small></p>
 		{:else}
 			<p class="mute">Für den Ausdauer-Puls fehlt dein Geburtsjahr. Kennst du deinen Maximalpuls, trag ihn oben ein.</p>
 		{/if}

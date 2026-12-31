@@ -1,5 +1,6 @@
 import { countsForWho } from './activity.js';
 import { dayKey, weekdayMon } from './dates.js';
+import { routineLabel } from './routineName.js';
 
 /** Wahl „Liste | Kalender“ im Segment Einheiten (L-W01), je Gerät. */
 export const CAL_KEY = 'tl-list-view';
@@ -34,7 +35,7 @@ export function routineChoices(rows, names = {}) {
 		if (r.act) continue;
 		const key = r.routine || NO_ROUTINE;
 		const cur = by.get(key);
-		if (!cur || r.started > cur.last) by.set(key, { key, label: key === NO_ROUTINE ? 'Ohne Routine' : names[key] || r.name, last: r.started });
+		if (!cur || r.started > cur.last) by.set(key, { key, label: key === NO_ROUTINE ? 'Ohne Routine' : names[key] || routineLabel(r.name), last: r.started });
 	}
 	return [...by.values()].sort((a, b) => (a.key === NO_ROUTINE) - (b.key === NO_ROUTINE) || a.label.localeCompare(b.label, 'de'));
 }

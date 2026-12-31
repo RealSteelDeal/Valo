@@ -249,6 +249,10 @@ test('offline eintragen und nachreichen; Tag löschen leert body_log und body_mo
 	await expect.poll(() => db.user.body_log).toEqual([{ date: daysAgo(5), kg: 81 }]);
 	await expect.poll(() => db.user.body_more.log).toEqual([]);
 	await expect(page.locator('.list').getByText('Wade')).toHaveCount(0);
+	// „Rückgängig“ bringt auch den eigenen Messwert zurück
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect.poll(() => db.user.body_more.log).toEqual([{ date: today(), v: { uwade01: 38 } }]);
+	await expect.poll(() => db.user.body_log.length).toBe(2);
 });
 
 test('Konto mit Verschlüsselung: eigene Messwerte gehen nur als enc_body_more hinaus', async ({ page }) => {

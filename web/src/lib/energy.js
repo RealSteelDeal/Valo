@@ -224,3 +224,12 @@ export function dailyNeed(profile, now = new Date()) {
 	if (!base) return null;
 	return { bmr: Math.round(base.kcal), see: base.see, low: Math.round(base.kcal * PAL_SEDENTARY[0]), high: Math.round(base.kcal * PAL_SEDENTARY[1]) };
 }
+
+const KCAL_NEEDS = { sex: 'Geschlecht', birth_year: 'Geburtsjahr', weight_kg: 'Gewicht' };
+
+/** Warum es keine kcal gibt: nennt nur, was im Körperprofil wirklich fehlt; '' wenn nichts im Weg steht. */
+export function kcalGap(profile, now = new Date()) {
+	const list = Object.keys(KCAL_NEEDS).filter((k) => !profile?.[k]).map((k) => KCAL_NEEDS[k]);
+	if (list.length) return `Für kcal ${list.length > 1 ? `fehlen ${list.slice(0, -1).join(', ')} und ${list.at(-1)}` : `fehlt noch: ${list[0]}`}.`;
+	return ageOf(profile.birth_year, now) < 18 ? 'Die kcal-Schätzung gilt erst ab 18 Jahren.' : '';
+}

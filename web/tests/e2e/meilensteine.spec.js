@@ -55,8 +55,8 @@ test('Feier einmal: Medaille mit Federn, Strahlen und Schein, einmal Haptik, am 
 	await expect(page.locator('.tipcard')).toHaveCount(0);
 	// „Warum?“ als Blase mit Quellen
 	await feier.getByRole('button', { name: 'Warum: Meilensteine' }).click();
-	await expect(page.locator('#feier-why')).toContainText('Sichtbarer Fortschritt und Rückmeldung helfen beim Dranbleiben');
-	await expect(page.locator('#feier-why')).toContainText('dass es für dich genauso gilt, ist eine Annahme');
+	await expect(page.locator('#feier-why')).toContainText('Sichtbarer Fortschritt hilft beim Dranbleiben');
+	await expect(page.locator('#feier-why')).toContainText('untersucht an chronisch Kranken und Älteren');
 	await expect(page.locator('#feier-why a')).toHaveCount(2);
 	await expect.poll(() => successes(page)).toBe(before + 1);
 

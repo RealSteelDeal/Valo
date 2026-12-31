@@ -36,7 +36,7 @@
 	import { cancelPush, scheduleUploadCheck, uploadRef, refreshPush } from '$lib/push';
 	import { ACTIVITIES, activityLabel, DETAIL_FIELDS } from '$lib/cardio';
 	import { isBriskCardio } from '$lib/brisk';
-	import { sessionEnergy } from '$lib/energy';
+	import { sessionEnergy, kcalGap } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
 	import { readProfile, profileValues } from '$lib/profile';
 	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
@@ -91,10 +91,8 @@
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), ...(Array.isArray(form.prepDone) ? { prep_done: form.prepDone } : {}), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	// L-V11: Profil fehlt (nennt die fehlenden Angaben) bzw. Dauer ungültig (letzte gültige Zahl grau)
-	const PROFILE_NAMES = { sex: 'Geschlecht', birth_year: 'Geburtsjahr', weight_kg: 'Gewicht' };
-	const missingList = Object.keys(PROFILE_NAMES).filter((k) => !profile?.[k]).map((k) => PROFILE_NAMES[k]);
-	const profileReady = missingList.length === 0;
-	const missingProfile = missingList.length > 1 ? `${missingList.slice(0, -1).join(', ')} und ${missingList.at(-1)}` : missingList[0] || '';
+	const missingProfile = kcalGap(profile);
+	const profileReady = !missingProfile;
 	let lastEnergy = $state(null);
 	$effect(() => { if (energy?.parts.length) lastEnergy = energy; });
 	let askProfile = $state(false);
@@ -244,6 +242,12 @@
 
 	// Verlassen mit Änderungen: Rückfrage als Sheet (R7, statt window.confirm)
 	const guard = leaveGuard(() => dirty && !leaving);
+	// ausdrücklich verworfen: auch der Entwurf ist weg, sonst bietet ihn die Seite beim nächsten Öffnen wieder an
+	function discardAndLeave() {
+		writer?.cancel();
+		clearDraft(draftRef());
+		guard.confirm();
+	}
 	let askOther = $state(false); // „Routine ändern“ mit Eingaben
 
 	// Satzart und Reserve je Satz (Sheet). Beschriftung: Arbeitssätze zählen „Satz 1…n“, Aufwärmsätze und Drops eigen.
@@ -1063,7 +1067,7 @@
 				{#if rejected}
 					<!-- abgewiesen: schon beim Ansehen erkennbar und von hier neu hochzuladen (Lukas 24. 12. 2026) -->
 					<div class="editbtns">
-						{#if rejPartial}<button type="button" class="danger-out" disabled={saving} onclick={() => (confirm = true)}>Einheit löschen</button>{:else}<button type="button" class="secondary" disabled={saving} onclick={() => startEdit()}>Bearbeiten</button>{/if}
+						{#if rejPartial}<button type="button" class="danger-out" disabled={saving} onclick={() => (confirm = true)}>Einheit löschen</button>{:else}<button type="button" class="secondary" disabled={saving} onclick={() => (draft ? resumeDraft() : startEdit())}>{draft ? WORD_KEEP_EDITING : 'Bearbeiten'}</button>{/if}
 						<button class="primary" disabled={saving || !net.online} aria-busy={saving} onclick={retryUpload}>{saving ? 'Lädt hoch …' : 'Erneut hochladen'}</button>
 					</div>
 				{:else}
@@ -1086,7 +1090,7 @@
 	{/if}
 </main>
 
-<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} cancelLabel={WORD_KEEP_EDITING} onconfirm={guard.confirm} onclose={guard.close} />
+<ConfirmSheet open={guard.open} title={discardText()} text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel={mode === 'new' ? 'Eingaben verwerfen' : 'Änderungen verwerfen'} cancelLabel={WORD_KEEP_EDITING} onconfirm={discardAndLeave} onclose={guard.close} />
 <ConfirmSheet open={askCancel} title="Änderungen verwerfen?" text="Deine Änderungen an der Einheit sind noch nicht gespeichert." confirmLabel="Änderungen verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => cancelEdit(true)} onclose={() => (askCancel = false)} />
 <ConfirmSheet open={askProfile} title="Erst speichern?" text={mode === 'new' ? 'Die nachgetragene Einheit ist noch nicht gespeichert.' : 'Deine Änderungen an der Einheit sind noch nicht gespeichert.'} confirmLabel="Speichern und weiter" danger={false} onconfirm={saveThenProfile} onclose={() => (askProfile = false)} />
 <ConfirmSheet open={askOther} title="Eingaben verwerfen?" text="Mit einer anderen Routine beginnt das Formular neu." confirmLabel="Eingaben verwerfen" cancelLabel={WORD_KEEP_EDITING} onconfirm={() => otherRoutine(true)} onclose={() => (askOther = false)} />

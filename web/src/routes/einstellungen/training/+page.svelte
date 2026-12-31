@@ -495,7 +495,7 @@
 				<SettingRow
 					class="swrow"
 					title="Stoßbelastung"
-					help={ease.impact === 'restriction' ? 'z.\u00a0B. Laufen · an wegen deiner Einschränkung, Rad ist vorbelegt' : 'z.\u00a0B. Laufen'}
+					help={ease.impact === 'restriction' ? 'z.\u00a0B. Laufen · an wegen deiner Einschränkung, Rad ist vorgewählt' : 'z.\u00a0B. Laufen'}
 					checked={easeOn('impact')}
 					disabled={ease.impact === 'restriction'}
 					data-ease-key="impact"

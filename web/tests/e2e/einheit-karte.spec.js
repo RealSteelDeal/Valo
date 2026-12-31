@@ -44,6 +44,8 @@ for (const width of [390, 360]) {
 		await expect(page.locator('.then .nopause')).toHaveText('· ohne Pause'); // E5: eine Zeile „Danach …“
 		const toast = page.locator('[data-undo-toast]');
 		await expect(toast).toContainText(/Satz 1( von \d| ·)/);
+		// der Hinweis liegt nie auf der Reserve-Frage
+		await expect.poll(async () => { const [h, q] = await Promise.all([toast.boundingBox(), bp.locator('.rir').boundingBox()]); return h.y + h.height <= q.y || h.y >= q.y + q.height; }).toBe(true);
 		await bp.getByRole('radio', { name: '2 in Reserve' }).click();
 		// danach wechselt der Reiter zur nächsten Übung, deren Satz 1 dran ist
 		await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -72,7 +74,7 @@ test('Bild am Namen und Menü ⋯: Anleitung, Verlauf und Notiz, Scheiben und Ge
 	await page.keyboard.press('Escape');
 	await expect(page.locator('[role=dialog][data-state=open]')).toHaveCount(0);
 	await cardMenu(page, 'Beinpresse', 'Anleitung: Beinpresse');
-	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: "So geht's" })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Beinpresse' }).getByRole('heading', { name: 'So geht’s' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	// L-Z01 (B4): Scheiben und Gewichtsschritt im eigenen Sheet „Gewicht: <Übung>“
 	await cardMenu(page, 'Beinpresse', 'Scheiben und Gewicht');

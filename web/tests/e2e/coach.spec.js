@@ -146,7 +146,7 @@ test('Neue Einschränkung: Vorschläge des Bereichs vorgewählt, Notiz', async (
 	await sheet.getByRole('radio', { name: 'Knie' }).click();
 	await expect(sheet.locator('[data-take]')).toBeEnabled();
 	// L-Z09: Vorbelegung und Menge stehen vor dem Tipp
-	await expect(sheet.locator('[data-preset]')).toHaveText('Vorbelegt für Knie: 2× Nur Hinweis. Antippen ändert.');
+	await expect(sheet.locator('[data-preset]')).toHaveText('Für Knie vorgewählt: 2× Nur Hinweis. Das änderst du unter „Belastungen“.');
 	await expect(sheet.locator('[data-take]')).toHaveText('2 übernehmen');
 	await expect(sheet.getByRole('radio', { name: 'Chronisch' })).toHaveAttribute('aria-checked', 'false');
 	await expect(sheet.getByRole('radio', { name: /^Hinweis: Tiefe Kniebeugung unter Last$/ })).toHaveAttribute('aria-checked', 'true');

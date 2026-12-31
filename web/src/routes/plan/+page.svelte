@@ -237,8 +237,12 @@
 	const keepRename = holder();
 	const renameView = $derived(keepRename(renaming));
 
+	// geladen und trotzdem leer: ohne Netz und ohne Zwischenspeicher
+	let catalogTried = $state(false);
+	const noCatalog = $derived(catalogTried && !catalog.templates.length);
 	async function reload() {
-		catalog = await loadCatalog();
+		catalogTried = false;
+		try { catalog = await loadCatalog(); } finally { catalogTried = true; }
 	}
 	// Verschieben innerhalb „Nicht im Wochenplan“: die geplanten Routinen behalten ihren Platz in der Gesamtreihenfolge
 	// (sie bestimmt die Reihenfolge im Starten-Sheet und bei neuen Kopien)
@@ -518,7 +522,7 @@
 					await adoptPlanGoal(c);
 					gLog = goalLog.get();
 				});
-			}).catch(() => {});
+			}).catch(() => {}).finally(() => (catalogTried = true));
 			refreshAuthOrLeave().then((r) => { if (r === 'ok') notify = readNotify(); });
 		}
 		const h = takeToast();
@@ -614,6 +618,8 @@
 		get abProposal() { return abProposal; },
 		get abGoal() { return abGoal; },
 		get setup() { return setup; },
+		get noCatalog() { return noCatalog; },
+		reload,
 		adoptAB, askRemove, checkAction, checkHide, copy, create, doRename, focusName,
 		meta, moveBy, nextHref, openBudget, openCreate, remove, reorderUnplanned, routineName,
 		savePlanAsync, showNext, shownMin, startFreeNow, startRename, startRoutine, toast

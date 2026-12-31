@@ -22,7 +22,7 @@
 	const endOf = (c) => (c.kind === 'ended' && c.cur?.lastEnd && c.cur.lastEnd.sid === live.s?.sid ? c.cur.lastEnd : null);
 	const view = $derived(keep(c ? (() => {
 		const le = endOf(c);
-		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: routineLabel(c.cur?.state?.plan?.name || ''), saved: le ? !!le.saved : null, ...(c.kind === 'other' ? { sets: setCount(c.cur?.state), here: routineLabel(live.s?.plan?.name || ''), hereSets: setCount(live.s) } : {}), ...(c.kind === 'both' ? { diffs: setDiffs(c.cur?.state, live.s) } : {}) });
+		return conflictText(c.kind, { device: le ? le.device : c.cur?.device, own: ownDevice(), at: clockOf(le ? le.at : c.cur?.updated), name: routineLabel(c.cur?.state?.plan?.name || ''), saved: le ? !!le.saved : null, ...(c.kind === 'other' ? { sets: setCount(c.cur?.state), here: routineLabel(live.s?.plan?.name || ''), hereSets: setCount(live.s) } : {}), ...(c.kind === 'both' ? { diffs: setDiffs(c.cur?.state, live.s, c.conflicts) } : {}) });
 	})() : null));
 	// Nur auf der Einheit-Seite: dort verschwindet die Einheit unter den Fingern; anderswo genügt die Startseite.
 	const gone = $derived(liveSync.endedElsewhere && page.url.pathname.startsWith('/einheit') ? liveSync.endedElsewhere : null);

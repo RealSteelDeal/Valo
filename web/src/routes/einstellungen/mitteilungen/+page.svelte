@@ -30,7 +30,7 @@
 	import { notifySave } from '$lib/notifySave.svelte.js';
 
 	const TOGGLES = [
-		['rest', 'Pausen- und Timer-Ende', 'Am Ende von Satzpause, Aufwärmen und Ausdauer, bei Ausdauer auch zur Halbzeit und 3\u00a0min vor Schluss. Auch bei gesperrtem Bildschirm.'],
+		['rest', 'Pausen- und Timer-Ende', 'Am Ende von Satzpause, Aufwärmen und Ausdauer, auch bei gesperrtem Bildschirm. Mit „Erfolge zeigen“ bei Ausdauer auch zur Halbzeit und 3\u00a0min vor Schluss.'],
 		['reminder', 'Erinnerung an die Einheit', ''],
 		['catchup', 'Ausgefallenes nachholen', 'Am Morgen, nachdem eine geplante Kraft-Einheit ausgefallen ist, mit einem freien Tag als Vorschlag. Vorgabe: aus.'],
 		['upload', 'Hinweis aufs Hochladen', 'Wenn eine Einheit 12 Stunden nach dem Start noch nicht am Server ist.'],

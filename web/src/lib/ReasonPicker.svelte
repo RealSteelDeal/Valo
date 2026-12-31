@@ -32,8 +32,9 @@
 	.reason { display: grid; gap: 8px; }
 	.rlabel { margin: 0; }
 	.rlabel span { text-transform: none; letter-spacing: 0; font-weight: 400; }
-	.rchips { display: flex; flex-wrap: wrap; gap: 8px; }
-	.rchips :global(.tl-chip) { display: inline-flex; align-items: center; gap: 6px; }
+	.rchips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+	/* vier gleich breite Chips in einer Zeile, Symbol über dem Wort: bei 360 px bleibt der Grund über der Leiste (S-014) */
+	.rchips :global(.tl-chip) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 2px; }
 	.rchips :global(.tl-chip svg) { width: 18px; height: 18px; }
 	.rhint { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-md); color: var(--muted-foreground); }
 	.rhint :global(svg) { width: 16px; height: 16px; flex: none; margin-top: 2px; }

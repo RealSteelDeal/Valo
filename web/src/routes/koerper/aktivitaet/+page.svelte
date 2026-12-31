@@ -12,7 +12,7 @@
 		ACTIVITY_TYPES, INTENSITIES, ACTIVITY_LIMIT, activityLabel, intensityOf, activityMet, whoLine, WHO_WHY, metCodes, validateActivity,
 		activityFromForm, activityToForm, newActivityForm, defaultStart, parseNumber, toLocalInput, recentTypes, countsForWho
 	} from '$lib/activity';
-	import { activityEnergy } from '$lib/energy';
+	import { activityEnergy, kcalGap } from '$lib/energy';
 	import { enqueueActivity, flushActivities, changePendingActivity, readActivityQueue, updateUploadedActivity } from '$lib/activityOutbox';
 	import { activitySavedLine } from '$lib/momentLines.js';
 	import { backOf } from '$lib/backTarget.js';
@@ -269,7 +269,7 @@
 					{#if energy}
 						<p class="kcal"><b>ca. {fk(energy.low)}–{fk(energy.high)}&nbsp;kcal</b> aktiv</p>
 					{:else if met}
-						<p class="kcal mute">Für kcal fehlen Geschlecht, Geburtsjahr und Gewicht.</p>
+						<p class="kcal mute">{kcalGap(profile)}</p>
 						<a class="tl-textbtn proflink" href="/einstellungen/koerper">Körperprofil ergänzen</a>
 					{:else}
 						<p class="kcal mute">Für „Sonstiges“ rechnet die App keine kcal.</p>

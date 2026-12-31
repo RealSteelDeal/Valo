@@ -205,7 +205,7 @@ async function reconcile(cur, depth) {
 			return;
 		}
 		case 'conflict':
-			liveSync.conflict = { kind: plan.kind, cur };
+			liveSync.conflict = { kind: plan.kind, cur, conflicts: plan.conflicts };
 			return;
 		case 'merged':
 			apply(plan.state);

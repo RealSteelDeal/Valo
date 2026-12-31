@@ -341,6 +341,6 @@ test('Energie und Eiweiß (P56-1): Tagesbedarf, Training der letzten 7 Tage, Eiw
 	await page.locator('details#energie summary').first().click();
 	await expect(page.getByTestId('energy-protein')).toContainText('1,4–2,0 g je kg');
 	await expect(page.getByTestId('energy-bmi')).toBeVisible();
-	await expect(page.locator('details#energie')).toContainText('Für die Rechnung braucht die App Geschlecht, Jahrgang und Gewicht.');
+	await expect(page.locator('details#energie')).toContainText('Für kcal fehlen Geschlecht und Geburtsjahr.');
 	await expect(page.locator('details#energie').getByRole('link', { name: 'Ergänzen' })).toBeVisible();
 });
