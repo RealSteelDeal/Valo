@@ -29,10 +29,10 @@ test('Start, Verlauf, Liste und Einheit ohne Schulter; Bearbeiten lässt den ges
 	await expect(row).toContainText('Kraft');
 	await expect(page.locator('main')).not.toContainText(VALUE_TEXT);
 	await row.getByRole('link').first().click();
-	await expect(page.getByRole('button', { name: 'Bearbeiten' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Bearbeiten', exact: true })).toBeVisible();
 	await expect(page.locator('main')).not.toContainText(VALUE_TEXT);
 
-	await page.getByRole('button', { name: 'Bearbeiten' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	await expect(page.locator('main .shoulder')).toHaveCount(0);
 	await page.getByLabel('Notiz').fill('neu');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
