@@ -676,7 +676,10 @@ test('Übungen: eigene Übung in drei Schritten, Rückfrage, Bearbeiten, Lösche
 		await edit.click();
 		await expect(dialog(page, 'Übung bearbeiten')).toBeVisible();
 		await page.waitForTimeout(300);
-		await S(page, ti, { id: 'uebung-bearbeiten', titel: 'Übung bearbeiten (eine Seite mit Pflichtfeldern)', art: 'Sheet', route: '/plan/uebungen', quelle: 'src/lib/ExerciseForm.svelte', ausloeser: 'Eigene Übung › Stift' });
+		await S(page, ti, { id: 'uebung-bearbeiten', titel: 'Übung bearbeiten (Übersicht mit einer Zeile je Angabe)', art: 'Sheet', route: '/plan/uebungen', quelle: 'src/lib/ExerciseForm.svelte', ausloeser: 'Eigene Übung › Stift' });
+		const form = dialog(page, 'Übung bearbeiten');
+		await form.getByRole('button', { name: /^Muskeln/ }).click();
+		await S(page, ti, { id: 'uebung-bearbeiten-angabe', titel: 'Übung bearbeiten – eine Angabe geöffnet (Muskeln)', art: 'Sheet', route: '/plan/uebungen', quelle: 'src/lib/ExerciseForm.svelte', ausloeser: 'Übung bearbeiten › Muskeln' });
 		await closeSheet(page);
 		await page.getByRole('button', { name: 'Rudern am Baum löschen' }).click();
 		await page.waitForTimeout(300);

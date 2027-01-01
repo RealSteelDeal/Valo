@@ -74,7 +74,7 @@
 	let detail = $state(null);
 	let searching = $state(false); // Modus swap: Katalog statt Vorschläge
 	let filtering = $state(false); // Ansicht „Filter“ im selben Sheet
-	let formStep = $state(1); // Schritt im Formular „Neue Übung“ (ExerciseForm, bindbar)
+	let formStep = $state(1); // Schritt im Formular (ExerciseForm, bindbar; beim Bearbeiten 1 Übersicht, 2 geöffnete Angabe)
 	let formEl = $state();
 	let formDirty = $state(false); // Formular „Neue Übung“/„Übung bearbeiten“ mit Eingaben: × und Zurück fragen nach
 	// Unteransichten (Formular, Anleitung, Filter) gehen über „Zurück“ im Sheet-Kopf eine Ebene zurück (M-05, wie DaySheet;
@@ -82,7 +82,7 @@
 	// (Gegenprüfung 19. 12. 2026: auch „Zurück zu den Vorschlägen“ beim Tauschen). Danach steht der Fokus auf dem Knopf,
 	// der die Unteransicht geöffnet hat (Info-Knopf der Zeile, „Bearbeiten“, „Eigene Übung anlegen“, „Andere Übung suchen“).
 	const sheetBack = $derived(
-		editing ? () => (!editing.exercise && formStep > 1 ? formEl?.prev() : backTo(() => ((editing = null), (formDirty = false)), editing.exercise ? '.detail .edit' : '.create'))
+		editing ? () => (formStep > 1 ? formEl?.prev() : backTo(() => ((editing = null), (formDirty = false)), editing.exercise ? '.detail .edit' : '.create'))
 			: detail ? () => backTo(() => (detail = null), `[data-info="${CSS.escape(detail.key)}"]`)
 				: filtering ? () => switchView(false)
 					: canSuggest && searching ? () => backTo(() => (searching = false), '.searchbtn')
@@ -100,6 +100,8 @@
 			selected = mode === 'select' ? [...initial] : [];
 			asSuperset = false;
 			detail = null;
+			editing = null;
+			formStep = 1;
 			filtering = false;
 			searching = !suggestions?.list?.length;
 		}
@@ -190,7 +192,7 @@
 	{/if}
 {/snippet}
 
-<BottomSheet {open} onclose={() => ((formDirty = false), onclose?.())} onback={sheetBack} dirty={!!editing && formDirty} backAsks={!!editing && (!!editing.exercise || formStep <= 1)} title={sheetTitle} class="pickersheet">
+<BottomSheet {open} onclose={() => ((formDirty = false), onclose?.())} onback={sheetBack} dirty={!!editing && formDirty} backAsks={!!editing && formStep <= 1} title={sheetTitle} class="pickersheet">
 	{#if view}
 		{#if editing}
 			<div class="detail">
@@ -203,7 +205,7 @@
 					<h3 class="dname">{detail.name}</h3>
 					{#if dfl}<small class="flag dflag" class:avoid={dfl.avoid} title={dfl.title || dfl.text}>{#if dfl.avoid}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}<span>{dfl.text}</span></small>{/if}
 					<ExerciseInfo ex={detail} />
-					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => (editing = { exercise: detail })}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
+					{#if oncreated && isOwn(detail, uid)}<button class="edit" onclick={() => ((formStep = 1), (editing = { exercise: detail }))}><Pencil aria-hidden="true" />Bearbeiten</button>{/if}
 					<!-- Hauptaktion fest unten (wie die Leiste der Liste), damit Bild und Hilfetext sie nicht wegschieben. -->
 					<div class="tl-sheet-foot pbar take">
 						<button class="primary" onclick={() => { choose(detail); detail = null; }}>

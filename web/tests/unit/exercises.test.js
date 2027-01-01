@@ -152,7 +152,7 @@ test('Erfassungsart: leer = Gewicht × Wdh, help.assisted = Gegengewicht', () =>
 
 test('Eigene Übung prüfen: Name, Muskeln bei Kraft, Erfassung, Länge', () => {
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Plank 2'), muscles: ['bauch'], pattern: 'rumpf', tracking: 'time' }), {});
-	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: 'Mindestens 2 Zeichen.', muscles: 'Mindestens eine Muskelgruppe', pattern: 'Bewegung wählen' });
+	assert.deepEqual(validateExercise(emptyExerciseForm('P')), { name: 'Mindestens 2 Zeichen.', muscles: 'Mindestens einen Muskel wählen', pattern: 'Bewegung wählen' });
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Dehnung', 'dehnen') }), {}, 'Dehnen ohne Muskeln erlaubt');
 	assert.equal(emptyExerciseForm('', 'dehnen').tracking, 'time');
 	assert.deepEqual(validateExercise({ ...emptyExerciseForm('Rad', 'cardio'), tracking: '' }), {}, 'Cardio ohne Erfassung');
