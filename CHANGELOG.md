@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 1. 1. 2027
 
+- **Einheiten aus Strong oder Hevy übernehmen.** Unter „Daten und Datenschutz“ liest Valo die Exportdatei, zeigt vorher alles an, ordnet bekannte Übungen selbst zu und fragt beim Rest nach. Die Einheiten stehen danach im Verlauf und zählen für Bestwerte und „Letztes Mal“, alles lässt sich gesammelt zurücknehmen. Protokoll [`2027-01-01-einheiten-uebernehmen.md`](docs/protokoll/2027-01-01-einheiten-uebernehmen.md).
 - **Eintippen und Öffnen der Einheit auf langsamen Geräten.** Änderte sich die Höhe der Seite unmittelbar vor dem Tippen in ein Feld, konnte sie noch einmal zurückspringen. Beim Öffnen einer Einheit steht der Startknopf sofort an seinem Platz statt kurz tiefer. Protokoll: [Kleines Paket](docs/protokoll/2026-12-31-kleines-paket.md), „Nachtrag“.
 
 ## 31. 12. 2026

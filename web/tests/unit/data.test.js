@@ -216,7 +216,7 @@ test('Plan-Kopie der Einheit: aus der Routine bzw. aus Vorlage und Phase eines �
 
 // ---------- Paket 2: Rückstufung, Aufwärmsätze, Vorwerte nur aus Arbeits- und Drop-Sätzen ----------
 
-const { regressionHint, loadHint, progressionHint: progHint, warmupSets, dropLoad, loadLastValues, rememberLastValues, cachedLastValues } = await import('../../src/lib/data.js');
+const { regressionHint, loadHint, progressionHint: progHint, warmupSets, dropLoad, loadLastValues, rememberLastValues, cachedLastValues, rebuildLastValues } = await import('../../src/lib/data.js');
 const { snapDown } = await import('../../src/lib/plates.js');
 const { pb } = await import('../../src/lib/pb.js');
 const reps = (kg, ...r) => r.map((n) => ({ kg, reps: n }));
@@ -443,4 +443,19 @@ test('Letztes Mal: reicht der Abruf nicht über alle Sätze, behalten länger ni
 	} finally {
 		pb.collection = orig;
 	}
+});
+
+test('rebuildLastValues: je Übung die jüngste Einheit mit Arbeitssätzen, Gelöschtes fällt heraus', () => {
+	localStorage.setItem('tl-last', JSON.stringify({ weg: [{ kg: 1, reps: 1 }] }));
+	const last = rebuildLastValues({
+		sessions: [{ id: 'neu', started: '2026-05-02 06:00:00.000Z' }, { id: 'alt', started: '2026-01-02 06:00:00.000Z' }],
+		sets: [
+			{ session: 'alt', exercise: 'e1', set_no: 2, kg: 50, reps: 6 }, { session: 'alt', exercise: 'e1', set_no: 1, kg: 50, reps: 8 },
+			{ session: 'neu', exercise: 'e1', set_no: 1, kg: 20, reps: 8, type: 'warmup' },
+			{ session: 'neu', exercise: 'e2', set_no: 1, kg: 30, reps: 9 }, { session: 'alt', exercise: 'e2', set_no: 1, kg: 10, reps: 9 }
+		]
+	}, [{ id: 'e1', key: 'a' }, { id: 'e2', key: 'b' }]);
+	assert.deepEqual(last.a.map((s) => [s.set_no, s.kg]), [[1, 50], [2, 50]]);
+	assert.deepEqual(last.b.map((s) => s.kg), [30]);
+	assert.deepEqual(Object.keys(cachedLastValues()).sort(), ['a', 'b']);
 });

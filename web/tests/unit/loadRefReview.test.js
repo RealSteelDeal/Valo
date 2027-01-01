@@ -63,3 +63,9 @@ test('L-E05: Hinweis nur für Übungen mit geändertem Bezug und alten Einträge
 	markChecked('kh_bank');
 	assert.ok(readChecked().kh_bank);
 });
+
+test('Aus Strong oder Hevy Übernommenes fragt nicht nach dem Bezug (beim Übernehmen geklärt)', () => {
+	const all = entries.map((e) => ({ ...e, imported: true }));
+	assert.ok(reviewCandidates(entries, catalog.exercises).length > 0);
+	assert.deepEqual(reviewCandidates(all, catalog.exercises), []);
+});

@@ -91,3 +91,15 @@ Aus `CLAUDE.md` ausgelagert am 13. 12. 2026 (Prüfung B1), Inhalt 1 : 1. Neue Ei
 - Start: mit Termin heute die Zeile „Studio erkannt“ in der Heute-Karte, ohne Termin die Karte „Im Studio?“ mit „Routine wählen“ und „Nicht jetzt“ (gilt für den Tag). Nichts bei laufender Einheit, bis 2 h nach einer Einheit, bei „Heute erledigt“, während „Plan einrichten“ und in einer Pause.
 - Einheit: weit weg, Laufzeit ab 20 min, einmal „Nicht mehr im Studio?“ mit „Einheit beenden | Weiter trainieren“. Nichts endet von selbst.
 - Widget „Valo heute“: Routine und Uhrzeit von heute bzw. der nächste Termin, „Heute erledigt“ mit dem nächsten Termin, dazu Kraft und Ausdauer gegen das Soll; auch für den Sperrbildschirm (29. 12. 2026). Live-Aktivität: Routine, Übung und Satz (in der Pause die nächste), Zeit bzw. Countdown von Pause und Timer, Puls vom Gurt nur mit dem Schalter „Puls in der Live-Aktivität“ (der Sperrbildschirm ist für andere sichtbar). Nie Gewichte, Körper- oder Profildaten.
+
+## Einheiten aus Strong oder Hevy (1. 1. 2027)
+
+Alles von der App festgelegt (G), wo nichts anderes steht.
+
+- Übernommene Einheiten zählen wie nachgetragene: Verlauf, Bestwerte, „Letztes Mal“, Auswertung. Meilensteine, die erst durch sie erreicht sind, gelten still als gefeiert.
+- Aufwärm-, Drop- und Versagenssätze behalten ihre Art, RPE wird zur Reserve (`rpe` wie in Valo). Sätze ohne Wiederholungen bzw. Sekunden oder über den Grenzen aus `LIMIT` bleiben weg und werden gezählt.
+- Langhantel gilt inklusive Stange; bei Kurzhanteln fragt die Vorschau „Je Hantel | Beide zusammen“ (Vorgabe je Hantel; Konzentrations-Curls und Trizepsstrecken über Kopf gelten als eine Hantel und bleiben).
+- Von selbst zugeordnet wird nur dieselbe Bewegung, und nur wenn die Werte passen (Übungen nach Zeit brauchen Sekunden). Verwandtes wie Chin-ups ist ein Vorschlag.
+- „Treadmill“ ohne nähere Angabe unter 7 km/h im Mittel gilt als Gehen, sonst als Laufen. Je Gerät und Einheit entsteht ein Ausdauer-Teil.
+- Steht zur selben Zeit schon eine Einheit in Valo, gewinnt sie. Über 10 h Dauer gilt als vergessener Timer: Die Einheit bleibt ohne Dauer.
+- Schulterwert und Anstrengung der Einheit bleiben leer; Notizen zu Übungen stehen mit ihrem Namen in der Notiz der Einheit.
