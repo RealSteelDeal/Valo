@@ -7,7 +7,7 @@ export const TAB_PATHS = ['/', '/plan', '/verlauf', '/koerper', '/einstellungen'
  * Unterseiten mit Tab-Leiste (Übungen /plan/uebungen, Fortschrittsfotos /koerper/fotos, die Seiten der Einstellungen); hervorgehoben ist ihr
  * Eltern-Tab (Pfad-Anfang), auch direkt geöffnet oder neu geladen (Prüfung 14. 12. 2026, S20/V39). Ohne Tab-Leiste bleiben
  * Seiten mit eigener Aktionsleiste unten: Routineneditor (/plan/routine), „Plan aktualisieren“ (/plan/aktualisieren),
- * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Trainingsprofil, Onboarding (/willkommen) und Einwilligung (/einwilligung, Freunde F6). Ebenfalls ohne:
+ * Einheit, Bearbeiten/Nachtragen, Aktivität eintragen (/koerper/aktivitaet), Intervall-Timer (/intervall), Trainingsprofil, Onboarding (/willkommen) und Einwilligung (/einwilligung, Freunde F6). Ebenfalls ohne:
  * die öffentlichen Seiten /datenschutz, /ueber und /ueber/lizenzen (auch ohne Anmeldung erreichbar) und die Bildnachweise.
  */
 export const SUB_PATHS = ['/plan/uebungen', '/koerper/fotos', ...SETTINGS_PAGES];

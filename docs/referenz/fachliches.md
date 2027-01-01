@@ -92,3 +92,9 @@ Aus `CLAUDE.md` ausgelagert am 13. 12. 2026 (Prüfung B1), Inhalt 1 : 1. Neue Ei
 - Start: mit Termin heute die Zeile „Studio erkannt“ in der Heute-Karte, ohne Termin die Karte „Im Studio?“ mit „Routine wählen“ und „Nicht jetzt“ (gilt für den Tag). Nichts bei laufender Einheit, bis 2 h nach einer Einheit, bei „Heute erledigt“, während „Plan einrichten“ und in einer Pause.
 - Einheit: weit weg, Laufzeit ab 20 min, einmal „Nicht mehr im Studio?“ mit „Einheit beenden | Weiter trainieren“. Nichts endet von selbst.
 - Widget „Valo heute“: Routine und Uhrzeit von heute bzw. der nächste Termin, „Heute erledigt“ mit dem nächsten Termin, dazu Kraft und Ausdauer gegen das Soll; auch für den Sperrbildschirm (29. 12. 2026). Live-Aktivität: Routine, Übung und Satz (in der Pause die nächste), Zeit bzw. Countdown von Pause und Timer, Puls vom Gurt nur mit dem Schalter „Puls in der Live-Aktivität“ (der Sperrbildschirm ist für andere sichtbar). Nie Gewichte, Körper- oder Profildaten.
+
+## Intervall-Timer (1. 1. 2027)
+
+- Werkzeug auf Wunsch von Lukas, keine Trainingsempfehlung: HIIT bleibt im Planvorschlag ausgeschlossen (G, `ziele-steuerung.md`). Deshalb keine fertigen Programme wie „Tabata“, kein Hinweis darauf im Plan und keine Zählung zum Soll; wer die Zeit zählen will, erfasst sie als Ausdauer-Teil oder Aktivität.
+- Startwerte 30 s Belastung, 30 s Pause, 8 Runden, 10 s Vorlauf und die Grenzen sind von der App festgelegt (G).
+- „Belastung“ heißt hier der Abschnitt des Timers (Lukas’ Wort); bei Übungen und Einschränkungen bleibt es die Belastungsart.

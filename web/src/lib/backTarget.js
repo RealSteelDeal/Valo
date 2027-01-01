@@ -5,6 +5,7 @@ export const BACK = {
 	verlauf: { href: '/verlauf?tab=einheiten', text: 'Verlauf' },
 	einheiten: { href: '/verlauf?tab=einheiten', text: 'Verlauf' },
 	koerper: { href: '/koerper', text: 'Körper' },
+	einheit: { href: '/einheit', text: 'Einheit' },
 	plan: { href: '/plan', text: 'Plan' },
 	// „Alte Einträge prüfen“ (L-E05) liegt auf der Seite „Scheiben und Gewichte“
 	einstellungen: { href: '/einstellungen/scheiben', text: 'Gewichte' }

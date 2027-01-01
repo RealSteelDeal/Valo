@@ -4,6 +4,7 @@
 	import Zap from '@lucide/svelte/icons/zap';
 	import Footprints from '@lucide/svelte/icons/footprints';
 	import Play from '@lucide/svelte/icons/play';
+	import Timer from '@lucide/svelte/icons/timer';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Check from '@lucide/svelte/icons/check';
 	import Scale from '@lucide/svelte/icons/scale';
@@ -94,6 +95,12 @@
 						<ChevronRight class="chev" aria-hidden="true" />
 					</button>
 				{/if}
+			{:else if o.kind === 'interval'}
+				<a class="qrow otherrow" href="/intervall?von=start" data-testid="quick-interval">
+					<Timer class="ico" aria-hidden="true" />
+					<span class="txt"><b>{o.label}</b><small>{o.hint}</small></span>
+					<ChevronRight class="chev" aria-hidden="true" />
+				</a>
 			{:else}
 				<a class="qrow otherrow" href="/koerper/aktivitaet?neu&von=start" data-testid="quick-activity">
 					<Footprints class="ico" aria-hidden="true" />
