@@ -32,7 +32,7 @@ test('offText und pauseOnDay', () => {
 	assert.equal(offText({}), '');
 	assert.equal(offText({ '2026-12-21': { kraft: 1, zone2: 0 } }), '1× Kraft pausiert');
 	const day = pauseOnDay(prog, { '2026-12-18': 'urlaub' });
-	assert.deepEqual(day('2026-12-20'), { from: '2026-12-18', reason: 'urlaub' });
+	assert.deepEqual(day('2026-12-20'), { from: '2026-12-18', to: '2026-12-27', reason: 'urlaub' });
 	assert.equal(day('2026-12-28'), null);
 });
 

@@ -96,9 +96,9 @@
 	const weekPause = $derived(allPaused ? pauseSpans(progV).find((p) => p.from <= mondayKey(monday) && p.to >= mondayKey(monday)) || null : null);
 	const reasonOk = $derived(!!weekPause && (void notes, reasonAllowed()));
 	function pickReason(id) {
-		const from = weekPause.from;
-		const before = setReason(from, id, new Set(pauseSpans(progress.get()).map((p) => p.from)));
-		if (before) toast.show(id ? 'Grund gespeichert' : 'Grund entfernt', () => restoreNotes(before, from));
+		const { from, to } = weekPause;
+		const before = setReason(from, id, { has: pausedDays(progress.get()) }, to);
+		if (before) toast.show(id ? 'Grund gespeichert' : 'Grund entfernt', () => restoreNotes(before, from, to));
 	}
 	const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
 	const note = $derived(holidayNote(week.rows));
@@ -280,7 +280,7 @@
 			<p class="empty">KW {kw} ist pausiert. Die Termine zählen nicht zum Soll, deine Serie bleibt.</p>
 			{#if weekPause}
 				<div class="why">
-					{#if reasonOk}<ReasonPicker id="pause-reason-week" value={reasonOf(notes, weekPause.from)} onchange={pickReason} />{:else if breakNotes.locked()}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{:else}<ReasonWay ziel={`/plan/woche${location.search}`} />{/if}
+					{#if reasonOk}<ReasonPicker id="pause-reason-week" value={reasonOf(notes, weekPause.from, weekPause.to)} onchange={pickReason} />{:else if breakNotes.locked()}<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />{:else}<ReasonWay ziel={`/plan/woche${location.search}`} />{/if}
 				</div>
 			{/if}
 		{:else if noDates}

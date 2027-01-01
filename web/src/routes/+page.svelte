@@ -42,7 +42,7 @@
 	import { toaster, showHandoff } from '$lib/toast.svelte.js';
 	import { hiddenIds, onDeleteWait } from '$lib/deleteHidden';
 	import UndoToast from '$lib/UndoToast.svelte';
-	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseRun, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses } from '$lib/progressField';
+	import { progress, pausedOf, pausedDays, pauseNow as pauseSpanNow, pauseRun, pauseSpans, breakGoal, shortDay, weekdayDay, endBreak, changePauses, revertPauses, UNDO_JOINED } from '$lib/progressField';
 	import { offFor, missedKraft, trainedDays } from '$lib/pause.js';
 	import { budgetFor as aheadBudget, mondayKey, routineFor } from '$lib/schedule';
 	import { planRemind, planWeek, planDue } from '$lib/planRemind';
@@ -243,7 +243,7 @@
 	// Erster Termin nach der Pause: „Danach geht’s weiter“
 	const pauseNext = $derived(pausedHero ? nextPlanned({ plan, list: shown, now: new Date(`${pauseSpan.to}T12:00:00`), paused: pdays, days: 56 }) : null);
 	// Freiwilliger Grund (22. 12. 2026): steht statt „Pause“ über der Karte, „krank“ mit „Gute Besserung.“
-	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from) : '');
+	const pauseWhy = $derived(pz.current ? reasonOf(notes, pz.current.from, pz.current.to) : '');
 	// Kopf am Ruhetag (Refresh 7. 12. 2026): „Ruhetag“, dazu die Karte „Als Nächstes“.
 	const restDay = $derived(!setup && !hasToday && !earlySlot && !pausedHero && !waiting && plan.some(Boolean));
 	const nextUp = $derived(restDay ? nextPlanned({ plan, list: shown, now: today, paused: pdays }) : null);
@@ -366,12 +366,12 @@
 		const change = changePauses((p) => endBreak(p, span, at, (f, t) => offFor({ plan, list: shown, minutes: minutesOf, soll: (r) => sollMinutes(r, { phaseKey, exercises: catalog.exercises }) }, f, t)));
 		if (!change) return;
 		// Fällt die Pause ganz weg (Beginn heute), fällt ihr Grund mit
-		const before = setReason(span.from, reasonOf(notes, span.from), new Set(pauseSpans(progress.get()).map((p) => p.from)));
+		const before = setReason(span.from, reasonOf(notes, span.from, span.to), { has: pausedDays(progress.get()) }, span.to);
 		// Schließt eine geplante Pause an, bleibt sie stehen
 		const after = joined ? pauseSpanNow(progress.get(), at).next : null;
 		moveToast.show(after ? `Pause beendet, die nächste beginnt am ${weekdayDay(after.from)}` : 'Pause beendet, ab heute gilt dein Plan', () => {
-			revertPauses(change);
-			if (before) restoreNotes(before, span.from);
+			if (!revertPauses(change)) return moveToast.show(UNDO_JOINED);
+			if (before) restoreNotes(before, span.from, span.to);
 		});
 	}
 	let adopted = $state(false);

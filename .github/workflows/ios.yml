@@ -9,6 +9,10 @@ on:
         type: choice
         options: [macos-26, macos-26-intel]
         default: macos-26
+      nur_bauen:
+        description: 'Nur übersetzen (Swift-Prüfungen und Simulator), ohne Signatur: legt im Apple-Konto nichts an'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,6 +61,7 @@ jobs:
 
       - name: TestFlight-Zugang vorhanden?
         id: asc
+        if: ${{ !inputs.nur_bauen }}
         run: |
           if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"

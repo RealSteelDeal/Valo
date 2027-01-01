@@ -39,12 +39,16 @@ export function mergeNotes(base, local, server) {
 export const breakNotes = userField('break_notes', {}, validNotes, { merge: mergeNotes, secret: true, encryptedOnly: true });
 
 export const reasonLabel = (id) => REASONS.find((r) => r.id === id)?.label || '';
-/** Grund der Pause mit Beginn `from` ('' = keiner). */
-export const reasonOf = (notes, from) => (from && notes?.[from]) || '';
+// Tage mit Grund in der Pause `from`–`to`: Aus zwei Geräten vereinte Pausen (`joinBreaks`) beginnen am früheren Tag, der
+// Grund kann am Beginn der anderen hängen
+const keysIn = (notes, from, to) => Object.keys(notes || {}).filter((k) => k >= from && k <= (to || from)).sort();
+/** Grund der Pause `from`–`to` ('' = keiner): der an ihrem Beginn, sonst der früheste darin. */
+export const reasonOf = (notes, from, to = from) => (from && (notes?.[from] || notes?.[keysIn(notes, from, to)[0]])) || '';
 
-/** Neue Gründe mit `id` für die Pause ab `from` ('' löscht), ohne Gründe zu Pausen, die es nicht mehr gibt (rein). */
-export function withReason(notes, from, id, keep = null) {
+/** Neue Gründe mit `id` für die Pause `from`–`to` ('' löscht), ohne Gründe zu Pausen, die es nicht mehr gibt (rein). */
+export function withReason(notes, from, id, keep = null, to = from) {
 	const out = { ...notes };
+	for (const k of keysIn(out, from, to)) delete out[k];
 	if (IDS.has(id) && (!keep || keep.has(from))) out[from] = id;
 	else delete out[from];
 	if (keep) for (const k of Object.keys(out)) if (!keep.has(k)) delete out[k];
@@ -52,13 +56,13 @@ export function withReason(notes, from, id, keep = null) {
 }
 
 /**
- * Grund setzen. `keep`: Beginne aller Pausen (Set), sonst bleiben verwaiste Einträge. → vorheriger Stand (für
+ * Grund setzen. `keep`: { has(Tag) }, alle pausierten Tage (`pausedDays`), sonst bleiben verwaiste Einträge. → vorheriger Stand (für
  * Rückgängig) bzw. null, wenn nichts zu tun war oder das Feld gesperrt ist.
  */
-export function setReason(from, id, keep = null) {
+export function setReason(from, id, keep = null, to = from) {
 	if (!from || breakNotes.locked()) return null;
 	const before = breakNotes.get();
-	const next = withReason(before, from, id, keep);
+	const next = withReason(before, from, id, keep, to);
 	if (JSON.stringify(next) === JSON.stringify(before)) return null;
 	try {
 		breakNotes.set(next);
@@ -76,14 +80,14 @@ export function setReason(from, id, keep = null) {
 export const reasonAllowed = (st = readConsent()) => hasA(st) && st.a.text === CURRENT_TEXT.a && !breakNotes.locked();
 
 /**
- * Rückgängig: den Grund der Pause `from` wie in `before` zurückschreiben; andere Gründe bleiben, wie sie jetzt sind
+ * Rückgängig: den Grund der Pause `from`–`to` wie in `before` zurückschreiben; andere Gründe bleiben, wie sie jetzt sind
  * (ein anderes Gerät kann inzwischen welche geändert haben). Nicht bei gesperrtem Feld.
  */
-export function restoreNotes(before, from) {
+export function restoreNotes(before, from, to = from) {
 	if (!before || !from || breakNotes.locked()) return;
 	const next = { ...breakNotes.get() };
-	if (before[from]) next[from] = before[from];
-	else delete next[from];
+	for (const k of keysIn(next, from, to)) delete next[k];
+	for (const k of keysIn(before, from, to)) next[k] = before[k];
 	try {
 		breakNotes.set(next);
 	} catch (e) {

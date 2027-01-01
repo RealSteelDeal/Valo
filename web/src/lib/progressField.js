@@ -475,10 +475,13 @@ export function undoPauses(cur, prev, next) {
 	return a.changed || b.changed ? validProgress({ ...v, pauses: a.list, breaks: b.list }) : null;
 }
 
-/** „Rückgängig“ für `changePauses` ausführen (speichert nur, wenn sich etwas ändert). */
+/** Hinweis, wenn „Rückgängig“ nichts mehr fand: Der Abgleich hat die Pause inzwischen mit der eines anderen Geräts vereint. */
+export const UNDO_JOINED = 'Deine Pause hat sich auf einem anderen Gerät geändert. Passe sie unter Plan an.';
+/** „Rückgängig“ für `changePauses` ausführen (speichert nur, wenn sich etwas ändert); false = nichts zurückzunehmen. */
 export function revertPauses(change) {
 	const next = change && undoPauses(progress.get(), change.prev, change.next);
 	if (next) progress.set(next);
+	return !!next;
 }
 
 // Schreibweise wie die übrigen Datumsangaben der App (`toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric',

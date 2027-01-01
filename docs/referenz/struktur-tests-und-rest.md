@@ -112,6 +112,8 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/e2e/push.spec.js` (12 Tests): simuliert ein installiertes iPhone mit Push-Unterstützung (im Test läuft kein Service Worker)
 - `web/tests/helpers/native-bridge.mjs` (27. 12. 2026): ruft alle nativen Module über das echte Capacitor-Paket mit nachgestellter nativer Brücke auf, eigener Prozess aus `platform.test.js`; die Methoden liest es aus den Swift-Dateien, ein Aufruf ohne natives Gegenstück scheitert. `push.spec.js` prüft damit im Browser „Mitteilungen einschalten“
 - `web/tests/helpers/seed.js`: Testdaten aus den Migrationen (`FILES` in Reihenfolge; jede neue Migration, die Vorlagen oder Übungen ändert, dort eintragen, sonst scheitert `seedComplete.test.js`); `loadSeed({ before })` endet vor der genannten Migration (für Tests, die sie selbst ausführen)
+- `web/tests/helpers/checked-reporter.js`: Playwright-Reporter; ein grüner Test ohne ein ausgeführtes `expect` lässt den Lauf scheitern
+- `web/tests/server/echter-server.spec.js` (4 Tests, `npm run test:server`, `web/playwright.server.config.js`): App gegen den echten Go-Server; `web/tests/server/start.sh` baut ihn, startet ihn mit leerer Datenbank auf Port 8091 und räumt sie danach weg
 - `web/tests/helpers/pbFilter.js`: kleiner Nachbau der PocketBase-Filter und -Sortierung für den Mock (`compileFilter`, `sortRows`); was er nicht versteht, wirft `FilterError` und der Mock antwortet 400
 - `web/tests/helpers/schema.js`: Feldliste je Collection aus allen Migrationen (`loadSchema()`), für den Mock (unbekanntes Feld beim Schreiben = 400, `db.unknownFields`) und `schemaContract.test.js`
 - `web/tests/helpers/svelteModule.js`: lädt `.svelte.js`-Module in Node (`compileModule`), für `liveState.test.js` und `liveSync.test.js`
@@ -130,7 +132,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/e2e/hinweise.spec.js` (29. 12. 2026, 4 Tests): abgelehntes Löschen, wartende Einheit mit unbekannter Übung, Speichern ohne Antwort des Pulsgurts, „Rest kürzen“ mit nur angehängten Sätzen
 - `web/tests/unit/firstLoad.test.js` (29. 12. 2026): folgt den festen Importen von Layout und Startseite; `planupdate.js`, `suggest.js`, `plancheck.js` und `privacy.js` dürfen dort nicht ankommen (sonst wächst der Erstaufruf um rund 42 kB), der Fehler nennt die Importkette
 - `web/tests/unit/knopfSymbol.test.js` (29. 12. 2026): jeder Knopf und Link mit Symbol vor dem Text hat einen Abstand (`gap` als Regel oder Klasse `gap-n`).
-- `web/tests/unit/pbFilter.test.js` (3 Tests): der Nachbau der PocketBase-Filter und der Sortierung im Mock (`compileFilter`, `sortRows`, `FilterError` aus `web/tests/helpers/pbFilter.js`)
+- `web/tests/unit/pbFilter.test.js` (4 Tests): der Nachbau der PocketBase-Filter und der Sortierung im Mock (`compileFilter`, `sortRows`, `FilterError` aus `web/tests/helpers/pbFilter.js`)
 - `web/tests/e2e/pruefung-p1.spec.js` (4 Tests): die schweren Funde der Einheit aus der Prüfung der Oberfläche vom 23. 12. 2026 (E-001 bis E-003, E-008); die übrigen stehen bei ihrem Thema
 
 **Werkzeuge außerhalb von `test:e2e`:**

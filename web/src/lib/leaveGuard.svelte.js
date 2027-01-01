@@ -10,10 +10,10 @@ import { shallowGoto } from './nav.js';
 /** So lange darf das andere Sheet zum Ausblenden brauchen (BottomSheet: 500 ms), sonst bleibt es ohne Rückfrage. */
 const CLOSE_WAIT_MS = 900;
 
-const openSheet = () => document.querySelector('[data-slot="sheet-content"]');
+export const openSheet = () => document.querySelector('[data-slot="sheet-content"]');
 
 /** Offenes Sheet schließen (Escape gehört bei bits-ui dem obersten Dialog) und warten, bis es weg ist. */
-function closeOpenSheet() {
+export function closeOpenSheet() {
 	const el = openSheet();
 	if (!el) return Promise.resolve(true);
 	el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

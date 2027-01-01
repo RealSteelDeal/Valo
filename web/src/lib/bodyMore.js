@@ -1,4 +1,5 @@
 import { userField } from './userField.js';
+import { realDay } from './dates.js';
 import { dayKey } from './phase.js';
 import { MEASURES, goalStartValue, bodyLog, deleteEntry, parseInput } from './body.js';
 import { profileField } from './profile.js';
@@ -15,7 +16,7 @@ import { profileField } from './profile.js';
 // (`ownDefs`). Sonst löschte dieser Stand beim nächsten Abgleich still, was ein neuerer angelegt hat.
 // Das Zielgewicht selbst bleibt profile.goal_kg (eine Quelle); `goal.kg` merkt nur, zu welchem Ziel der Start gehört.
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = { test: realDay };
 const SEEN_MAX = 200;
 const kgOf = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 250 ? Math.round(v * 100) / 100 : null);
 const cents = (v) => Math.round(v * 100);

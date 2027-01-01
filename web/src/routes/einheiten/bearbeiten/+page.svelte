@@ -38,7 +38,7 @@
 	import { isBriskCardio } from '$lib/brisk';
 	import { sessionEnergy, kcalGap } from '$lib/energy';
 	import { hrZones, seenMax, zoneMinutes } from '$lib/hr';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, profileField } from '$lib/profile';
 	import { canFetchHealth, hrSourceOf, importInfo, syncHrImports, onHrImports, applyTo, discardImport, buildHr, sessionWindow, clearServer, clearPending, nearbyText, NO_HR_TEXT } from '$lib/hrImport';
 	import UndoToast from '$lib/UndoToast.svelte';
 	import ShareSheet from '$lib/ShareSheet.svelte';
@@ -73,8 +73,9 @@
 	function openShare() {
 		try { shareData = shareDataOf($state.snapshot(original), knownEntries(cachedStatsData(), catalog)); } catch { toast.show('Teilen ging nicht. Bitte noch einmal versuchen.'); }
 	}
-	const profile = profileValues(readProfile());
-	const zones = hrZones(profile, seenMax());
+	let profile = $state.raw(profileValues(readProfile()));
+	$effect(() => profileField.on((v) => (profile = profileValues(readProfile(v)))));
+	const zones = $derived(hrZones(profile, seenMax()));
 	let hrInfo = $state(null);
 	const hrOf = (x) => (x?.hr_avg ? { avg: x.hr_avg, max: x.hr_max, zones: zoneMinutes(x.hr_series, zones), source: hrSourceOf(x), meta: x.hr_series?.meta || null } : null);
 	// Puls aus Apple Health: Zeitraum der gespeicherten Einheit, offene Rückfrage (Gurt-Puls vorhanden), Hinweise.
@@ -91,8 +92,8 @@
 	const energy = $derived(form && valid ? sessionEnergy({ kind: form.kind, duration_min: Number(form.duration_min), ...(Array.isArray(form.prepDone) ? { prep_done: form.prepDone } : {}), cardio: form.cardio.map((c) => ({ ...c, minutes: num(c.minutes), speed_kmh: num(c.speed_kmh), incline_pct: num(c.incline_pct), watts: num(c.watts) })) }, profile) : null);
 	const fk = (v) => Math.round(v).toLocaleString('de-AT');
 	// L-V11: Profil fehlt (nennt die fehlenden Angaben) bzw. Dauer ungültig (letzte gültige Zahl grau)
-	const missingProfile = kcalGap(profile);
-	const profileReady = !missingProfile;
+	const missingProfile = $derived(kcalGap(profile));
+	const profileReady = $derived(!missingProfile);
 	let lastEnergy = $state(null);
 	$effect(() => { if (energy?.parts.length) lastEnergy = energy; });
 	let askProfile = $state(false);

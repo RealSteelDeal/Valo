@@ -48,7 +48,8 @@ test.describe('Bereit fürs Studio', () => {
 		await page.emulateMedia({ reducedMotion: 'reduce' }); // gemessen wird die ruhende Größe, nicht mitten in der Bewegung
 		await page.clock.setFixedTime(MONDAY);
 		let broken = true;
-		await context.route((url) => url.pathname.startsWith('/media/'), (route) => (broken ? route.abort() : route.fallback()));
+		let last = Date.now();
+		await context.route((url) => url.pathname.startsWith('/media/'), (route) => { last = Date.now(); return broken ? route.abort() : route.fallback(); });
 		await mockApi(page, { preset: monday() });
 		await login(page);
 		await controlled(page);
@@ -58,6 +59,8 @@ test.describe('Bereit fürs Studio', () => {
 		await expect(row).toContainText('Jetzt laden');
 		const box = await row.boundingBox();
 		expect(box.height).toBeGreaterThanOrEqual(44);
+		// Start versucht es von selbst bis zu zweimal (Service Worker übernimmt, 1,5 s nach dem Laden); erst danach ist der Tipp dran
+		await expect.poll(() => Date.now() - last, { timeout: 15000 }).toBeGreaterThan(2000);
 		broken = false;
 		await row.click();
 		await expect(row).toHaveCount(0, { timeout: 15000 });

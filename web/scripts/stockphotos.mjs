@@ -23,8 +23,8 @@ const CREDITS = join(root, 'src/lib/stockPhotos.credits.js');
 const QUALITY = { hero: 58, wide: 60, routine: 70 };
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
-// `focus`: 'top', 'center' oder [x, y, Zoom], wenn der Mensch im ganzen Bild klein und unten steht
-const cropOf = (f) => (Array.isArray(f) ? `crop=focalpoint&fp-x=${f[0]}&fp-y=${f[1]}&fp-z=${f[2]}` : `crop=${f === 'top' ? 'top' : 'center'}`);
+// `focus`: 'top', 'center' oder [x, y] bzw. [x, y, Zoom], wenn der Mensch im ganzen Bild klein und unten steht
+const cropOf = (f) => (Array.isArray(f) ? `crop=focalpoint&fp-x=${f[0]}&fp-y=${f[1]}&fp-z=${f[2] ?? 1}` : `crop=${f === 'top' ? 'top' : 'center'}`);
 export const photoUrl = (p, [w, h]) =>
 	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&${cropOf(p.focus)}&fm=webp&q=${p.quality ?? QUALITY[p.size]}${p.exp ? `&exp=${p.exp}` : ''}`;
 

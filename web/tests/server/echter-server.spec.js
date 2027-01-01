@@ -72,7 +72,7 @@ test('Einheit: starten, Sätze, speichern, bearbeiten (Batch), löschen', async 
 	expect(page.failed).toEqual([]);
 });
 
-test('Aktivität und Körperdaten: am Server und auf einem zweiten Gerät', async ({ page, request, browser }) => {
+test('Aktivität: am Server und auf einem zweiten Gerät', async ({ page, request, browser }) => {
 	const { id, email } = await account(request);
 	await enter(page, email);
 	await page.getByRole('link', { name: 'Körper', exact: true }).click();
@@ -103,6 +103,13 @@ test('Neues Konto ohne Einwilligung: die App zeigt „Deine Daten“, der Server
 });
 
 test('Lesen ohne Anmeldung gibt leere Listen, ein unbekanntes Feld im Filter 400 (so baut es auch der Mock nach)', async ({ request }) => {
+	// je eine Zeile, damit eine leere Liste etwas heißt
+	const { id } = await account(request);
+	const add = async (col, data) => { const r = await request.post(`/api/collections/${col}/records`, { headers: { Authorization: admin }, data }); expect([col, r.status()]).toEqual([col, 200]); return r.json(); };
+	const s = await add('sessions', { user: id, client_id: 'leer-1', kind: 'kraft', started: '2026-12-01 09:00:00.000Z', duration_min: 30 });
+	const [ex] = await rows(request, 'exercises');
+	await add('set_logs', { session: s.id, exercise: ex.id, set_no: 1, kg: 50, reps: 8 });
+	await add('cardio_logs', { session: s.id, device: 'laufband', phase: 'ausdauer', minutes: 10 });
 	for (const c of ['sessions', 'set_logs', 'cardio_logs', 'activities', 'templates', 'exercises', 'body_photos']) {
 		const res = await request.get(`/api/collections/${c}/records`);
 		expect([c, res.status(), (await res.json()).totalItems]).toEqual([c, 200, 0]);

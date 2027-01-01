@@ -1,4 +1,4 @@
-// Kalenderdaten in der Zeitzone des Browsers. Die Specs setzen `timezoneId: 'Europe/Vienna'`, der
+// Kalenderdaten in der Zeitzone des Browsers. Viele Specs setzen `timezoneId: 'Europe/Vienna'`, der
 // Testprozess läuft in der CI aber in UTC: `new Date().getDay()` im Test ist dann zwischen 23 und 24 Uhr
 // UTC (Sommer ab 22 Uhr) schon ein anderer Tag als im Browser.
 export const BROWSER_TZ = 'Europe/Vienna';

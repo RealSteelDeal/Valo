@@ -80,3 +80,13 @@ test('nie in Mitteilungen, CSV, Health, Push: kein Modul dafür liest break_note
 		assert.doesNotMatch(readFileSync(new URL(f, push), 'utf8'), /break_notes/, f);
 	}
 });
+
+test('vereinte Pause: der Grund am Beginn der anderen bleibt sichtbar, änderbar und wird nicht aufgeräumt', () => {
+	const notes = { '2027-01-06': 'krank', '2026-12-01': 'urlaub' };
+	assert.equal(reasonOf(notes, '2027-01-04', '2027-01-10'), 'krank');
+	assert.equal(reasonOf(notes, '2027-01-04'), '');
+	const paused = { has: (k) => k >= '2027-01-04' && k <= '2027-01-10' };
+	assert.deepEqual(withReason(notes, '2027-01-20', '', paused), { '2027-01-06': 'krank' });
+	assert.deepEqual(withReason(notes, '2027-01-04', 'viel', paused, '2027-01-10'), { '2027-01-04': 'viel' });
+	assert.deepEqual(withReason(notes, '2027-01-04', '', paused, '2027-01-10'), {});
+});

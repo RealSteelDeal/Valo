@@ -67,12 +67,18 @@ export async function dropVaultKey(uid, kid) {
 		if (stored && stored.kid !== kid) return;
 		if (setting?.uid === uid && setting.kid !== kid) return; // während des Lesens begonnen
 	}
-	if (current?.uid === uid) {
-		gen++;
+	gen++; // auch ohne geladenen Schlüssel: Ein laufendes Laden trüge den gelöschten sonst nach
+	const forget = () => {
+		if (current?.uid !== uid) return;
 		current = null;
 		notify();
-	}
+	};
+	forget();
 	await ks().remove(uid).catch(() => {});
+	if (kid && current?.kid === kid) { // erst während des Löschens geladen
+		gen++;
+		forget();
+	}
 }
 
 // Alter Schlüssel nach „Schlüssel neu erzeugen“, solange Fotos eines anderen Geräts noch nicht umgepackt sind

@@ -99,4 +99,7 @@ test('Zeiten aus Zeitstempeln: elapsedSec und timerLeft laufen im Hintergrund we
 	assert.equal(m.elapsedSec({ acc: 30, since: 0 }, 11000), 30);
 	assert.equal(m.timerLeft({ left: 60, since: 1000 }, 31000), 30);
 	assert.equal(m.timerLeft({ left: 60, since: 1000 }, 99000), 0);
+	// Uhr zurückgestellt: nie mehr Rest als Vorgabe, nie negative Zeit
+	assert.equal(m.timerLeft({ left: 60, since: 99000 }, 1000), 60);
+	assert.equal(m.elapsedSec({ acc: 30, since: 99000 }, 1000), 30);
 });

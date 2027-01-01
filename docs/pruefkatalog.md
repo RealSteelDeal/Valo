@@ -126,11 +126,11 @@ Für Prüfungen der Bedienung: Nicht der Bildschirm ist die Stelle, sondern die 
 
 Für jeden Abgleich und als Folgenprüfung jedes PR. Anlass und erste Anwendung: `docs/protokoll/2026-12-23-doku-abgleich.md` (64 Funde). Die Referenz wächst durch Anhängen; ohne diese Kriterien bleiben alte Absätze unmarkiert neben neuen stehen.
 
-- **J1 Kennungen existieren** (Dateien und J2 seit 31. 12. 2026 als `tests/unit/referenz.test.js`)**:** Jede Datei, Funktion, Konstante, Klasse, jedes Token und jeder Test, den `CLAUDE.md` oder `docs/referenz/` als heutigen Stand nennen, existiert im Code. Mechanisch prüfbar (Suche nach jedem Wort in Backticks).
+- **J1 Kennungen existieren** (Dateien und J2 seit 31. 12. 2026, Kennungen seit 1. 1. 2027 als `tests/unit/referenz.test.js`)**:** Jede Datei, Funktion, Konstante, Klasse, jedes Token und jeder Test, den `CLAUDE.md` oder `docs/referenz/` als heutigen Stand nennen, existiert im Code. Mechanisch prüfbar (Suche nach jedem Wort in Backticks).
 - **J2 Jede Datei hat einen Eintrag:** Jede Datei in `web/src/lib`, jede Seite in `web/src/routes`, jede Migration, jedes Go-Paket und jede Test-Datei steht mit vollem Dateinamen in der passenden Referenzdatei (die erzeugten shadcn-Bausteine unter `components/ui/` als Ordner); jede Collection und jedes Feld im Datenmodell.
 - **J3 Überholtes ist markiert:** Ändert ein PR ein Verhalten, einen Text oder einen Namen, wird der alte Satz in der Referenz ersetzt oder mit Datum als „bis …“ gekennzeichnet. Zwei Absätze derselben Datei widersprechen sich nicht ohne Datum.
 - **J4 Zusagen gegen Schema, Export und Sicherung:** Jede Zusage in `privacy.js`, `consent.js` und `storageInfo.js` (was gespeichert wird, wie lange, wer es sieht) wird gegen Schema, `export.go`, Hooks, Sicherungen und Protokolle des Servers geprüft. Eine neue Collection oder ein neues Feld mit Nutzerbezug braucht eine Zeile in „Was gespeichert wird“. Ändert sich eine Zusage: neue Fassung.
-- **J5 Jeder PR ist auffindbar:** Zeile im `CHANGELOG.md` mit PR-Nummer, Eintrag unter `docs/protokoll/` mit Zeile „iOS: …“, BACKLOG abgehakt bzw. ergänzt.
+- **J5 Jeder PR ist auffindbar:** Zeile im `CHANGELOG.md` mit PR-Nummer (nach dem Öffnen des PR eintragen, mit dem nächsten Push), Eintrag unter `docs/protokoll/` mit Zeile „iOS: …“, BACKLOG abgehakt bzw. ergänzt.
 - **J6 Zahlen und Stände stimmen:** Zählungen (Übungen, Collections, Seiten, Stellen der Tonkarte, Budgets), Versionsangaben und „Stand …“-Daten in README, BACKLOG, Indexdateien und `CLAUDE.md` sind nachgezählt. Die Smoke-Test-Beschreibung in `CLAUDE.md` „Deployment“ folgt `image.yml`.
 
 ### K Code (seit 23. 12. 2026)

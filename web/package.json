@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "vite dev",
@@ -21,7 +21,8 @@
     "test:server": "playwright test --config playwright.server.config.js",
     "atlas": "playwright test -c playwright.atlas.config.js",
     "inventar": "playwright test -c playwright.inventar.config.js --reporter=line",
-    "inventar:bedienung": "INVENTAR=bedienung playwright test -c playwright.inventar.config.js --reporter=line"
+    "inventar:bedienung": "playwright test -c playwright.bedienung.config.js --reporter=line",
+    "inventar:element": "playwright test -c playwright.element.config.js --reporter=line"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1",

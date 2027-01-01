@@ -11,13 +11,13 @@ import { CONSENT_TEXTS, POLICY_VERSION } from '../../src/lib/consent.js';
 // `POLICY_DATE` und `POLICY_CHANGES` erhöhen und hier eine Zeile anhängen; ältere Zeilen nie ändern. Nur ein Tippfehler
 // ohne anderen Sinn → den Wert der laufenden Fassung ersetzen und im Protokoll nennen.
 const WORDING = {
-	22: '7793898c818b8a78'
+	22: 'b8c883541a98df8c'
 };
 
 const plain = (x) => (typeof x === 'function' ? String(x) : x);
 const page = (file) => readFileSync(new URL(`../../src/routes/${file}`, import.meta.url), 'utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
 const wording = () => createHash('sha256').update(JSON.stringify([
-	Object.entries(privacy).sort(([a], [b]) => a.localeCompare(b, 'en')).filter(([, v]) => typeof v !== 'function').map(([k, v]) => [k, v]),
+	Object.entries(privacy).sort(([a], [b]) => a.localeCompare(b, 'en')).map(([k, v]) => [k, plain(v)]),
 	CONSENT_TEXTS, page('datenschutz/+page.svelte')
 ], (_, v) => plain(v))).digest('hex').slice(0, 16);
 
