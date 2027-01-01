@@ -80,11 +80,15 @@ test('Anmelden: Seite, Fehler, Passwort vergessen', async ({ page }, ti) => {
 	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
 	await expect(fs).toBeVisible();
 	await S(page, ti, 'passwort-vergessen', 'Passwort vergessen?', 'Sheet', '/', 'src/lib/ForgotSheet.svelte', 'Anmelden › Passwort vergessen?');
-	await fs.locator('[data-no-inviter]').click();
+	await fs.locator('[data-no-mail]').click();
 	await expect(fs.locator('[data-operator-contact]')).toBeVisible();
-	await S(page, ti, 'passwort-vergessen-betreiber', 'Passwort vergessen?: Betreiber kontaktieren', 'Sheet', '/', 'src/lib/ForgotSheet.svelte', 'Anmelden › Passwort vergessen? › Ohne einladende Person: Betreiber kontaktieren');
-	await fs.getByRole('button', { name: 'Passwort setzen' }).click();
-	await S(page, ti, 'passwort-vergessen-fehler', 'Passwort vergessen?: Felder leer', 'Zustand', '/', 'src/lib/ForgotSheet.svelte', 'Passwort vergessen? › Passwort setzen (leer)');
+	await S(page, ti, 'passwort-vergessen-betreiber', 'Passwort vergessen?: kein Zugriff auf die E-Mail', 'Sheet', '/', 'src/lib/ForgotSheet.svelte', 'Anmelden › Passwort vergessen? › Kein Zugriff auf diese E-Mail?');
+	await fs.getByRole('button', { name: 'Code schicken' }).click();
+	const ns = page.getByRole('dialog', { name: 'Neues Passwort' });
+	await expect(ns.locator('[data-sent]')).toBeVisible();
+	await S(page, ti, 'passwort-vergessen-code', 'Neues Passwort: Code aus der Mail', 'Sheet', '/', 'src/lib/ForgotSheet.svelte', 'Passwort vergessen? › Code schicken');
+	await ns.getByRole('button', { name: 'Passwort setzen' }).click();
+	await S(page, ti, 'passwort-vergessen-fehler', 'Neues Passwort: Felder leer', 'Zustand', '/', 'src/lib/ForgotSheet.svelte', 'Neues Passwort › Passwort setzen (leer)');
 });
 
 test('Anmelden ohne Netz', async ({ page, context }, ti) => {
@@ -911,7 +915,8 @@ test('Passwort vergessen: Info „Verschlüsselte Angaben?“', async ({ page },
 	await mockApi(page);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
-	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await page.getByRole('dialog', { name: 'Passwort vergessen?' }).getByRole('button', { name: 'Ich habe schon einen Code' }).click();
+	const fs = page.getByRole('dialog', { name: 'Neues Passwort' });
 	await expect(fs).toBeVisible();
 	const i = fs.getByRole('button', { name: 'Info: Verschlüsselte Angaben?' });
 	await i.scrollIntoViewIfNeeded();
@@ -1141,7 +1146,8 @@ test('Passwort vergessen: neues Passwort gesetzt', async ({ page }, ti) => {
 	await page.goto('/');
 	await page.fill('input[type=email]', 'freund@example.at');
 	await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
-	const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
+	await page.getByRole('dialog', { name: 'Passwort vergessen?' }).getByRole('button', { name: 'Ich habe schon einen Code' }).click();
+	const fs = page.getByRole('dialog', { name: 'Neues Passwort' });
 	await fs.getByLabel('Code').fill('ZX4K-7Q2M');
 	await fs.getByLabel('Neues Passwort').fill('neues-passwort-1');
 	await fs.getByRole('button', { name: 'Passwort setzen' }).click();

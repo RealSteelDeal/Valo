@@ -292,6 +292,7 @@ const wordRule = (t) => {
 };
 const WORD_ALLOW = [
 	['lib/exerciseNames.js', 'Dead Bug', 'Name einer Übung'],
+	['lib/appImportNames.js', 'Dead Bug', 'Name einer Übung in Strong und Hevy'],
 	['lib/routine.js', /^Zone 2$/, 'frühere automatische Blocknamen (AUTO_NAMES_OLD), nur zum Wiedererkennen alter Routinen'],
 	['lib/stats.js', /^RIR$/, 'Spaltenkopf im CSV (einfach.test.js: rirLabel/CSV behält „RIR“)'],
 	['lib/routine.js', /^Cardio$/, 'frühere automatische Blocknamen (AUTO_NAMES_OLD), nur zum Wiedererkennen alter Routinen'],

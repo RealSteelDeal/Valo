@@ -14,6 +14,7 @@ export const FIELD_NAMES = {
 	goal_log: 'Soll',
 	plates: 'Scheiben',
 	load_steps: 'Gewichtsschritte',
+	lift_goals: 'Ziele je Übung',
 	remind_lead: 'Erinnerungen',
 	plan_remind: 'Erinnerungen',
 	weigh_remind: 'Erinnerungen',

@@ -14,7 +14,7 @@ const preset = () => ({
 	...presetRoutines(),
 	...presetSessions([1, 3, 6, 9].map((d) => ({ started: pb(Date.now() - d * DAY), ended: pb(Date.now() - d * DAY + 4500000), duration_min: 75 })))
 });
-const PAGES = ['/', '/plan', '/plan/woche', '/plan/uebungen', '/plan/aktualisieren', '/verlauf', '/verlauf?tab=einheiten', '/verlauf?tab=cardio', '/koerper', '/koerper/aktivitaet',
+const PAGES = ['/', '/plan', '/plan/woche', '/plan/uebungen', '/plan/aktualisieren', '/verlauf', '/verlauf?tab=einheiten', '/verlauf?tab=cardio', '/koerper', '/koerper/aktivitaet', '/intervall',
 	'/einheiten/bearbeiten?neu', '/einstellungen', '/einstellungen/training', ...SETTINGS_PAGES];
 
 const settle = (page) => page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));

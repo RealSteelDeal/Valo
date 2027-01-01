@@ -22,7 +22,7 @@ Der Nutzer entscheidet nichts mehr. Es gilt jeweils die Empfehlung. Eine Handlun
    - Die Passphrase ist **nicht** das Login-Passwort. Der Server sieht das Login-Passwort bei jeder Anmeldung, siehe 5.4.
 5. **Stufe 2 als eigener späterer Schnitt, nicht blockierend:** `sessions.note`, `shoulder`, `hr_avg`/`hr_max`/`hr_series`/`hr_source` und `cardio_logs.avg_hr`. Das ist deutlich aufwendiger (Outbox, Bearbeiten, Auswertung, Puls-Import, Go-Wochenrückblick, Regeln für alte Clients).
 6. **Nicht verschlüsselt (Stufe 3 wird nicht empfohlen):**
-   - Sätze, kg, Wdh, Dauer, Art, Cardio-Minuten, `goal_log`, `notify`, `plates`, `load_steps`, `onboarding`.
+   - Sätze, kg, Wdh, Dauer, Art, Cardio-Minuten, `goal_log`, `notify`, `plates`, `load_steps`, `lift_goals`, `onboarding`.
    - Grund: Wochenrückblick, Erinnerungen und Upload-Hinweis brauchen sie am Server.
    - Dass sie keine Gesundheitsdaten sind, ist eine **Auslegung, unbelegt**.
 7. **Passphrase und Code beide vergessen:** Die verschlüsselten Angaben sind verloren, auch für den Betreiber. Trainings, Routinen und Wochenplan bleiben erhalten. „Verschlüsselte Angaben zurücksetzen“ startet neu.
@@ -65,7 +65,7 @@ Der Nutzer entscheidet nichts mehr. Es gilt jeweils die Empfehlung. Eine Handlun
 | `users.tips` | gesehene/ausgeblendete Tipps | indirekt: `seen.clearance`, `seen.shoulder_rise`, `seen.age65` verraten Profil- und Gesundheitsangaben (`lib/tips.js:317-352`) | nein (`push_test.go`) | `tips.js`, TipCard/TipLine, Plan-Check-Ausblenden | **1** |
 | `users.onboarding` (neu, Einfach-Paket) | Status, `consent { v, at }` | nein | – | Onboarding | **bleibt Klartext**: Der Betreiber muss die Einwilligung nachweisen können (Art. 7 Abs. 1) [Q18] |
 | `users.goal_log`, `phase_log`, `notify` | Wochen-Soll, Wochenplan, Uhrzeiten, Zeitzone | nein (Auslegung) | **ja**: Wochenrückblick, Erinnerungen, Zeitzone im Puls-Import (`scheduled.go:230-233`, `settings.go:104`, `hrimport.go:314`) | – | bleibt Klartext |
-| `users.plates`, `load_steps` | Scheiben, Gewichtsschritte | nein | nein | Einheit | bleibt Klartext (G, kein Nutzen) |
+| `users.plates`, `load_steps`, `lift_goals` | Scheiben, Gewichtsschritte, Kraftziele | nein | nein | Einheit | bleibt Klartext (G, kein Nutzen) |
 | `users.progress` (neu, Erfolge EF-1) | Pausen der Wochenserie (nur Datum, kein Grund); später gefeierte Meilensteine, Schalter „Erfolge zeigen“ | nein | nein | Auswertung, Startseite | bleibt Klartext (G): nur Datumswerte und Kennungen, kein Gesundheitsdatum ([`erfolge.md`](erfolge.md) 7) |
 | `users.break_notes` (neu, 22. 12. 2026) | Grund einer Pause (Krank, Urlaub, Viel los, Anderes) | ja bei „Krank“ | nein (`push_test.go`) | Pausen-Sheet, Start, Verlauf | **1**, nie Klartext am Server (`encryptedOnly`), ohne Verschlüsselung nur auf dem Gerät |
 | `sessions.note` | Freitext (max. 1000) | möglich | nein | Bearbeiten, Liste | **2** |

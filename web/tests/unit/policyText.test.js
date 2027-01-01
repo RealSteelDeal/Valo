@@ -11,7 +11,8 @@ import { CONSENT_TEXTS, POLICY_VERSION } from '../../src/lib/consent.js';
 // `POLICY_DATE` und `POLICY_CHANGES` erhöhen und hier eine Zeile anhängen; ältere Zeilen nie ändern. Nur ein Tippfehler
 // ohne anderen Sinn → den Wert der laufenden Fassung ersetzen und im Protokoll nennen.
 const WORDING = {
-	22: 'b8c883541a98df8c'
+	22: 'b8c883541a98df8c',
+	23: 'dd6d1910fc990e6a'
 };
 
 const plain = (x) => (typeof x === 'function' ? String(x) : x);

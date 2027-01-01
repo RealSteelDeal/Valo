@@ -2745,6 +2745,7 @@
 
 	<MoreSheet open={!!moreFor} view={moreView?.type === 'timer' ? { ...moreView, name: cardTitle(moreView) } : moreView}
 		ondone={moreView?.type === 'timer' ? () => { const it = moreView; moreFor = null; toggleCheck(it); } : undefined} doneOn={moreView?.type === 'timer' && !!s.checks[moreView.id]}
+		interval={moreView?.type === 'timer' && !s.ended && !!zone2Block(moreView)}
 		onaddsec={moreView?.type === 'timer' && zone2Block(moreView) ? () => { const b = moreView.block; moreFor = null; addSection(b); } : undefined}
 		onswitchdev={moreView?.type === 'timer' && switchable(moreView) ? () => { const it = moreView; moreFor = null; switchDevice(it); } : undefined}
 		onrmsec={moreView?.type === 'timer' && removable(moreView) ? () => { const id = moreView.id; moreFor = null; removeSection(id); } : undefined} plates={moreView?.tracking === 'weight_reps' && !s.ended && !isDone(moreView) && inputOf(moreView) && setupOf(moreView.key) ? plateDetail(plateLabel(moreView, inputOf(moreView))) : ''} onplates={() => { const it = moreView; moreFor = null; openPlates(it); }} gear={moreView?.tracking === 'weight_reps' || moreView?.tracking === 'assisted'}
