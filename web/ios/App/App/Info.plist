@@ -31,7 +31,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Valo nimmt mit der Kamera ein Foto auf, wenn du ein Fortschrittsfoto oder ein Bild zu einer Meldung hinzufügst.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Valo liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen.</string>
+	<string>Valo liest dein neuestes Körpergewicht, um es dir für das Profil vorzuschlagen, und auf Tipp den Puls für die Zeit einer Aktivität, um den Durchschnitt einzutragen.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Valo trägt deine Einheiten mit Dauer, geschätzten aktiven Kalorien und Pulsverlauf in Health ein.</string>
 	<key>NSLocationTemporaryUsageDescriptionDictionary</key>

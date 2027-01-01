@@ -63,3 +63,66 @@ test('Browser ohne App: kein Health-Bereich', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Puls aus Apple Health' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Apple Health', exact: true })).toHaveCount(0);
 });
+
+async function openActivity(page, { ask = false, bpm = [], connected = true } = {}) {
+	await page.clock.setFixedTime(new Date('2026-12-02T11:00:00Z')); // Mittwoch 12:00 in Wien
+	await fakeHealth(page);
+	await page.addInitScript(([ask, bpm, connected]) => {
+		if (connected) localStorage.setItem('tl-health', 'true');
+		window.__tlPulse = [];
+		Object.assign(window.__tlHealth, {
+			pulseAccess: async () => ({ ask }),
+			pulseByMinute: async (q) => { window.__tlPulse.push(q); ask = false; return { bpm }; }
+		});
+	}, [ask, bpm, connected]);
+	const db = await mockApi(page);
+	await login(page);
+	await page.goto('/koerper/aktivitaet?neu');
+	await expect(page.getByLabel('Ø Puls (/min)')).toBeVisible();
+	return db;
+}
+const fromHealth = (page) => page.getByRole('button', { name: 'Aus Health holen' });
+
+test('Ø Puls einer Aktivität aus Health: erst Erklärung, dann Wert im Feld, gespeichert', async ({ page }) => {
+	const db = await openActivity(page, { ask: true, bpm: [120, 131, 140] });
+	await page.getByRole('radio', { name: 'Radfahren' }).click();
+	await page.getByLabel('Dauer (min)').fill('45');
+	await fromHealth(page).click();
+	const card = page.getByRole('group', { name: 'Puls aus Health lesen' });
+	await expect(card).toBeVisible();
+	expect(await page.evaluate(() => window.__tlPulse.length)).toBe(0); // vor „Weiter“ fragt iOS nicht
+	await card.getByRole('button', { name: 'Später' }).click();
+	await expect(fromHealth(page)).toBeFocused();
+	await fromHealth(page).click();
+	await card.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByLabel('Ø Puls (/min)')).toHaveValue('130');
+	await expect(page.getByText(/^Aus Health für 11:15–\u2060?12:00$/)).toBeVisible();
+	await expect(card).toHaveCount(0);
+	expect(await page.evaluate(() => window.__tlPulse)).toEqual([{ start: Date.parse('2026-12-02T10:15:00Z'), end: Date.parse('2026-12-02T11:00:00Z') }]);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => db.activities.length).toBe(1);
+	expect(db.activities[0].avg_hr).toBe(130);
+});
+
+test('Ø Puls aus Health: ohne Werte bleibt das Feld, falsche Dauer fragt nicht, von Hand geändert ist nicht mehr „aus Health“', async ({ page }) => {
+	await openActivity(page, { bpm: [] });
+	await page.getByLabel('Ø Puls (/min)').fill('118');
+	await fromHealth(page).click();
+	await expect(page.getByText(/Health liefert für diese Zeit zu wenige Pulswerte/)).toBeVisible();
+	await expect(page.getByLabel('Ø Puls (/min)')).toHaveValue('118');
+	await page.getByLabel('Dauer (min)').fill('');
+	await fromHealth(page).click();
+	await expect(page.getByText('Zuerst Startzeit und Dauer eintragen.')).toBeVisible();
+	expect(await page.evaluate(() => window.__tlPulse.length)).toBe(1);
+	await page.getByLabel('Dauer (min)').fill('30');
+	await page.evaluate(() => { window.__tlHealth.pulseByMinute = async () => ({ bpm: [101, 103] }); });
+	await fromHealth(page).click();
+	await expect(page.getByText(/^Aus Health für /)).toBeVisible();
+	await page.getByLabel('Ø Puls (/min)').fill('110');
+	await expect(page.getByText(/^Aus Health für /)).toHaveCount(0);
+});
+
+test('Ø Puls aus Health: ohne Verbindung und in der Web-App kein Knopf', async ({ page }) => {
+	await openActivity(page, { connected: false });
+	await expect(fromHealth(page)).toHaveCount(0);
+});

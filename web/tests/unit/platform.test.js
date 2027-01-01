@@ -56,5 +56,5 @@ test('echtes Capacitor: jedes native Modul antwortet, Mitteilungen lassen sich e
 	assert.equal(r.status, 0, r.stdout + r.stderr);
 	const { calls, results } = JSON.parse(r.stdout.trim().split('\n').at(-1));
 	assert.deepEqual(Object.entries(results).filter(([, v]) => v !== 'ok'), []);
-	for (const c of ['LocalNotifications.requestPermissions', 'PushNotifications.register', 'System.pushKey', 'Appearance.set', 'Health.requestAuthorization', 'HeartRate.scan', 'Place.status', 'LiveActivity.status', 'Widget.set', 'Passkey.get']) assert.ok(calls.includes(c), `${c} fehlt in ${calls}`);
+	for (const c of ['LocalNotifications.requestPermissions', 'PushNotifications.register', 'System.pushKey', 'Appearance.set', 'Health.requestAuthorization', 'Health.pulseAccess', 'Health.pulseByMinute', 'HeartRate.scan', 'Place.status', 'LiveActivity.status', 'Widget.set', 'Passkey.get']) assert.ok(calls.includes(c), `${c} fehlt in ${calls}`);
 });

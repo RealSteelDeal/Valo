@@ -32,6 +32,8 @@
 	import Message from '$lib/Message.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import InfoButton from '$lib/InfoButton.svelte';
+	import HealthPulse from './HealthPulse.svelte';
+	import { healthEnabled, healthSupported } from '$lib/health';
 
 	// Sonstige Aktivität (außerhalb des Studios) erfassen (?neu), am Server ändern (?id=, nur online) oder wartend in der
 	// Warteschlange ändern (?pending=). Konzept koerper-p4.md 3.1.1; `von=` führt zurück (backTarget.js).
@@ -64,6 +66,7 @@
 	const dirty = $derived(!!form && JSON.stringify(form) !== JSON.stringify(original));
 	const show = (k) => tried && errors[k];
 	let hrLeft = $state(false);
+	const healthOn = healthSupported() && healthEnabled();
 	const showHr = $derived((tried || hrLeft) && !!errors.avg_hr);
 	// Aus den Fehlern abgeleitet: Sind alle behoben, verschwindet auch die Meldung in der Leiste (keine Fehlerfarbe ohne Fehler).
 	// Nennt die Felder (V16), in der Reihenfolge der Seite
@@ -254,6 +257,7 @@
 				<label>Ø Puls (/min)
 					<input inputmode="numeric" bind:value={form.avg_hr} placeholder="optional" onblur={() => (hrLeft = true)} aria-invalid={showHr ? 'true' : undefined} aria-describedby={showHr ? 'aerr-hr' : undefined} />
 				</label>
+				{#if healthOn}<HealthPulse started={form.started} minutes={errors.started || errors.duration_min ? null : minutes} bind:value={form.avg_hr} />{/if}
 			</div>
 			{#if showHr}<small class="err" id="aerr-hr">{errors.avg_hr}</small>{/if}
 

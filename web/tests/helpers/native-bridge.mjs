@@ -25,6 +25,8 @@ const ANSWERS = {
 	'System.pushKey': { key: 'a2V5' },
 	'Health.isAvailable': { available: true },
 	'Health.requestAuthorization': { canWrite: true },
+	'Health.pulseAccess': { ask: false },
+	'Health.pulseByMinute': { bpm: [120, 130] },
 	'HeartRate.scan': { devices: [] },
 	'HeartRate.status': { state: 'idle', recording: false, count: 0 },
 	'Place.status': { auth: 'whenInUse', precise: true },
@@ -70,7 +72,10 @@ const steps = {
 	},
 	antippen: async () => { await local.onLocalTap(() => {}); await apns.onRemoteTap(() => {}); },
 	ausschalten: async () => { await local.disableLocal(); if (apns.remoteActive()) throw new Error('noch angemeldet'); },
-	health: () => health.enableHealth(),
+	health: async () => {
+		await health.enableHealth();
+		if ((await health.pulseNeedsConsent()) || (await health.averagePulse(0, 20 * 60000)) !== 125) throw new Error('kein Ø Puls');
+	},
 	pulsgurt: async () => { await hr.scan(1); await hr.status(); await hr.listen({ onHr() {}, onStatus() {} }); },
 	studio: () => place.placeAuth(),
 	liveAktivitaet: async () => { if ((await live.liveActivityStatus()) !== 'on') throw new Error('kein Stand'); await live.endLiveActivity(); },

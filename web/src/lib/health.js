@@ -4,7 +4,7 @@ import { NATIVE_APP_NAME } from './brand.js';
 import { sessionEnergy } from './energy.js';
 
 // Apple Health (iPhone-App, natives Modul „Health“ in web/ios/App/App/HealthPlugin.swift):
-// gespeicherte Einheiten als Workout eintragen, neuestes Gewicht als Vorschlag fürs Profil lesen.
+// gespeicherte Einheiten als Workout eintragen, neuestes Gewicht als Vorschlag fürs Profil und auf Tipp den Ø Puls eines Zeitraums lesen.
 // Eingetragen wird einmal beim Speichern; spätere Änderungen oder Löschen erreichen Health nicht.
 
 const ENABLED = 'tl-health';
@@ -70,3 +70,24 @@ export async function latestWeight() {
 
 /** Vorschlag nur, wenn Health um mindestens 0,1 kg vom Profil abweicht. */
 export const weightDiffers = (healthKg, profileKg) => healthKg > 0 && Math.abs(healthKg - (Number(String(profileKg).replace(',', '.')) || 0)) >= 0.1;
+
+export const TOO_LITTLE_PULSE = `Health liefert für diese Zeit zu wenige Pulswerte. Ob ${NATIVE_APP_NAME} den Puls lesen darf, steht in der Health-App unter Teilen → Apps.`;
+// Ohne aufgezeichnetes Workout misst eine Uhr nur alle paar Minuten: Ein Wert je angefangene Viertelstunde reicht, ein
+// einzelner aus einer ganzen Stunde wäre kein Durchschnitt (G).
+const MINUTES_PER_VALUE = 15;
+
+/** Fragt iOS beim nächsten Lesen des Pulses nach der Freigabe? Dann zeigt die App vorher ihre Erklärung. */
+export async function pulseNeedsConsent() {
+	const p = await plugin();
+	return !!p && (await p.pulseAccess()).ask === true;
+}
+
+/** Ø Puls zwischen start und end (ms) als ganze Zahl; null, wenn Health zu wenige Werte liefert (oder Lesen nicht erlaubt ist). */
+export async function averagePulse(start, end) {
+	if (!healthEnabled() || !(end > start)) return null;
+	const p = await plugin();
+	if (!p) return null;
+	const bpm = ((await p.pulseByMinute({ start, end }))?.bpm || []).filter((v) => v >= 30 && v <= 230);
+	if (bpm.length < Math.ceil((end - start) / 60000 / MINUTES_PER_VALUE)) return null;
+	return Math.round(bpm.reduce((sum, v) => sum + v, 0) / bpm.length);
+}

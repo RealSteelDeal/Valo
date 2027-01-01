@@ -3,7 +3,7 @@ import Capacitor
 import HealthKit
 
 // Apple Health: Einheiten als Workout eintragen (Dauer, geschätzte aktive kcal, Pulsverlauf vom Gurt)
-// und das neueste Körpergewicht lesen. Mehr Rechte fragt die App nicht an.
+// und das neueste Körpergewicht sowie auf Tipp den Puls eines Zeitraums lesen. Mehr Rechte fragt die App nicht an.
 @objc(HealthPlugin)
 public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "HealthPlugin"
@@ -12,7 +12,9 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "latestWeight", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "latestWeight", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pulseAccess", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pulseByMinute", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -28,7 +30,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func requestAuthorization(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), energy, heartRate]
-        store.requestAuthorization(toShare: share, read: [bodyMass]) { ok, error in
+        store.requestAuthorization(toShare: share, read: [bodyMass, heartRate]) { ok, error in
             if error != nil { return call.reject(Self.failText(error, "Health hat die Freigabe nicht geöffnet")) }
             // iOS verrät nicht, ob Lesen erlaubt wurde; ok heißt nur: der Dialog wurde beantwortet.
             call.resolve(["ok": ok, "canWrite": self.store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized])
@@ -109,5 +111,43 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             ])
         }
         store.execute(query)
+    }
+
+    /// Zeigt iOS beim nächsten Lesen des Pulses seinen Dialog? { ask }
+    @objc func pulseAccess(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
+        store.getRequestStatusForAuthorization(toShare: [], read: [heartRate]) { status, error in
+            if error != nil { return call.reject(Self.failText(error, "Puls aus Health nicht lesbar")) }
+            call.resolve(["ask": status == .shouldRequest])
+        }
+    }
+
+    /// { start, end (ms) } → { bpm: [Ø je Minute mit Messwert] }. Ob Lesen erlaubt ist, verrät iOS nicht: ohne Freigabe
+    /// kommt dieselbe leere Liste wie ohne Messwerte. Health mittelt je Minute selbst, auch über mehrere Quellen.
+    @objc func pulseByMinute(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
+        guard let startMs = call.getDouble("start"), let endMs = call.getDouble("end"), endMs > startMs else {
+            return call.reject("Start/Ende fehlen")
+        }
+        let start = Date(timeIntervalSince1970: startMs / 1000)
+        let end = Date(timeIntervalSince1970: endMs / 1000)
+        store.requestAuthorization(toShare: [], read: [heartRate]) { _, error in
+            if error != nil { return call.reject(Self.failText(error, "Health hat die Freigabe nicht geöffnet")) }
+            let query = HKStatisticsCollectionQuery(
+                quantityType: self.heartRate,
+                quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end, options: []),
+                options: .discreteAverage,
+                anchorDate: start,
+                intervalComponents: DateComponents(minute: 1)
+            )
+            query.initialResultsHandler = { _, results, error in
+                guard let results = results else { return call.reject(Self.failText(error, "Puls aus Health nicht lesbar")) }
+                let bpm = results.statistics()
+                    .filter { $0.startDate >= start && $0.startDate < end }
+                    .compactMap { $0.averageQuantity()?.doubleValue(for: self.bpmUnit) }
+                call.resolve(["bpm": bpm])
+            }
+            self.store.execute(query)
+        }
     }
 }

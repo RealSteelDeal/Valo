@@ -205,14 +205,14 @@
 		<div class="card tl-set" id="apple-health">
 			{#if healthOn}
 				<p class="on"><span class="dot" aria-hidden="true"></span>Verbunden</p>
-				<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer und geschätzten aktiven kcal in Health, mit Gurt auch mit Pulsverlauf. Spätere Änderungen oder Löschen hier erreichen Health nicht.</p>
+				<p class="mute">Gespeicherte Einheiten kommen als Workout mit Dauer und geschätzten aktiven kcal in Health, mit Gurt auch mit Pulsverlauf. Spätere Änderungen oder Löschen hier erreichen Health nicht. Bei sonstigen Aktivitäten holst du den Ø Puls mit einem Tipp aus Health.</p>
 				{#if weightHint}
 					<p role="status">Health: <b>{String(weightHint.kg).replace('.', ',')}&nbsp;kg</b> vom {weightHint.date.toLocaleDateString('de-AT')} · Profil: {form.prof.weight_kg || '–'}&nbsp;kg</p>
 					<button onclick={takeWeight}>Gewicht übernehmen</button>
 				{/if}
 				<button onclick={disconnectHealth}>Health trennen</button>
 			{:else}
-				<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
+				<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen. Bei sonstigen Aktivitäten holst du den Ø Puls mit einem Tipp aus Health.</p>
 				{#if explain === 'health'}
 					<PermissionCard icon={Activity} title="Mit Health verbinden" text="Beim ersten Mal zeigt iOS eine Liste der Freigaben. Du wählst jede einzeln und kannst sie in der Health-App jederzeit ändern." onproceed={connectHealth} onlater={() => (explain = '')} />
 				{:else}

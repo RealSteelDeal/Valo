@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { workoutPayload, writeSession, enableHealth, healthEnabled, latestWeight, weightDiffers } from '../../src/lib/health.js';
+import { workoutPayload, writeSession, enableHealth, healthEnabled, latestWeight, weightDiffers, averagePulse, pulseNeedsConsent } from '../../src/lib/health.js';
 
 let calls;
 function fake({ canWrite = true, available = true } = {}) {
@@ -112,4 +112,24 @@ test('Apple Health: ohne Schlüsseldaten und verschlüsselte Felder, auch wenn d
 	pb.authStore.clear();
 	const { readFileSync } = await import('node:fs');
 	assert.ok(!/\benc_|\bcrypt\b|e2e_on|vault/i.test(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8')));
+});
+
+test('Ø Puls aus Health: Mittel der Minuten, zu wenige Werte sind kein Durchschnitt, getrennt wird nichts gelesen', async () => {
+	fake();
+	const asked = [];
+	let bpm = [120, 131, 140];
+	Object.assign(globalThis.__tlHealth, { pulseAccess: async () => ({ ask: true }), pulseByMinute: async (q) => { asked.push(q); return { bpm }; } });
+	const min = 60000;
+	assert.equal(await averagePulse(0, 45 * min), null, 'nicht verbunden');
+	assert.equal(asked.length, 0);
+	await enableHealth();
+	assert.equal(await pulseNeedsConsent(), true);
+	assert.equal(await averagePulse(0, 45 * min), 130);
+	assert.deepEqual(asked, [{ start: 0, end: 45 * min }]);
+	assert.equal(await averagePulse(0, 46 * min), null, 'vierte Viertelstunde angefangen: drei Werte reichen nicht');
+	bpm = [0, 250, 130];
+	assert.equal(await averagePulse(0, 15 * min), 130, 'unplausible Werte zählen nicht');
+	bpm = [];
+	assert.equal(await averagePulse(0, 10 * min), null);
+	assert.equal(await averagePulse(10 * min, 10 * min), null);
 });
