@@ -26,6 +26,6 @@ Geprüft: Handlauf von `ios.yml` mit `nur_bauen` auf dem Zweig (Lauf 320, Xcode 
 
 ## Landkarte
 
-LANDKARTE
+Wird mit diesem Stand neu fotografiert (`npm run atlas`); das Ergebnis steht im Backlog-Punkt „Landkarte“.
 
 iOS: gleicher Build. Keine Datenschutz-Änderung, keine Migration.
