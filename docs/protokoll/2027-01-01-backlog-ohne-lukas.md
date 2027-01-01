@@ -15,7 +15,7 @@ Auftrag (Lukas, 1. 1. 2027): „Ja ich sagte doch schon alles aus dem Backlog ba
 - **Hinweise des Trainers:** Wird „Erfolge zeigen“ mitten im Ausdauer-Timer ausgeschaltet, fallen die geplanten Zwischenhinweise weg, die Mitteilung am Ende bleibt.
 - **Code-Review 23. 12. 2026:** SYNC-11 bis -14, EINHEIT-11, -12, -14, SEITEN-09 bis -11, -13, -14, -16, -21 bis -24, BAUST-02, -03, -06, -10, -12, -13, -17, GEGEN-10, SW-22, LOG1-04, LOG2-06, -10, -17, KRYPT-11, TEST-16 bis -19, -22.
 - **iPhone-App, nativ:** Ein Workout landet in Apple Health, auch wenn nur Puls oder Energie abgelehnt ist (SW-04). Fehler kommen als feste deutsche Sätze (SW-16). Die Zwischendatei der Pulsaufzeichnung liegt nicht mehr im Geräte-Backup (SW-20).
-- **Platz im Budget:** kürzere Klassennamen und gebündelte Symbole: Skripte 904,2 → 882,5 kB (Grenze 905), Stile 99,0 → 97,4 kB (Grenze 99), Erstaufruf 394,3 → 386,0 kB (Grenze 395).
+- **Platz im Budget:** kürzere Klassennamen und gebündelte Symbole: Skripte 904,2 → 884,2 kB (Grenze 905), Stile 99,0 → 97,6 kB (Grenze 99), Erstaufruf 394,3 → 386,4 kB (Grenze 395).
 
 ## Prüfungen, die neu laufen
 
@@ -43,4 +43,4 @@ Gegenprüfung durch zwei unabhängige Durchgänge (App-Code; Tests und Doku, 41 
 - **KRYPT-08:** PocketBase liefert `created` immer mit, und der Server weist Klartext neuer Konten selbst ab.
 - **Passkey-Vorschlag im E-Mail-Feld:** geht nur auf einem echten Gerät zu prüfen, bleibt im Backlog.
 
-iOS: gleicher Build. Die drei Änderungen in Swift sind nur gebaut, nicht am Gerät geprüft; die Erklärkarten erscheinen nur in der iPhone-App.
+iOS: gleicher Build. Die drei Änderungen in Swift übersetzt der Mac-Rechner fehlerfrei (`ios.yml` mit der neuen Wahl `nur_bauen`, ohne Signatur), am Gerät sind sie nicht geprüft; die Erklärkarten erscheinen nur in der iPhone-App.

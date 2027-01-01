@@ -253,18 +253,16 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	// K1 korrigieren: Einträge-Akkordeon
 	rec({ id: 'K1', task: 'Gewicht eines früheren Tags korrigieren', eintraegeZugeklappt: await page.locator('details#eintraege').evaluate((d) => !d.open).catch(() => null) });
 
-	// P1 Wochenplan: Tag antippen → „Ändern“ → Sheet
+	// P1 Wochenplan: Tag antippen → Sheet
 	await page.goto('/plan');
 	await page.waitForTimeout(700);
 	await page.locator('[data-week] li[data-day] .dbtn').nth(2).click();
 	await page.waitForTimeout(200);
-	const detail = await page.locator('[data-detail]').innerText().catch(() => '');
-	await page.locator('[data-detail] button').click();
 	await page.waitForTimeout(500);
 	const daySheet = await page.getByRole('dialog').innerText().catch(() => '');
 	await shot(page, 'f-p1-tag-sheet');
 	await page.keyboard.press('Escape');
-	rec({ id: 'P1', task: 'Ruhetag zum Trainingstag machen', detailzeile: detail.replace(/\s+/g, ' '), sheet: daySheet.replace(/\s+/g, ' ').slice(0, 220), speichern: 'sofort je Antippen, Rückgängig im Hinweis', taps: 3 });
+	rec({ id: 'P1', task: 'Ruhetag zum Trainingstag machen', sheet: daySheet.replace(/\s+/g, ' ').slice(0, 220), speichern: 'sofort je Antippen, Rückgängig im Hinweis', taps: 2 });
 
 	// S3 Woche umplanen: nur am Dienstag nach verpasstem Montag sichtbar
 	save('finden', out);
