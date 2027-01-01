@@ -80,6 +80,9 @@ test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von ma
 	assert.match(step('Von Apple prüfen lassen'), /altool --validate-app/);
 	// Umlaut im Zertifikatsnamen: Die Bedingung der Signatur hängt an der Team-ID, geprüft wie bei Apple (nur mit --verbose)
 	assert.match(read('ios/signing/resign.sh'), /certificate leaf\[subject\.OU\]/);
+	// Ohne Ordner Frameworks (seit Capacitor 9) bleibt das Muster selbst stehen: überspringen statt abbrechen.
+	assert.match(read('ios/signing/resign.sh'), /Frameworks\/\*\.framework; do\n\t\[ -d "\$framework" \] \|\| continue/);
+	assert.match(read('ios/checks/ipa-signature.sh'), /\[ -d "\$code" \] \|\| continue/);
 	assert.match(read('ios/checks/ipa-signature.sh'), /--verify --strict --verbose=4[^\n]*satisfies its Designated Requirement/);
 	assert.match(yml, /<key>method<\/key><string>app-store-connect<\/string>/);
 	assert.match(yml, /-allowProvisioningUpdates/);

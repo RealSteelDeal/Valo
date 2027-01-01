@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 1. 1. 2027
 
+- **TestFlight-Build läuft wieder durch.** Mit Capacitor 9 hat die iPhone-App keinen Ordner `Frameworks` mehr, daran scheiterte das Signieren. An der App selbst ändert sich nichts. (#310)
 - **iPhone-App auf Capacitor 9, ab iOS 16.** Gebaut wird mit Xcode 27, wie Apple es ab April 2027 verlangt; iPhones mit iOS 15 nehmen die Web-App. Protokoll [`2027-01-01-capacitor-9-und-reste.md`](docs/protokoll/2027-01-01-capacitor-9-und-reste.md). (#306)
 - **Zwei Fehler im Abschluss behoben.** „Zurück“ während des Speicherns mit Pulsgurt ließ die wieder geöffnete Einheit verschwinden. Und wer in einem nicht gemachten Ausdauer-Teil „0“ tippte, verlor das Feld unter dem Finger. Gleiches Protokoll. (#306)
 - **Schnelles „Zurück“ landet auf der richtigen Seite.** Wer auf einem langsamen Gerät gleich nach dem Antippen wieder zurückging, sah manchmal noch die andere Seite. Gleiches Protokoll. (#306)

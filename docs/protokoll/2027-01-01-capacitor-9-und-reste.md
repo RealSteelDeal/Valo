@@ -11,7 +11,7 @@ Auftrag (Lukas, 1. 1. 2027): „Ja ich sagte doch schon alles aus dem Backlog ba
 - Mitteilungen bei offener App: `presentationOptions` nennt `banner` und `list` statt des abgelösten `alert`.
 - `debug.xcconfig` und `CAPACITOR_DEBUG` braucht Capacitor 9 nicht mehr, sie sind entfernt.
 
-Geprüft: Handlauf von `ios.yml` mit `nur_bauen` auf dem Zweig (Lauf 320, Xcode 27.1) grün, samt Swift-Prüfungen und Simulator-Bau. **Nicht geprüft:** Verhalten am iPhone (Mitteilungen, Haptik, Pulsgurt, Passkeys, Widget).
+Geprüft: Handlauf von `ios.yml` mit `nur_bauen` auf dem Zweig (Lauf 320, Xcode 27.1) grün, samt Swift-Prüfungen und Simulator-Bau. Der erste volle Lauf auf `main` (327) scheiterte beim Signieren: Die App hat mit Capacitor 9 keinen Ordner `Frameworks` mehr, `resign.sh` und `ipa-signature.sh` überspringen ihn jetzt. Der Probe-Bau mit `nur_bauen` endet vor dem Signieren und konnte das nicht zeigen. **Nicht geprüft:** Verhalten am iPhone (Mitteilungen, Haptik, Pulsgurt, Passkeys, Widget).
 
 ## Code-Reste
 
