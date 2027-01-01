@@ -246,7 +246,7 @@ test('Lücken geschlossen (16. 12. 2026): Brustpresse genau, Rückenstrecker, Be
 	}
 });
 
-test('Bilder werden nicht vorab geladen: Startseite und Einheit-Liste ohne /media/-Anfragen', async ({ page }) => {
+test('Ohne Service Worker werden Bilder nicht vorab geladen: Startseite und Einheit-Liste ohne /media/-Anfragen', async ({ page }) => {
 	const requests = [];
 	page.on('request', (r) => requests.push(r.url()));
 	await mockApi(page);

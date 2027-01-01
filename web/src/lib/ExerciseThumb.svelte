@@ -29,7 +29,7 @@
 	let { ex, size = 'md', at = 0, class: cls = '' } = $props(); // sm 48 px (Picker), md 64 px (Katalog), lg Kachel
 	const frame = $derived(mediaOf(ex?.key)?.item.frames.at(at) || null);
 	const Icon = $derived(patternIcon(ex));
-	// Erst laden, wenn die Zeile in die Nähe des Bildschirms kommt (CLAUDE.md: Bilder nicht vorab laden; 132 Zeilen)
+	// Erst laden, wenn die Zeile in die Nähe des Bildschirms kommt (132 Zeilen; was Start schon vorab geholt hat, kommt aus dem Cache)
 	let seen = $state(typeof IntersectionObserver === 'undefined');
 	function lazy(node) {
 		if (seen) return;

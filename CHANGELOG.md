@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 1. 1. 2027
 
+- **Alle Übungsbilder ohne Netz.** Start lädt nach den Bildern von heute und der Woche still auch alle übrigen (einmalig rund 1,7 MB). Im Studio ohne Empfang sind damit auch beim Tauschen, in einer freien Einheit und unter Plan, Übungen die Zeichnungen da. Protokoll [`2027-01-01-bilder-ohne-netz.md`](docs/protokoll/2027-01-01-bilder-ohne-netz.md).
 - **Rest des Backlogs, der ohne Lukas geht.** Zahlfelder zeigen die Einheit im Feld („178 cm“). Die Zurück-Geste schließt erst das offene Fenster, dann die Seite. Die iPhone-App erklärt vor Pulsgurt, Health und Mitteilungen, wofür sie die Erlaubnis braucht. Drei neue Fotos (Mann am Rudergerät, Mann und Frau beim Gehen). Dazu gut 30 kleine Korrekturen, unter anderem bei zwei Geräten. Protokoll [`2027-01-01-backlog-ohne-lukas.md`](docs/protokoll/2027-01-01-backlog-ohne-lukas.md). (#297)
 - **Strengere Prüfungen vor jedem Release.** Vier Wege laufen in der CI gegen den echten Server statt gegen einen nachgebauten, der Datenschutztext lässt sich nicht mehr ohne neue Fassung ändern, und ein Test, der nichts prüft, gilt als Fehler. Gleiches Protokoll. (#297)
 - **Eintippen und Öffnen der Einheit auf langsamen Geräten.** Änderte sich die Höhe der Seite unmittelbar vor dem Tippen in ein Feld, konnte sie noch einmal zurückspringen. Beim Öffnen einer Einheit steht der Startknopf sofort an seinem Platz statt kurz tiefer. Protokoll: [Kleines Paket](docs/protokoll/2026-12-31-kleines-paket.md), „Nachtrag“. (#296)
