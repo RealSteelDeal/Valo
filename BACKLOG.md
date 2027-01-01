@@ -208,6 +208,7 @@ Offene Arbeit und Ideen, Stand 28. 12. 2026. Erledigtes steht im [Changelog](CHA
 
 ## Später bzw. optional
 
+- [ ] **Intervall-Timer bei gesperrtem Bildschirm** (1. 1. 2027): Er läuft nach der Uhr weiter, aber ohne Ton, weil die App dann angehalten ist. In der iPhone-App gingen Mitteilungen vom Gerät je Wechsel oder die Live-Aktivität; eigenes Paket, Lukas entscheidet.
 - [x] **Symbol für „Schulterpflege“ (26. 12. 2026):** Figur mit ausgebreiteten Armen (`person-arms-spread`) statt des Rollstuhl-Symbols.
 - [x] **Geschütztes Leerzeichen in Übungstexten vom Server** (Landkarte 19. 12. 2026; erledigt 19. 12. 2026): Daten-Migration `1798819701_exercise_text_nbsp.js` ersetzt in 24 Texten von 17 globalen Übungen das Leerzeichen zwischen Zahl und Einheit (nur der erwartete alte Wortlaut, `down` setzt zurück); `einfach.test.js` prüft alle globalen Übungen.
 - [ ] **Einheiten aus einer anderen App übernehmen (L-Z17):** erst, wenn Freunde mit Vorgeschichte dazukommen: Einstellungen → „Daten“, Zeile „Aus anderer App übernehmen“ (Strong- oder Hevy-CSV), Vorschau, Übungen zuordnen, Import als nachgetragene Einheiten über die Outbox mit `client_id`, „Import zurücknehmen“ mit Rückfrage.

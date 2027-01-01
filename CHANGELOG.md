@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 1. 1. 2027
 
+- **Intervall-Timer.** Belastung und Pause im Wechsel mit Ton am Übergang: Dauer und Runden einstellen, starten, Handy ablegen. Bei Belastung ist der ganze Bildschirm farbig, in der Pause ruhig, die Restzeit steht groß. Zu finden unter „Einheit starten“, im Menü ⋯ eines Ausdauer-Teils und als Zeile im Schnellzugriff. Er speichert keine Einheit und zählt nicht zum Soll. Budget Skripte 905 → 912, Stile 99 → 101, Erstaufruf 395 → 397 kB. Protokoll [`2027-01-01-intervall-timer.md`](docs/protokoll/2027-01-01-intervall-timer.md).
 - **Eintippen und Öffnen der Einheit auf langsamen Geräten.** Änderte sich die Höhe der Seite unmittelbar vor dem Tippen in ein Feld, konnte sie noch einmal zurückspringen. Beim Öffnen einer Einheit steht der Startknopf sofort an seinem Platz statt kurz tiefer. Protokoll: [Kleines Paket](docs/protokoll/2026-12-31-kleines-paket.md), „Nachtrag“.
 
 ## 31. 12. 2026

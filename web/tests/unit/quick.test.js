@@ -22,12 +22,12 @@ test('Schnellzugriff: Vorgabe Gewicht und Routine, höchstens drei, ohne Dublett
 	assert.deepEqual(readQuick(st), [], 'bewusst leer bleibt leer');
 });
 
-test('Optionen: Gewicht, Taille, Körperfett, aktive eigene Messwerte, Routine, Aktivität; Zeilen in dieser Reihenfolge', () => {
+test('Optionen: Gewicht, Taille, Körperfett, aktive eigene Messwerte, Routine, Aktivität, Intervall-Timer; Zeilen in dieser Reihenfolge', () => {
 	const more = { v: 1, defs: [{ key: 'uabc123', label: 'Wade', unit: 'cm', min: 10, max: 80 }, { key: 'uoff111', label: 'Alt', unit: '', min: 0, max: 9, off: true }], hide: [], log: [] };
 	const opts = quickOptions(more);
-	assert.deepEqual(opts.map((o) => o.key), ['kg', 'waist', 'fat', 'uabc123', 'routine', 'activity']);
+	assert.deepEqual(opts.map((o) => o.key), ['kg', 'waist', 'fat', 'uabc123', 'routine', 'activity', 'interval']);
 	assert.deepEqual(quickRows(['activity', 'uabc123', 'kg', 'ugone00'], opts).map((o) => o.key), ['kg', 'uabc123', 'activity']);
-	assert.deepEqual(quickOptions(null).map((o) => o.key), ['kg', 'waist', 'fat', 'routine', 'activity'], 'gesperrt: ohne eigene');
+	assert.deepEqual(quickOptions(null).map((o) => o.key), ['kg', 'waist', 'fat', 'routine', 'activity', 'interval'], 'gesperrt: ohne eigene');
 });
 
 test('Unterzeile „zuletzt …“', () => {

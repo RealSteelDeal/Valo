@@ -59,6 +59,7 @@ export const STORAGE = [
 	{ key: 'tl-break_notes', store: 'local', scope: 'konto', purpose: 'Freiwilliger Grund je Pause (Krank, Urlaub, Viel los, Anderes). Am Server nur verschlüsselt; bis die Verschlüsselung eingerichtet ist, nur auf diesem Gerät.', until: ACCOUNT_GONE },
 	{ key: 'tl-synced', store: 'local', scope: 'konto', purpose: 'Wann dieses Gerät die Angaben am Konto zuletzt mit dem Server abgeglichen hat (nur der Zeitpunkt).', until: ACCOUNT_GONE },
 	{ key: 'tl-quick', store: 'local', scope: 'konto', purpose: 'Welche Zeilen der Schnellzugriff auf der Startseite zeigt (höchstens drei Kennungen, keine Werte).', until: ACCOUNT_GONE },
+	{ key: 'tl-interval', store: 'local', scope: 'konto', purpose: 'Intervall-Timer: zuletzt eingestellte Belastung, Pause und Runden, und solange er läuft, wie weit er ist.', until: ACCOUNT_GONE },
 	{ key: 'tl-moments', store: 'local', scope: 'konto', purpose: 'Welche Rückmeldungen der Startseite schon liefen (Soll, geplanter Tag, Erledigt, Gewicht eingetragen, Hinweis zum Vormonat): nur Kalendertage, Wochen, Monate und Startzeitpunkte, damit nichts zweimal aufleuchtet.', until: ACCOUNT_GONE },
 	{ key: 'tl-onboarding', store: 'local', scope: 'konto', purpose: 'Stand der Einrichtung: begonnen, später, fertig und bei welchem Schritt.', until: ACCOUNT_GONE },
 	{ key: 'tl-tips', store: 'local', scope: 'konto', purpose: 'Tipps: Einstellungen und welche schon gezeigt wurden.', until: ACCOUNT_GONE },

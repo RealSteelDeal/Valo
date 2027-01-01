@@ -39,6 +39,8 @@ const PAGES = [
 	// E2 (Verschlanken N14/N15): ohne Handlungsbedarf keine gefüllte Fläche; das Trainingsprofil erst mit einer Änderung
 	{ url: '/einstellungen', none: true, ready: 'Dein Training' },
 	{ url: '/einstellungen/training', none: true, ready: 'Einschränkungen' },
+	// Intervall-Timer (1. 1. 2027): genau „Starten“
+	{ url: '/intervall', exact: true },
 	// Fortschrittsfotos (P4-6): bis P4-7 nur Bestandskonten ohne Verschlüsselung; leer genau „Erstes Foto“. Bereit erst mit
 	// dem Serverstand (R7: Leerzustand mit Titel), sonst träfe „Fotos“ Seitentitel und Leerzustand zugleich je nach Zeitpunkt
 	{ url: '/koerper/fotos', exact: true, only: 'aktiv', ready: 'Noch keine Fotos' },

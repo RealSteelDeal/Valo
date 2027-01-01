@@ -12,6 +12,7 @@
 	import ListX from '@lucide/svelte/icons/list-x';
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import Layers from '@lucide/svelte/icons/layers';
+	import Timer from '@lucide/svelte/icons/timer';
 	import Check from '@lucide/svelte/icons/check';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash';
@@ -24,11 +25,12 @@
 	 * onplus/onswap: Aufwärm-/Drop-Satz bzw. Tauschen (ruhige Karte 18. 12. 2026: von der Karte hierher); plusWhy: warum
 	 * gerade kein Aufwärm-/Drop-Satz geht (statt Knopf ein Satz)
 	 * Ausdauer-Teil (ruhige Karte 18. 12. 2026, von der Karte hierher): ondone/doneOn „Ohne Timer erledigt“, onaddsec
-	 * „Weiteres Gerät“, onswitchdev „Rest auf anderem Gerät“, onrmsec „Entfernen“
+	 * „Weiteres Gerät“, onswitchdev „Rest auf anderem Gerät“, onrmsec „Entfernen“,
+	 * interval: Link zum Intervall-Timer (1. 1. 2027; die Einheit läuft weiter)
 	 * blockHint: Hinweis des Blocks („Kraft: …“), seit die Zeile „Kraft · 7 min“ über der Karte fehlt (Skizze komplett-05)
 	 * blockSkip/onskipblock: den ganzen Block heute weglassen bzw. nach dem ersten Haken den Rest (Lukas 18. 12. 2026: von der Karte hierher)
 	 */
-	let { open = false, view = null, gear = false, plates = '', onplates, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, onhelp, onhistory, ongear, onpair, onunpair, ondrop, blockSkip = null, onskipblock, onremove, blockHint = '', onclose } = $props();
+	let { open = false, view = null, gear = false, plates = '', onplates, pairName = '', paired = false, canDrop = false, prepWarn = '', plusWhy = '', onplus, onswap, ondone, doneOn = false, onaddsec, onswitchdev, onrmsec, interval = false, onhelp, onhistory, ongear, onpair, onunpair, ondrop, blockSkip = null, onskipblock, onremove, blockHint = '', onclose } = $props();
 	const sets = $derived(view?.type === 'sets');
 	// Skizze komplett-08 (Lukas 18. 12. 2026): Liste ohne Notizfeld und Hinweis oben; die Notiz steht unter „Verlauf und Notiz“,
 	// der Übungshinweis in der Anleitung
@@ -73,6 +75,9 @@
 			{:else if onaddsec}
 				<button class="secondary" onclick={() => onaddsec()}><Plus aria-hidden="true" />Weiteres Gerät</button>
 			{/if}
+			{#if interval}
+				<a href="/intervall?von=einheit" onclick={() => onclose?.()}><Timer aria-hidden="true" /><span>Intervall-Timer</span><small>Einheit läuft weiter</small></a>
+			{/if}
 			{#if onrmsec}
 				<button class="secondary" aria-label="Entfernen: {view.name}" onclick={() => onrmsec()}><Trash2 aria-hidden="true" />Entfernen</button>
 			{/if}
@@ -99,13 +104,14 @@
 <style>
 	/* Liste wie in der Skizze: Zeilen mit Symbol, Text und leisem Detail rechts, Trennlinie statt Rahmen */
 	.morelist { display: grid; }
-	.morelist button { justify-content: flex-start; gap: 10px; text-align: left; min-height: var(--row-min, 52px); border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; padding-inline: 2px; font-weight: 500; }
-	.morelist button > span { flex: 1; min-width: 0; }
+	.morelist a, .morelist button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; min-height: var(--row-min, 52px); border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; padding-inline: 2px; font-weight: 500; }
+	.morelist a { color: var(--foreground); font-size: var(--fs-lg); text-decoration: none; }
+	.morelist :is(button, a) > span { flex: 1; min-width: 0; }
 	.bhint { margin-top: 8px; }
-	.morelist button > small { flex: none; font-size: var(--fs-md); font-weight: 400; color: var(--muted-foreground); }
+	.morelist :is(button, a) > small { flex: none; font-size: var(--fs-md); font-weight: 400; color: var(--muted-foreground); }
 	.why { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0; }
 	.why :global(svg) { width: 20px; height: 20px; flex: none; }
-	.morelist button :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
+	.morelist :is(button, a) :global(svg) { width: 20px; height: 20px; flex: none; color: var(--icon); }
 	.sub { min-height: var(--row-min-sub); padding-block: 6px; }
 	.sub span { display: grid; gap: 1px; min-width: 0; }
 	.sub small { font-size: var(--fs-sm); color: var(--muted-foreground); font-weight: 400; }
