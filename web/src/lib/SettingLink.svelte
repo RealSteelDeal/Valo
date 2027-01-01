@@ -2,7 +2,7 @@
 	Zeile der Einstellungen (28. 12. 2026): Symbol, Titel, rechts der Stand in einem Wort, Pfeil. Führt auf eine Seite (`href`)
 	oder löst etwas aus (`onclick`, dann als Knopf). `todo`: Der Stand ist eine Aufforderung („Einschalten“) und steht in der
 	Aktionsfarbe. `flags` = [{ text, tone }] wie bei Disclosure: Handlungsbedarf unter dem Titel, nie gekürzt.
-	Ohne `href` und `onclick` nur Anzeige (E-Mail), ohne Pfeil.
+	Ohne `href` und `onclick` nur Anzeige, ohne Pfeil.
 -->
 <script>
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';

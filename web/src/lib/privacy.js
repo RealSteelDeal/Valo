@@ -36,7 +36,7 @@
 // des Geräts; a1/a2/b1 bleiben wortgleich.
 // Fassung 23 (1. 1. 2027, Kraftziel je Übung): `users.lift_goals` unter „Trainings“; a1/a2/b1 bleiben wortgleich.
 import { POLICY_VERSION } from './consent.js';
-import { PENDING, contactMailOf } from './about.js';
+import { PENDING } from './about.js';
 
 export { POLICY_VERSION };
 export { PENDING, appBuild, loadAbout, contactMailOf } from './about.js';
@@ -329,17 +329,6 @@ export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
 	return `${d}.${m}.${y}`;
 };
-
-/**
- * E-Mail-Adresse ändern, solange es kein SMTP gibt (L-N03): vorbereitete Mail an den Betreiber mit Betreff
- * „E-Mail-Adresse ändern“. Im Text nur die bisherige Adresse, keine weiteren Kontodaten. '' ohne Mail-Kontakt.
- */
-export function emailChangeHref(contact, email) {
-	const to = contactMailOf(contact);
-	if (!to) return '';
-	const body = `Hallo,\n\nbitte ändere die E-Mail-Adresse meines Valo-Kontos.\nBisherige Adresse: ${email || ''}\nNeue Adresse: \n`;
-	return `mailto:${to}?subject=${encodeURIComponent('E-Mail-Adresse ändern')}&body=${encodeURIComponent(body)}`;
-}
 
 /** Datenschutz in den Einstellungen (L-Z20): beschreibt den Schalter an Ort und Stelle. */
 export const REVOKE_HERE = 'Ausschalten widerruft. Deine Einschränkungen und ärztlichen Klärungen werden dann gelöscht.';

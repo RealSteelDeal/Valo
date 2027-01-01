@@ -2,7 +2,8 @@
 // App (/api/about), Einwilligungsprotokoll (/api/account/consent), Datenexport (/api/account/export), Konto löschen
 // (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private, seit F7 Einladungs- und Reset-Codes
 // (/api/invite*, /api/account/reset) mit Code-Pepper in pb_data/tl_private. Die Registrierung (Einlösen eines
-// Einladungscodes, F8) läuft über /api/invite/redeem: users.createRule bleibt null.
+// Einladungscodes, F8) läuft über /api/invite/redeem: users.createRule bleibt null. Seit 1. 1. 2027 ändert ein Konto
+// seine E-Mail-Adresse selbst (/api/account/email, email.go).
 //
 // Datenschutz: Antworten und Logs enthalten keine E-Mail-Adressen, Codes oder Inhalte, nur Anzahlen und IDs.
 // Das Paket liest am Konto nie Trainingsprofil, Körperdaten oder Tipps.
@@ -52,10 +53,17 @@ type Service struct {
 	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
 	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
 	takenHits   *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
+	emailHits   *limit.Limiter // Codes für eine neue E-Mail je Konto
 	capWarned   *limit.Limiter // eine Log-Warnung je Stunde und Weg, wenn der Deckel erreicht ist
 
 	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
 	Open bool
+
+	// E-Mail ändern (email.go): Versand und ob er eingerichtet ist, für Tests austauschbar; offene Wechsel je Konto
+	Send         func(to string, t core.EmailTemplate) error
+	MailOn       func() bool
+	emailMu      sync.Mutex
+	emailChanges map[string]emailChange
 
 	pepperMu sync.Mutex
 	pepper   []byte
@@ -70,7 +78,7 @@ type Service struct {
 }
 
 func New(app core.App, cfg Config) *Service {
-	return &Service{
+	s := &Service{
 		app:         app,
 		Now:         time.Now,
 		Getenv:      os.Getenv,
@@ -87,8 +95,14 @@ func New(app core.App, cfg Config) *Service {
 		resetFails:  limit.New(resetFailLimit, resetTTL),
 		takenHits:   limit.New(takenLimit, time.Hour),
 		capWarned:   limit.New(1, time.Hour),
+		emailHits:   limit.New(emailSendLimit, time.Hour),
 		Open:        RegistrationOpen,
+
+		emailChanges: map[string]emailChange{},
 	}
+	s.Send = s.sendMail
+	s.MailOn = func() bool { return app.Settings().SMTP.Enabled }
+	return s
 }
 
 // Register hängt Routen und Hooks an die App.
@@ -105,6 +119,7 @@ func Register(app core.App, cfg Config) *Service {
 }
 
 func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
+	r.BindFunc(blockBuiltinEmailChange)
 	r.GET("/api/about", s.handleAbout)
 	g := r.Group("/api/account")
 	g.GET("/consent", s.handleConsentGet).Bind(apis.RequireAuth("users"))
@@ -113,6 +128,9 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g.POST("/delete", s.handleDelete).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	g.GET("/exists", s.handleExists)
 	g.POST("/reset", s.handleAccountReset).Bind(apis.BodyLimit(4096))
+	g.GET("/email", s.handleEmailGet).Bind(apis.RequireAuth("users"))
+	g.POST("/email", s.handleEmailRequest).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
+	g.POST("/email/confirm", s.handleEmailConfirm).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	r.POST("/api/invite/check", s.handleInviteCheck).Bind(apis.BodyLimit(4096))
 	r.POST("/api/invite/redeem", s.handleInviteRedeem).Bind(apis.BodyLimit(4096))
 	inv := r.Group("/api/invite")
