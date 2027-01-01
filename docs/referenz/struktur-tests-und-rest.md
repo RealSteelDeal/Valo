@@ -97,7 +97,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `routinenfilter.spec.js` (1 Test): Filter nach Routine: Knopf heißt wie die Wahl, Liste und Kalender zeigen nur deren Einheiten, „Zuletzt“
 - `session.spec.js` (10 Tests, seit 29. 12. 2026 mit Pause im Hintergrund, zwei Tabs, beschädigtem Verlauf im Speicher): Einheit erfassen, neu laden, speichern und hochladen
 - `umbruch.spec.js` (3 Tests): Prüfkatalog als Messung (31. 12. 2026): bei 360 px kein Trennpunkt am Zeilenrand, Zahl und Einheit bzw. Bereich in einer Zeile; bei 810 und 1280 px fluchtet die feste Leiste mit dem Inhalt, Fließtext höchstens 80 Zeichen je Zeile; über alle Haupt- und Einstellungsseiten
-- `uebungen.spec.js` (9 Tests): Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
+- `uebungen.spec.js` (16 Tests, seit 1. 1. 2027 mit „Übung bearbeiten“ als Übersicht): Übungsbild: bei Bildfolgen liegen alle Bilder übereinander, sichtbar ist die Ebene `.layer.on` (seit 18. 12. 2026)
 - `umplanen.spec.js` (6 Tests): Woche umplanen (Variante B, 8. 12. 2026; seit L-S01 im Tag-Sheet): Montag fiel aus, Dienstag 10 Uhr in Wien. Hinweis
 - `willkommen.spec.js` (17 Tests): Onboarding (Einfach E7, Konzept docs/konzepte/einfach-onboarding.md 4.3–4.6): neues Konto → /willkommen, freiwillige
 

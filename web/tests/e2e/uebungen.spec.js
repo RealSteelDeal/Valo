@@ -338,3 +338,120 @@ test('Zurück in einer Muskelgruppe schließt erst das offene Sheet, dann die Gr
 	await page.goBack();
 	await expect(page).not.toHaveURL(/uebungen/);
 });
+
+// „Übung bearbeiten“ als Übersicht (Wahl Lukas 1. 1. 2027, Variante A)
+const INCLINE = own({ id: 'own_sb', key: 'xschraeg1.u.u1', name: 'Schrägbank Test', kind: 'kraft', muscles: ['brust', 'trizeps'], primary: 'trizeps', pattern: 'druck_h', stress: [], tracking: 'weight_reps', gear: ['kurzhantel', 'bank'] });
+async function openEdit(page, ex = INCLINE) {
+	const db = await mockApi(page, { preset: { ...presetRoutines(), exercises: [ex] } });
+	await login(page);
+	await page.goto('/plan/uebungen');
+	await page.getByRole('button', { name: `${ex.name} bearbeiten` }).click();
+	return { db, edit: page.getByRole('dialog', { name: 'Übung bearbeiten' }) };
+}
+
+test('Übung bearbeiten: Übersicht nennt jeden Wert, eine Zeile öffnet nur ihre Angabe, Speichern von dort', async ({ page }) => {
+	const { db, edit } = await openEdit(page);
+	const row = (name) => edit.getByRole('button', { name });
+	await expect(row(/^Art ?: Kraft$/)).toBeVisible();
+	await expect(row(/^Muskeln ?: Trizeps, Brust$/)).toBeVisible(); // Hauptmuskel zuerst
+	await expect(row(/^Gerät ?: Kurzhantel, Hantelbank$/)).toBeVisible();
+	await expect(row(/^Bewegung ?: Drücken waagrecht$/)).toBeVisible();
+	await expect(row(/^Besondere Belastung ?: Keine$/)).toBeVisible();
+	await expect(row(/^Hinweis und Ausführung ?: Keine Angabe$/)).toBeInViewport({ ratio: 1 });
+	await expect(row('Speichern')).toHaveCount(0); // nichts geändert, nichts zu speichern
+
+	await row(/^Gerät/).click();
+	await expect(edit.getByLabel(/^Name/)).toHaveCount(0);
+	await expect(edit.getByRole('heading', { name: 'Gerät: Schrägbank Test' })).toBeFocused();
+	await row('Hantelbank').click();
+	await expect(row('Speichern')).toBeInViewport({ ratio: 1 });
+	await row('Zurück').click();
+	await expect(row(/^Gerät ?: Kurzhantel$/)).toBeFocused();
+	await expect(row('Speichern')).toBeVisible();
+
+	await row(/^Muskeln/).click();
+	await edit.getByRole('radio', { name: 'Brust' }).click();
+	await row('Speichern').click();
+	await expect(edit).toBeHidden();
+	expect(db.exercises[0]).toMatchObject({ name: 'Schrägbank Test', gear: ['kurzhantel'], primary: 'brust', pattern: 'druck_h', tracking: 'weight_reps' });
+});
+
+test('Übung bearbeiten: fehlende Pflichtangabe öffnet ihre Zeile und ist in der Übersicht markiert; Schließen fragt nach', async ({ page }) => {
+	const { db, edit } = await openEdit(page);
+	await edit.getByRole('button', { name: /^Muskeln/ }).click();
+	for (const m of ['Brust', 'Trizeps']) await edit.getByRole('button', { name: m, exact: true }).click();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	await expect(edit.getByText('Angabe fehlt')).toHaveCount(0); // keine Fehlerfarbe vor dem ersten Versuch
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit.getByText('Mindestens einen Muskel wählen')).toBeVisible();
+	await expect(edit.getByText('1 Angabe fehlt')).toBeVisible();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	await expect(edit.getByRole('button', { name: /^Muskeln ?: Noch offen ?, Angabe fehlt/ })).toBeVisible();
+	await edit.getByLabel(/^Name/).fill('');
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit.getByLabel(/^Name/)).toBeFocused();
+	await page.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('button', { name: 'Weiter bearbeiten' })).toBeVisible();
+	expect(db.exercises[0].muscles).toEqual(['brust', 'trizeps']);
+});
+
+test('Übung bearbeiten: Warnung zur Belastung steht in der Übersicht und in der Angabe, andere Art blendet Unpassendes aus', async ({ page }) => {
+	const { edit } = await openEdit(page, { ...INCLINE, name: 'Überkopfdrücken Test' });
+	const warn = edit.locator('.warn');
+	await expect(warn).toBeVisible();
+	await edit.getByRole('button', { name: /^Art/ }).click();
+	await expect(warn).toBeVisible();
+	await edit.getByRole('radio', { name: 'Ausdauer' }).click();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	for (const r of [/^Gerät/, /^Bewegung/, /^Erfassung/]) await expect(edit.getByRole('button', { name: r })).toHaveCount(0);
+});
+
+test('Übung bearbeiten im Picker: Zurück führt von der Angabe zur Übersicht, dann mit Rückfrage zur Anleitung', async ({ page }) => {
+	await mockApi(page, { preset: { ...presetRoutines(), exercises: [INCLINE] } });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await page.getByRole('button', { name: 'Übungen hinzufügen' }).last().click();
+	await page.getByLabel('Übung suchen').fill('Schrägbank Test');
+	await page.getByRole('button', { name: 'Anleitung: Schrägbank Test' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	const edit = page.getByRole('dialog', { name: 'Übung bearbeiten' });
+	await edit.getByRole('button', { name: /^Gerät/ }).click();
+	await edit.getByRole('button', { name: 'Hantelbank' }).click();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	await expect(edit.getByRole('button', { name: /^Gerät ?: Kurzhantel$/ })).toBeVisible();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	await page.getByRole('button', { name: 'Änderungen verwerfen' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+
+	// aus einer Angabe geschlossen: die Auswahl beginnt beim nächsten Öffnen wieder mit der Liste
+	await edit.getByRole('button', { name: /^Gerät/ }).click();
+	await page.getByRole('button', { name: 'Schließen' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Übungen hinzufügen' }).last().click();
+	await expect(page.getByLabel('Übung suchen')).toBeVisible();
+});
+
+test('Übung bearbeiten: Dehnen auf Kraft belegt die Bewegung vor und nennt, was sich mitändert', async ({ page }) => {
+	const { db, edit } = await openEdit(page, { ...INCLINE, kind: 'dehnen', pattern: 'dehnen', tracking: 'time', muscles: ['brust'], primary: 'brust' });
+	await edit.getByRole('button', { name: /^Art/ }).click();
+	await edit.getByRole('radio', { name: 'Kraft' }).click();
+	await expect(edit.getByText(/Ändert auch Bewegung: Drücken waagrecht/)).toBeVisible();
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit).toBeHidden();
+	expect(db.exercises[0]).toMatchObject({ kind: 'kraft', pattern: 'druck_h' });
+});
+
+test('Übung bearbeiten: Art nur ausprobiert ändert nichts; Altübung ohne Bewegung zeigt „Noch offen“; ohne Netz steht der Fehler am Knopf', async ({ page, context }) => {
+	const { edit } = await openEdit(page, { ...INCLINE, pattern: '' });
+	await expect(edit.getByRole('button', { name: /^Bewegung ?: Noch offen$/ })).toBeVisible();
+	await edit.getByRole('button', { name: /^Art/ }).click();
+	await edit.getByRole('radio', { name: 'Dehnen' }).click();
+	await expect(edit.getByText(/Ändert auch Erfassung/)).toBeVisible();
+	await edit.getByRole('radio', { name: 'Mobilität' }).click();
+	await edit.getByRole('button', { name: 'Zurück' }).click();
+	await expect(edit.getByRole('button', { name: /^Erfassung ?: Gewicht × Wdh$/ })).toBeVisible();
+	await context.setOffline(true);
+	await edit.getByRole('button', { name: 'Speichern' }).click();
+	await expect(edit.getByText(/^Keine Verbindung – Änderung nicht gespeichert/)).toBeInViewport({ ratio: 1 });
+	await context.setOffline(false);
+});

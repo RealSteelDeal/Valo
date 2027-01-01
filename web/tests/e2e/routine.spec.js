@@ -326,6 +326,7 @@ test('Eigene Übung im Editor anlegen, auf „Übungen verwalten“ ändern und 
 	await expect(own).toContainText('Wird in Ganzkörper · Kraft verwendet – bleibt dort, bis du sie tauschst.');
 	await own.getByRole('button', { name: 'Plank 2 bearbeiten' }).click();
 	const edit = sheet(page, 'Übung bearbeiten');
+	await edit.getByRole('button', { name: /^Hinweis und Ausführung/ }).click();
 	await edit.getByLabel('Hinweis (optional)').fill('Ellbogen unter den Schultern');
 	await edit.getByRole('button', { name: 'Speichern' }).click();
 	await expect(edit).toBeHidden();

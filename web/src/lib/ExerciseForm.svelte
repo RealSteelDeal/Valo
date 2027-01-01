@@ -7,7 +7,7 @@
 	import { tick } from 'svelte';
 	import InfoButton from './InfoButton.svelte';
 	import { MUSCLES, MUSCLE_GROUPS, muscleLabel } from './muscles.js';
-	import { coach, STRESS_TAGS } from './coach.js';
+	import { coach, STRESS_TAGS, stressShort } from './coach.js';
 	import { GEAR } from './gear.js';
 	// Reihenfolge der Pflichtfelder für den Sprung zum ersten Fehler (L-S10)
 	const ORDER = ['name', 'kind', 'muscles', 'primary', 'pattern', 'tracking', 'gear', 'hint', 'steps'];
@@ -18,10 +18,11 @@
 	import Message from '$lib/Message.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
+	import SettingLink from '$lib/SettingLink.svelte';
 	import { EX_SECTIONS } from './exerciseSections.js';
 
 	// `step` (bindbar) und `prev()` gehören dem Sheet: „Zurück“ zum vorigen Schritt steht im Sheet-Kopf (`onback`, M-05),
-	// nicht mehr im Fuß des Formulars (Landkarte 19. 12. 2026).
+	// nicht mehr im Fuß des Formulars (Landkarte 19. 12. 2026). Beim Bearbeiten ist 1 die Übersicht, 2 ein geöffnetes Feld.
 	let { exercise = null, name = '', kind = 'kraft', onsaved, ondirty, step = $bindable(1) } = $props();
 
 	const KINDS = [
@@ -35,7 +36,8 @@
 	let form = $state(initial());
 	// Ungespeicherte Eingaben melden, damit das Sheet vor dem Schließen fragt (in Schritt 2 und 3 steht kein Textfeld mehr im Bild)
 	const startJson = JSON.stringify(form);
-	$effect(() => ondirty?.(JSON.stringify(form) !== startJson));
+	const changed = $derived(JSON.stringify(form) !== startJson);
+	$effect(() => ondirty?.(changed));
 	let tried = $state(false);
 	let saving = $state(false);
 	let msg = $state('');
@@ -48,7 +50,8 @@
 	const warnings = $derived([shoulderWarning(form.name), ...stressWarning(form.stress, coachV)].filter(Boolean));
 	const showPrimary = $derived(form.kind === 'kraft' && form.muscles.length >= 2);
 	// L-S10: Bewegung aus der Muskelgruppe vorbelegt, bis man sie selbst wählt; bei einer bestehenden Übung gilt ihre
-	let patternOwn = $state(!!exercise?.pattern);
+	const KRAFT_KEYS = KRAFT_PATTERNS.map((p) => p.key); // „Dehnen“ u. Ä. aus einer anderen Art zählt nicht als eigene Wahl
+	let patternOwn = $state(KRAFT_KEYS.includes(exercise?.pattern));
 	let moveOpen = $state(false);
 	let stressOpen = $state(false);
 	const missing = $derived(!tried ? 0 : exercise || step === STEPS ? Object.keys(err).length : stepErr.length);
@@ -61,7 +64,7 @@
 
 	// „Neue Übung“ in drei Schritten (Wahl Lukas 18. 12. 2026, Variante B): 1 Name und Art, 2 Muskelgruppe,
 	// 3 Gerät; Bewegung, Erfassung, Belastung, Hinweis und Ausführung vorbelegt unter „Genauer einstellen“.
-	// Bearbeiten bleibt eine Seite mit allen Feldern.
+	// Bearbeiten: Übersicht mit einer Zeile je Angabe (unten, `rows`).
 	const STEPS = 3;
 	const STEP_FIELDS = [['name', 'kind'], ['muscles'], ['primary', 'pattern', 'tracking', 'gear', 'hint', 'steps']];
 	const MORE_FIELDS = ['primary', 'pattern', 'tracking', 'hint', 'steps'];
@@ -102,10 +105,45 @@
 		toTop();
 	}
 	export async function prev() {
-		tried = false;
+		if (!exercise) tried = false;
+		msg = '';
 		step--;
 		await tick();
 		toTop();
+		if (exercise) root?.querySelector(`[data-row="${openRow}"]`)?.focus({ preventScroll: true });
+	}
+
+	// „Übung bearbeiten“ (Wahl Lukas 1. 1. 2027, Variante A): Name und je Angabe eine Zeile mit dem Stand; ein Tipp öffnet
+	// nur diese Angabe im selben Sheet. „Speichern“ steht auf beiden Ansichten, sobald etwas geändert ist.
+	let openRow = $state('');
+	let seen = $state({}); // Stände beim Öffnen der Angabe: was sich an anderen Zeilen mitändert, nennt die Ansicht
+	const names = (list) => list.filter(Boolean).join(', ');
+	const OPEN = 'Noch offen'; // leere Pflichtangabe (Wort wie im Trainingsprofil)
+	const short = (t) => (t.length > 40 ? `${t.slice(0, 39).trim()}…` : t);
+	const stepCount = $derived(form.steps.split('\n').filter((x) => x.trim()).length);
+	const gearValue = $derived(!form.gear ? 'Keine Angabe' : names(GEAR.filter((g) => form.gear.includes(g.key)).map((g) => g.name)) || 'Ohne Gerät');
+	const rows = $derived([
+		{ key: 'kind', title: 'Art', value: KIND_LABELS[form.kind], fields: ['kind'], view: kindField },
+		{ key: 'muscles', title: 'Muskeln', value: names([form.primary, ...form.muscles.filter((m) => m !== form.primary)].map(muscleLabel)) || (form.kind === 'kraft' ? OPEN : 'Keine Angabe'), fields: ['muscles', 'primary'], view: muscleFields },
+		{ key: 'gear', title: 'Gerät', value: gearValue, fields: ['gear'], view: gearField, hide: form.kind === 'cardio' },
+		{ key: 'pattern', title: 'Bewegung', value: KRAFT_KEYS.includes(form.pattern) ? patternLabel(form.pattern) : OPEN, fields: ['pattern'], view: patternField, hide: form.kind !== 'kraft' },
+		{ key: 'tracking', title: 'Erfassung', value: trackingLabel(form.tracking), fields: ['tracking'], view: trackingField, hide: form.kind === 'cardio' },
+		{ key: 'stress', title: 'Besondere Belastung', value: form.stress.length > 2 ? `${form.stress.length} Belastungen` : names(form.stress.map(stressShort)) || 'Keine', fields: [], view: stressField },
+		{ key: 'text', title: 'Hinweis und Ausführung', value: names([short(form.hint.trim()), stepCount && `${stepCount} ${stepCount === 1 ? 'Schritt' : 'Schritte'}`]) || 'Keine Angabe', fields: ['hint', 'steps'], view: textFields }
+	].filter((r) => !r.hide));
+	const current = $derived(rows.find((r) => r.key === openRow));
+	const also = $derived(rows.filter((r) => r.key !== openRow && seen[r.key] !== r.value));
+	function showRow(key) {
+		openRow = key;
+		seen = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+		step = key ? 2 : 1;
+	}
+	async function openField(key) {
+		msg = '';
+		showRow(key);
+		await tick();
+		toTop();
+		root?.querySelector('[data-open]')?.focus({ preventScroll: true }); // sagt an, welche Angabe offen ist
 	}
 	// Neuer Schritt beginnt oben: im Sheet scrollt der ganze Inhalt mit Titel (BottomSheet), also das Sheet an den
 	// Anfang statt das Formular an die Oberkante (sonst stünde der Sheet-Titel halb abgeschnitten darüber)
@@ -125,8 +163,12 @@
 		target?.focus({ preventScroll: true });
 	}
 
+	let beforeStretch = '';
 	function setKind(k) {
-		if (k === 'dehnen' && form.kind !== 'dehnen') form.tracking = 'time';
+		if (k === 'dehnen' && form.kind !== 'dehnen') {
+			beforeStretch = form.tracking;
+			form.tracking = 'time';
+		} else if (k !== 'dehnen' && form.kind === 'dehnen' && beforeStretch) form.tracking = beforeStretch; // nur ausprobiert: Erfassung wie vorher
 		form.kind = k;
 		autoTracking(); // zurück zu Kraft: Erfassung wieder aus dem Gerät, solange nicht selbst gewählt
 		prefillPattern();
@@ -186,7 +228,12 @@
 		const keys = Object.keys(err);
 		if (keys.length) {
 			// Fehlt im Schritt-Ablauf etwas aus einem früheren Schritt, dorthin zurück
-			if (!exercise) {
+			if (exercise) {
+				// Zeile der ersten fehlenden Angabe öffnen; der Name steht in der Übersicht
+				const first = ORDER.find((k) => err[k]);
+				const key = rows.find((r) => r.fields.includes(first))?.key || '';
+				if (step === 1 || key !== openRow) showRow(key);
+			} else {
 				const at = STEP_FIELDS.findIndex((f) => f.some((k) => err[k]));
 				if (at >= 0 && at + 1 !== step) step = at + 1;
 			}
@@ -228,7 +275,7 @@
 {/snippet}
 {#snippet musclesField()}
 	<div class="field" data-field="muscles">
-		<span id="xf-muscles">{exercise ? `Muskelgruppen${form.kind === 'kraft' ? ' (Pflicht)' : ' (optional)'}` : 'Weitere Muskeln'}</span>
+		<span id="xf-muscles">{exercise ? `Muskeln${form.kind === 'kraft' ? ' (Pflicht)' : ' (optional)'}` : 'Weitere Muskeln'}</span>
 		<div class="mchips" role="group" aria-labelledby="xf-muscles">
 			{#each MUSCLES as m (m.key)}
 				<Chip class="mchip" check pressed={form.muscles.includes(m.key)} onclick={() => toggleMuscle(m.key)}>{m.label}</Chip>
@@ -236,6 +283,10 @@
 		</div>
 		{#if exercise && show('muscles')}<small class="perr">{show('muscles')}</small>{/if}
 	</div>
+{/snippet}
+{#snippet muscleFields()}
+	{@render musclesField()}
+	{@render primaryField()}
 {/snippet}
 {#snippet primaryField()}
 	{#if showPrimary}
@@ -318,16 +369,20 @@
 
 <div class="xform" bind:this={root}>
 	{#if exercise}
-		{@render nameField()}
-		{@render warnBox()}
-		{@render kindField()}
-		{@render musclesField()}
-		{@render primaryField()}
-		{@render patternField()}
-		{@render trackingField()}
-		{@render stressField()}
-		{@render gearField()}
-		{@render textFields()}
+		{#if step === 1 || !current}
+			{@render nameField()}
+			{@render warnBox()}
+			<div class="tl-acc">
+				{#each rows as r (r.key)}
+					<SettingLink title={r.title} value={r.value} data-row={r.key} flags={tried && r.fields.some((k) => err[k]) ? [{ text: 'Angabe fehlt', tone: 'error' }] : []} onclick={() => openField(r.key)} />
+				{/each}
+			</div>
+		{:else}
+			<h3 class="sr-only" tabindex="-1" data-open>{current.title}: {form.name}</h3>
+			{@render current.view()}
+			<div role="status">{#if also.length}<p class="help also">Ändert auch {also.map((r) => `${r.title}: ${r.value}`).join(' · ')}</p>{/if}</div>
+			{@render warnBox()}
+		{/if}
 	{:else}
 		<div class="prog" aria-hidden="true">{#each { length: STEPS } as _, i (i)}<i class:on={i < step}></i>{/each}</div>
 		<p class="stepno">Schritt {step} von {STEPS}</p>
@@ -375,8 +430,9 @@
 		{/if}
 	{/if}
 
-	{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
+	{#if !exercise || changed}
 	<div class="tl-sheet-foot acts">
+		{#if msg}<p class="msg" role="alert"><OkText text={msg} /></p>{/if}
 		{#if missing}
 			<p class="actline">
 				<span class="miss" role="alert">{missing === 1 ? '1 Angabe fehlt' : `${missing} Angaben fehlen`}</span>
@@ -388,6 +444,7 @@
 			<button type="button" class="primary" disabled={saving} onclick={save}>{saving ? 'Speichert …' : exercise ? 'Speichern' : 'Anlegen'}</button>
 		{/if}
 	</div>
+	{/if}
 </div>
 
 <style>
@@ -419,5 +476,6 @@
 	.gtile { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 108px; padding: 8px 4px; border: 1px solid var(--control-border); border-radius: var(--card-radius); background: var(--card); font-size: var(--fs-md); font-weight: 600; text-align: center; line-height: 1.2; }
 	.gtile[aria-checked='true'] { background: var(--primary-soft); color: var(--primary-ink); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 	.moreinner { display: grid; gap: 14px; padding-top: 8px; }
+	.also { margin: 0; }
 	.why { margin: 6px 0 0; font-weight: 400; }
 </style>
