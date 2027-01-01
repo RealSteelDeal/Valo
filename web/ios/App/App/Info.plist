@@ -28,6 +28,10 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Valo verbindet sich mit deinem Pulsgurt, um den Puls während der Einheit aufzuzeichnen.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Valo liest beim Planen der Woche, wann du belegt bist, und schlägt freie Zeiten vor. Deine Termine bleiben auf dem iPhone.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Valo liest beim Planen der Woche, wann du belegt bist, und schlägt freie Zeiten vor. Deine Termine bleiben auf dem iPhone.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Valo nimmt mit der Kamera ein Foto auf, wenn du ein Fortschrittsfoto oder ein Bild zu einer Meldung hinzufügst.</string>
 	<key>NSHealthShareUsageDescription</key>

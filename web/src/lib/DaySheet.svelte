@@ -23,7 +23,7 @@
 	import { WORD_SKIP_WEEK, LIVE_RESUME } from './words.js';
 	import { actionError } from './safeSend.js';
 	import { WEEKDAYS, planEntry } from './notify.js';
-	import { dayEntries, setDay, withOnce, onceFor, mondayKey, isOptional, routineFor } from './schedule.js';
+	import { dayEntries, setDay, withOnce, changeFor, resetWeek, mondayKey, isOptional, routineFor } from './schedule.js';
 	import { weekSlots, moveChoices, skipText } from './today.js';
 	import { dayKey } from './phase.js';
 	import Play from '@lucide/svelte/icons/play';
@@ -52,7 +52,7 @@
 	// Routinenname ohne Art und ohne den Wochentag, der schon daneben steht („Mittwoch · Ausdauer“ am Mittwoch → Art)
 	const nameOf = (s, day = '') => (s?.routine && routineLabel(s.routine.name, { kind: false, day })) || KIND[s?.kind] || 'Kraft';
 	// Einträge, die diese Woche von hier weg verschoben bzw. ausgelassen sind (Zurück, Doch machen)
-	const away = $derived(d ? dayEntries(plan, d.date.getDay()).map((e) => ({ e, o: onceFor(e, week) })).filter((x) => x.o) : []);
+	const away = $derived(d ? dayEntries(plan, d.date.getDay()).map((e) => ({ e, o: changeFor(e, week) })).filter((x) => x.o?.skip || (x.o && x.o.day != null && x.o.day !== x.e.day)) : []);
 
 	let step = $state('day'); // day | move | plan
 	let choice = $state(null);
@@ -90,7 +90,7 @@
 	}
 	const moveTo = (s, target) => save(withOnce(plan, s.entry, week, { day: target.date.getDay() }), `${nameOf(s, dayLong(days[s.i]))} auf ${target.long} verschoben, nur diese Woche`);
 	const skip = (s) => save(withOnce(plan, s.entry, week, { skip: true }), `${nameOf(s, dayLong(days[s.i]))} am ${dayLong(days[s.i])} ausgelassen, nur diese Woche`);
-	const restore = (e) => save(withOnce(plan, e, week, null), `${nameOf({ routine: routineFor(e, list), kind: e.kind }, WEEKDAYS[e.day])} wieder am ${WEEKDAYS[e.day]}`);
+	const restore = (e) => save(resetWeek(plan, e, week), `${nameOf({ routine: routineFor(e, list), kind: e.kind }, WEEKDAYS[e.day])} wieder am ${WEEKDAYS[e.movedFrom ?? e.day]}${e.timeFrom ? ` um ${e.timeFrom}` : ''}`);
 
 	// ---------- Jede Woche (L-S04): sammeln, einmal speichern ----------
 	let form = $state(null); // { routine (id|''), time, counts }
@@ -138,7 +138,7 @@
 			{#if step === 'day'}
 				{#if !slot}<p class="dfree" data-testid="day-free">Kein Termin an diesem Tag.</p>{/if}
 				{#if slot}
-					<p class="dhead"><KindIcon kind={slot.kind} size="sm" /><span><Dots text={headLine} />{#if slot.entry.movedFrom != null}<small>verschoben von {WEEKDAYS[slot.entry.movedFrom].slice(0, 2)}</small>{/if}</span></p>
+					<p class="dhead"><KindIcon kind={slot.kind} size="sm" /><span><Dots text={headLine} />{#if slot.entry.movedFrom != null}<small>verschoben von {WEEKDAYS[slot.entry.movedFrom].slice(0, 2)}</small>{:else if slot.entry.timeFrom}<small>nur diese Woche, sonst {slot.entry.timeFrom}</small>{/if}</span></p>
 				{/if}
 				{#if slot?.done}
 					<p class="dstate" data-testid="day-done"><Check aria-hidden="true" />{slot.doneOn === d.i ? 'Erledigt' : `Erledigt am ${WEEKDAYS[days[slot.doneOn].date.getDay()]}`}</p>
@@ -176,8 +176,8 @@
 						<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(x.e)}><Undo2 aria-hidden="true" />{x.o.skip ? 'Doch machen' : `Zurück auf ${WEEKDAYS[x.e.day]}`}</button>
 					</div>
 				{/each}
-				{#if slot?.entry.movedFrom != null}
-					<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(slot.entry)}><Undo2 aria-hidden="true" />Zurück auf {WEEKDAYS[slot.entry.movedFrom]}</button>
+				{#if slot && (slot.entry.movedFrom != null || slot.entry.timeFrom)}
+					<button type="button" class="tl-textbtn" disabled={!net.online || busy} onclick={() => restore(slot.entry)}><Undo2 aria-hidden="true" />Zurück auf {slot.entry.movedFrom != null ? WEEKDAYS[slot.entry.movedFrom] : slot.entry.timeFrom}</button>
 				{/if}
 
 				{#if fetchable.length}

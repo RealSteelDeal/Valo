@@ -585,7 +585,7 @@ test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben au
 	assert.match(cat('Trainingsprofil'), /deine Notizen zu Übungen und deine Tipp-Einstellungen/); // users.ex_notes, users.tips
 	assert.ok(RECIPIENTS.some((r) => /^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/.test(r)));
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 23\b/);
+	assert.match(go, /const PolicyVersion = 24\b/);
 	// Der Server entfernt die Passkeys wirklich (sonst verspräche der Text mehr als gebaut)
 	const reset = readFileSync(new URL('../../../backend/account/reset.go', import.meta.url), 'utf8');
 	assert.match(reset, /FindRecordsByFilter\("passkeys", "user = \{:u\}"/);
@@ -615,11 +615,23 @@ test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple,
 });
 
 test('Fassung 23 (1. 1. 2027): Kraftziele je Übung am Konto, im Export, nie in Mitteilungen', () => {
-	assert.equal(POLICY_VERSION, 23);
-	assert.equal(POLICY_DATE, '2027-01-01');
 	assert.match(POLICY_CHANGES[23].join(' '), /Kraftziele.*liegt es an deinem Konto.*rechnet die App auf deinem Gerät/);
 	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Trainings').text, /deine Ziele je Übung \(Gewicht, Wiederholungen oder Sekunden\)/);
 	const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 	assert.match(read('../../../backend/account/export.go'), /"lift_goals"/);
 	for (const f of ['localNotify.js', 'push.js', 'notifyText.js', 'stats.js', 'health.js']) assert.doesNotMatch(read(`../../src/lib/${f}`), /lift_?goal/i, f);
+});
+
+test('Fassung 24 (1. 1. 2027): Kalender beim Planen nur als belegte Zeiten, nichts am Server', () => {
+	assert.equal(POLICY_VERSION, 24);
+	assert.equal(POLICY_DATE, '2027-01-01');
+	assert.match(POLICY_CHANGES[24].join(' '), /Titel, Orte und andere Teilnehmer deiner Termine verwendet sie nicht.*schickt sie nicht an den Server/);
+	const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+	// Das Modul gibt nur Beginn und Ende heraus; die Seite schickt, speichert und protokolliert die Zeiten nicht
+	const swift = read('../../ios/App/App/CalendarPlugin.swift');
+	assert.doesNotMatch(swift, /\.(title|notes|location|url|structuredLocation|organizer)\b|print\(|NSLog|os_log/);
+	assert.deepEqual([...swift.matchAll(/"(\w+)": \w+\.timeIntervalSince1970/g)].map((m) => m[1]), ['start', 'end']);
+	assert.doesNotMatch(read('../../src/lib/calendar.js'), /pb\.js|userField|fetch\(|console\./);
+	assert.equal([...read('../../src/lib/calendar.js').matchAll(/setItem\(/g)].length, 1, 'nur der Schalter');
+	for (const f of ['localNotify.js', 'push.js', 'notifyText.js', 'stats.js', 'report.js']) assert.doesNotMatch(read(`../../src/lib/${f}`), /calendar\.js|__tlCalendar/, f);
 });

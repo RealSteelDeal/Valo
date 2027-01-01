@@ -35,6 +35,8 @@
 // für das Gerät verschlüsselt (backend/push/apns.go, apnsPush.js); am Abo liegen Geräteadresse bei Apple und Schlüssel
 // des Geräts; a1/a2/b1 bleiben wortgleich.
 // Fassung 23 (1. 1. 2027, Kraftziel je Übung): `users.lift_goals` unter „Trainings“; a1/a2/b1 bleiben wortgleich.
+// Fassung 24 (1. 1. 2027, Kalender beim Planen): Die iPhone-App liest auf Wunsch belegte Zeiten (calendar.js), nichts davon
+// geht an den Server; a1/a2/b1 bleiben wortgleich.
 import { POLICY_VERSION } from './consent.js';
 import { PENDING } from './about.js';
 
@@ -138,6 +140,9 @@ export const POLICY_CHANGES = {
 	],
 	23: [
 		'Neu: Kraftziele. Setzt du dir an einer Übung ein Ziel, liegt es an deinem Konto (je Übung Gewicht und Wiederholungen bzw. Sekunden), damit alle deine Geräte es zeigen. Es gehört zu den Trainings. Wie nah du dran bist, rechnet die App auf deinem Gerät aus deinen Einheiten.'
+	],
+	24: [
+		'Neu in der iPhone-App: Kalender beim Planen. Schaltest du ihn ein, liest die App für die Woche, die du planst, wann du belegt bist. Titel, Orte und andere Teilnehmer deiner Termine verwendet sie nicht, sie lässt nur aus, was du selbst abgesagt hast. Die belegten Zeiten speichert sie nicht und schickt sie nicht an den Server. Übernimmst du einen Vorschlag, steht dort nur die neue Uhrzeit deiner Einheit.'
 	]
 };
 

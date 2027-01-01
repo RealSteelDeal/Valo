@@ -179,7 +179,7 @@ export function dayLabel(d, i) {
 	if (!d.slot) return `${head} – ${wd}: ${state === 'done' ? `${word(d.kind)} erledigt` : 'frei'}${extra}${outside}`;
 	const time = d.slot.entry?.time ? ` ${d.slot.entry.time}` : '';
 	const done = state === 'done' ? ', erledigt' : state === 'early' ? `, schon am ${d.early} erledigt` : '';
-	const moved = d.moved ? `, verschoben von ${d.moved}` : '';
+	const moved = d.moved ? `, verschoben von ${d.moved}` : d.slot.entry?.timeFrom ? `, sonst ${d.slot.entry.timeFrom}` : '';
 	return `${head}, ${routineLabel(d.slot.routine?.name) || word(d.slot.kind)}${time} – ${wd}: ${word(d.slot.kind)}, ${d.bonus ? 'Bonus' : 'zählt zum Soll'}${moved}${done}${also ? `, ${word(also)} erledigt` : ''}${extra}${outside}`;
 }
 
