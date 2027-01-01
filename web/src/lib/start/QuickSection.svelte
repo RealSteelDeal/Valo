@@ -1,4 +1,5 @@
 <script>
+	import UnitField from '../UnitField.svelte';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import Zap from '@lucide/svelte/icons/zap';
 	import Footprints from '@lucide/svelte/icons/footprints';
@@ -60,7 +61,7 @@
 				{:else}
 					<form class="qrow quick" data-unsaved={quickKg.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); quickSave(); }}>
 						<span class="qtxt"><label class="qlabel" for="quick-kg">Gewicht</label><small>{lastText(kgSeries.at(-1) ? { date: kgSeries.at(-1).date, value: kgSeries.at(-1).value } : null, 'kg', today)}</small></span>
-						<span class="kgfield"><input id="quick-kg" inputmode="decimal" bind:value={() => quickKg, (v) => (st.quickKg = v)} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} aria-describedby={quickErr ? 'quick-err' : undefined} /><span class="unit" aria-hidden="true">kg</span></span>
+						<span class="kgfield"><UnitField id="quick-kg" unit="kg" bind:value={() => quickKg, (v) => (st.quickKg = v)} placeholder={kgSeries.length ? kgText(kgSeries.at(-1).value) : ''} aria-label="Gewicht heute in kg" aria-invalid={quickErr ? 'true' : undefined} aria-describedby={quickErr ? 'quick-err' : undefined} /></span>
 						<button class="secondary">Eintragen</button>
 					</form>
 					{#if quickErr}<p class="mute qerr" id="quick-err" role="alert"><OkText text={quickErr} ok={false} /></p>{/if}
@@ -77,7 +78,7 @@
 				{:else}
 					<form class="qrow quick" data-quick={o.key} data-unsaved={qv[o.key]?.trim() ? '' : undefined} onsubmit={(e) => { e.preventDefault(); saveQuick(o); }}>
 						<span class="qtxt"><label class="qlabel" for="quick-{o.key}">{o.label}</label><small>{lastText(pt, o.unit, today)}</small></span>
-						<span class="kgfield"><input id="quick-{o.key}" inputmode="decimal" value={qv[o.key] ?? ''} oninput={(e) => (st.qv = { ...qv, [o.key]: e.currentTarget.value })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} aria-describedby={qerr[o.key] ? `quick-err-${o.key}` : undefined} />{#if o.unit}<span class="unit" aria-hidden="true">{o.unit}</span>{/if}</span>
+						<span class="kgfield"><UnitField id="quick-{o.key}" unit={o.unit} bind:value={() => qv[o.key] ?? '', (v) => (st.qv = { ...qv, [o.key]: v })} placeholder={pt ? qText(pt.value) : ''} aria-label="{o.label} heute{o.unit ? ` in ${o.unit}` : ''}" aria-invalid={qerr[o.key] ? 'true' : undefined} aria-describedby={qerr[o.key] ? `quick-err-${o.key}` : undefined} /></span>
 						<button class="secondary">Eintragen</button>
 					</form>
 					{#if qerr[o.key]}<p class="mute qerr" id="quick-err-{o.key}" role="alert"><OkText text={qerr[o.key]} ok={false} /></p>{/if}
@@ -124,10 +125,7 @@
 	.quick :global(.ico) { width: 20px; height: 20px; color: var(--icon); flex: none; }
 	/* Beschriftung nie schmaler als ihr längstes Wort (bei 360 px schob sich sonst das Feld darüber) */
 	.qlabel { display: block; font-size: var(--fs-base); font-weight: 600; }
-	.kgfield { position: relative; flex: 0 1 104px; min-width: 88px; }
-	.kgfield input { width: 100%; padding-right: 32px; font-weight: 600; color: var(--foreground); }
-	.kgfield input::placeholder { font-weight: 400; }
-	.kgfield .unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: var(--fs-base); color: var(--muted-foreground); pointer-events: none; }
+	.kgfield { flex: 0 1 104px; min-width: 88px; }
 	.quick .secondary { flex: none; padding: 0 14px; }
 	.qerr { margin: 0; padding: 0 var(--card-pad) 8px; }
 	/* Schnellzugriff: Gruppenbeschriftung mit Blitz, gestrichelter Rand = anpassbar, Zeilen mit Trennlinie */

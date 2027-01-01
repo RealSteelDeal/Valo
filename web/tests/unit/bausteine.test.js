@@ -80,7 +80,7 @@ test('Segment, Chip, ChoiceCard und SettingRow behalten die Semantik, auf die si
 	const seg = read('src/lib/Segment.svelte');
 	assert.match(seg, /role="radiogroup"/);
 	assert.match(seg, /role="radio" data-key=\{keyOf\(o\)\} aria-checked=/);
-	assert.match(seg, /ArrowRight/);
+	assert.match(seg, /nextIndex\(e\.key/);
 	const chip = read('src/lib/Chip.svelte');
 	assert.match(chip, /aria-pressed=/);
 	assert.match(chip, /role=\{checked !== undefined \? 'radio' : undefined\}/);
@@ -408,9 +408,15 @@ test('Gleiche Feldhöhe (N12): Eingaben über --control-h, Datumsfelder ohne Web
 	assert.match(k, /<input type="date" class="dateinput" bind:value=\{\(\) => fDate, \(v\) => \(bd\.fDate = v\)\} max=\{today\(\)\} aria-label="Tag"/);
 	assert.match(k, /\.dateinput \{[^}]*opacity: 0;[^}]*font-size: 16px;/);
 	// Feld und Hauptaktion einer Zeile gleich hoch (--control-h-lg), Einheit im Feld
-	assert.match(k, /\.kgfield input \{[^}]*height: var\(--control-h-lg\)/);
+	assert.match(k, /\.kgfield :global\(input\) \{ height: var\(--control-h-lg\)/);
 	assert.match(k, /\.wrow \.primary \{[^}]*height: var\(--control-h-lg\); min-height: var\(--control-h-lg\)/);
-	assert.match(k, /<span class="kgunit" aria-hidden="true">kg<\/span>/);
+	assert.match(k, /<UnitField id="f-kg" unit="kg"/);
+	// K-016 (1. 1. 2027): Einheit überall im Feld über `UnitField`, nirgends mehr nachgebaut oder in Klammern in der Beschriftung
+	for (const f of ['src/routes/willkommen/StepAbout.svelte', 'src/routes/willkommen/StepGoals.svelte', 'src/routes/einstellungen/koerper/+page.svelte', 'src/routes/koerper/GoalSheet.svelte', 'src/routes/koerper/EditSheet.svelte', 'src/routes/koerper/AddMeasureSheet.svelte', 'src/routes/koerper/EntryCard.svelte', 'src/lib/start/QuickSection.svelte', 'src/routes/einheiten/bearbeiten/CardioEdit.svelte']) {
+		const s = read(f);
+		assert.match(s, /<UnitField /, f);
+		assert.doesNotMatch(s, /<label[^>]*>[^<]*\((cm|kg|\/min|%)\)|class="(ob-unit|kgunit|unit)"/, f);
+	}
 	assert.match(k, /<button class="primary"[^>]*>Eintragen<\/button>/);
 	// „Körperfett, Umfänge und mehr“ als Textknopf mit aria-expanded (Ausnahme von der Disclosure-Regel, N12)
 	assert.match(k, /class="tl-textbtn moretoggle" aria-expanded=\{moreOpen\} aria-controls="more-fields"/);

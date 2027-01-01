@@ -1,9 +1,10 @@
 <script>
+	import UnitField from '$lib/UnitField.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import { listIn, listOut, listFlip } from '$lib/motion';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import { MEASURE, latest } from '$lib/body';
-	import { fieldLabel, unitSuffix, moreLatest, MORE_ACTIVE_MAX } from '$lib/bodyMore';
+	import { unitSuffix, moreLatest, MORE_ACTIVE_MAX } from '$lib/bodyMore';
 	import { Badge } from '$lib/components/ui/badge';
 	import { lastText } from '$lib/quick';
 	import Dots from '$lib/Dots.svelte';
@@ -68,8 +69,7 @@
 		{#if formBlock}<p class="fblock" id="fblock" class:bad={fFuture} data-testid="form-block">{formBlock}</p>{/if}
 		<div class="wrow">
 			<span class="kgfield">
-				<input id="f-kg" inputmode="decimal" bind:value={form.kg} placeholder="Gewicht" aria-label="Gewicht in kg" aria-invalid={formErr?.key === 'kg' || undefined} aria-describedby={formErr?.key === 'kg' ? 'ferr' : formBlock ? 'fblock' : undefined} oninput={() => recheck(MEASURE.kg)} onblur={() => checkField(MEASURE.kg)} />
-				<span class="kgunit" aria-hidden="true">kg</span>
+				<UnitField id="f-kg" unit="kg" bind:value={form.kg} placeholder="Gewicht" aria-label="Gewicht in kg" aria-invalid={formErr?.key === 'kg' || undefined} aria-describedby={formErr?.key === 'kg' ? 'ferr' : formBlock ? 'fblock' : undefined} oninput={() => recheck(MEASURE.kg)} onblur={() => checkField(MEASURE.kg)} />
 			</span>
 			<button class="primary" disabled={!!formBlock} aria-describedby={formBlock ? 'fblock' : undefined}>Eintragen</button>
 		</div>
@@ -86,13 +86,13 @@
 						<div class="fld">
 							<div class="fhead">
 								<span class="fname">
-									<label for="f-{x.key}">{fieldLabel(x)}</label>
+									<label for="f-{x.key}">{x.label}</label>
 									{#if x.key === 'waist' && !x.own}<InfoButton small kind="info" title="So misst du die Taille" controls="waist-how" bind:open={infoOpen.waist} />{/if}
 									{#if x.own}<Badge variant="secondary" class="h-6 w-fit">Eigener</Badge>{/if}
 								</span>
 								{#if adjusting && !moreLocked}<button type="button" class="rm" aria-label="{x.label} ausblenden" onclick={() => hideField(x)}><EyeOff aria-hidden="true" /></button>{/if}
 							</div>
-							<input id="f-{x.key}" inputmode="decimal" bind:value={form[x.key]} placeholder="optional" aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} oninput={() => recheck(x)} onblur={() => checkField(x)} />
+							<UnitField id="f-{x.key}" label={x.label} unit={x.unit} bind:value={form[x.key]} placeholder="optional" aria-invalid={formErr?.key === x.key || undefined} aria-describedby={formErr?.key === x.key ? 'ferr' : undefined} oninput={() => recheck(x)} onblur={() => checkField(x)} />
 							{#if prev}<small class="flast">zuletzt {fmt(prev.value)}{unitSuffix(x.unit)}</small>{/if}
 							{#if formErr?.key === x.key}<small id="ferr" class="perr" role="alert">{formErr.text}</small>{/if}
 						</div>
@@ -155,9 +155,8 @@
 	.dateinput { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
 	.wrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 	@media (min-width: 640px) { .wrow { grid-template-columns: minmax(0, 240px) auto; justify-content: start; } } /* drei Ziffern brauchen keine ganze Spalte */
-	.kgfield { position: relative; display: block; min-width: 0; }
-	.kgfield input { width: 100%; height: var(--control-h-lg); padding-right: 40px; font-weight: 600; color: var(--foreground); }
-	.kgunit { position: absolute; right: 12px; top: 50%; translate: 0 -50%; color: var(--muted-foreground); font-size: var(--fs-lg); pointer-events: none; }
+	.kgfield { min-width: 0; }
+	.kgfield :global(input) { height: var(--control-h-lg); }
 	.wrow .primary { height: var(--control-h-lg); min-height: var(--control-h-lg); padding: 0 18px; }
 	.moretoggle { justify-self: start; color: var(--foreground); }
 	.moretoggle :global(svg) { width: 18px; height: 18px; }
@@ -192,7 +191,6 @@
 	.fname :global([data-slot='badge']) { flex: none; }
 	.rm { flex: none; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px -6px; padding: 0; border: 0; background: transparent; color: var(--muted-foreground); }
 	.rm :global(svg) { width: 18px; height: 18px; }
-	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--foreground); }
 	.addm { width: 100%; gap: 8px; margin-top: 4px; }
 	.mtools { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
 	:global(details.hiddenm) { margin-top: 8px; }
@@ -201,6 +199,4 @@
 	.hlist li > span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 	.show { flex: none; gap: 6px; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
-	/* Fehler sichtbar am Feld, nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
-	input[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

@@ -15,7 +15,7 @@
 	import { readOutbox, onOutbox, readUploaded, recentUploads } from '$lib/outbox';
 	import { pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, profileField } from '$lib/profile';
 	import { shoulderOf, cachedStatsData, loadStatsData, STATS_FRESH_MS } from '$lib/stats';
 	import { asksShoulder, coach } from '$lib/coach';
 	import { countsAsSet } from '$lib/sets';
@@ -34,8 +34,8 @@
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Skeleton from '$lib/Skeleton.svelte';
 	import ListChecks from '@lucide/svelte/icons/list-checks';
-	import { progress } from '$lib/progressField';
-	import { breakNotes, reasonAllowed, setReason, restoreNotes } from '$lib/breakNotes';
+	import { progress, pausedDays } from '$lib/progressField';
+	import { breakNotes, reasonOf, reasonAllowed, setReason, restoreNotes } from '$lib/breakNotes';
 	import { pauseRows, pauseOnDay } from '$lib/pauseRows.js';
 	import { dayKey } from '$lib/phase';
 	import ReasonIcon from '$lib/ReasonIcon.svelte';
@@ -44,7 +44,8 @@
 	import ReasonWay from '$lib/ReasonWay.svelte';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
-	const profile = profileValues(readProfile());
+	let profile = $state.raw(profileValues(readProfile()));
+	$effect(() => profileField.on((v) => (profile = profileValues(readProfile(v)))));
 	const kcalOf = (kind, duration_min, cardio, prep_done) => sessionEnergy({ kind, duration_min, cardio, prep_done }, profile);
 
 	let catalog = $state(cachedCatalog());
@@ -177,8 +178,7 @@
 		reasonUndo = null;
 	}
 	function pickReason(id) {
-		const keep = new Set(pauseRows(prog, notes, '9999-12-31').map((r) => r.pause.from));
-		const before = setReason(reasonFor.from, id, keep);
+		const before = setReason(reasonFor.from, id, { has: pausedDays(prog) }, reasonFor.to);
 		if (before && !reasonUndo) reasonUndo = before;
 		reasonFor = { ...reasonFor, reason: id };
 	}
@@ -350,7 +350,7 @@
 			<p class="rwhen">{reasonFor.when}</p>
 			{#if reasonOk}
 				<ReasonPicker id="pause-reason-later" value={reasonFor.reason} onchange={pickReason} />
-				{#if reasonUndo}<button type="button" class="tl-textbtn rundo" onclick={() => { restoreNotes(reasonUndo, reasonFor.from); reasonFor = { ...reasonFor, reason: breakNotes.get()[reasonFor.from] || '' }; reasonUndo = null; }}>Rückgängig</button>{/if}
+				{#if reasonUndo}<button type="button" class="tl-textbtn rundo" onclick={() => { restoreNotes(reasonUndo, reasonFor.from, reasonFor.to); reasonFor = { ...reasonFor, reason: reasonOf(breakNotes.get(), reasonFor.from, reasonFor.to) }; reasonUndo = null; }}>Rückgängig</button>{/if}
 			{:else if breakNotes.locked()}
 				<LockedNote text="Der Grund deiner Pausen ist verschlüsselt und auf diesem Gerät noch gesperrt." />
 			{:else}

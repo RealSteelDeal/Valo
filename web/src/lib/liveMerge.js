@@ -5,10 +5,10 @@ import { serverDate } from './dates.js';
 // Zusammengeführt wird je oberstem Schlüssel von `tl-live`, bei den Sammlungen je Übung (`MAP_KEYS`, z. B.
 // `sets[itemId]`) bzw. je Feld (`fin`). Hat nur ein Gerät etwas geändert, gilt dessen Änderung. Haben beide dieselbe
 // Stelle verschieden geändert, entscheidet bei den flüchtigen Teilen (`VOLATILE`: Schritt, Pause, Uhr, Timer) still der
-// neuere Stand (G), bei allem anderen (Sätze, Häkchen, Eingaben, Abschluss …) fragt die App (Entscheidung Lukas
+// Stand vom Server (G), bei allem anderen (Sätze, Häkchen, Eingaben, Abschluss …) fragt die App (Entscheidung Lukas
 // 14. 12. 2026: „Nur wenn beide ohne Netz geändert haben, fragt die App, welcher Stand gilt“).
 
-/** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der neuere Stand ohne Rückfrage (G). `touched` = Zeit der
+/** Teile, die sich beim Bedienen von selbst ändern; bei Streit gilt der Stand vom Server ohne Rückfrage (G). `touched` = Zeit der
  * letzten Änderung (liveGate.lastInput), `home` = Schalter „Heute ohne Studio“ im Tausch-Sheet (L-E39). */
 export const VOLATILE = new Set(['step', 'rest', 'clock', 'timers', 'touched', 'home']);
 /** Gerätegebunden (Pulsgurt-Aufzeichnung; Antwort auf „Nicht mehr im Studio?“, die nur für den Ort dieses Geräts gilt):
@@ -89,17 +89,17 @@ function pick3(base, local, remote) {
 
 /**
  * Drei-Wege-Zusammenführung. `prefer` = 'local' | 'remote' entscheidet echte Konflikte; ohne `prefer` bleiben sie offen
- * (`conflicts` = Pfade wie „sets.ex1“), der Stand nimmt dort vorläufig den eigenen Wert. `remoteNewer` entscheidet die
- * flüchtigen Teile. Ohne `base` (unbekannter gemeinsamer Stand) zählt jeder Unterschied als Änderung beider.
+ * (`conflicts` = Pfade wie „sets.ex1“), der Stand nimmt dort vorläufig den eigenen Wert; bei den
+ * flüchtigen Teilen gilt der Server. Ohne `base` (unbekannter gemeinsamer Stand) zählt jeder Unterschied als Änderung beider.
  * → { state, conflicts }
  */
-export function mergeLive(base, local, remote, { prefer = null, remoteNewer = true } = {}) {
+export function mergeLive(base, local, remote, { prefer = null } = {}) {
 	const b = isObj(base) ? base : {};
 	const out = {};
 	const conflicts = [];
 	const keys = new Set([...Object.keys(local || {}), ...Object.keys(remote || {})]);
 	const take = (path, volatile, l, r) => {
-		if (volatile) return remoteNewer ? r : l;
+		if (volatile) return r;
 		if (prefer === 'remote') return r;
 		if (prefer !== 'local') conflicts.push(path);
 		return l;

@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveTemplate, resolveRoutine, fromLegacy, routines, resolveValue, defaultReps } from '../../src/lib/data.js';
+import { resolveTemplate, resolveRoutine, fromLegacy, routines, resolveValue, defaultReps, cachedCatalog } from '../../src/lib/data.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { exercises, templates } = loadSeed();
@@ -443,4 +443,14 @@ test('Letztes Mal: reicht der Abruf nicht über alle Sätze, behalten länger ni
 	} finally {
 		pb.collection = orig;
 	}
+});
+
+test('cachedCatalog: nur ein Katalog mit beiden Listen gilt (SYNC-13)', () => {
+	for (const bad of ['7', '"x"', '[]', '{"exercises":{}}', '{"exercises":[]}', '{']) {
+		localStorage.setItem('tl-catalog', bad);
+		assert.deepEqual(cachedCatalog(), { exercises: [], templates: [] }, bad);
+	}
+	localStorage.setItem('tl-catalog', '{"exercises":[{"id":"a"}],"templates":[]}');
+	assert.equal(cachedCatalog().exercises.length, 1);
+	localStorage.removeItem('tl-catalog');
 });

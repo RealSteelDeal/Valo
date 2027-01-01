@@ -2,7 +2,7 @@ import '../helpers/env.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
-import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, splitOff, FULL_TEXT } from '../../src/lib/outbox.js';
+import { enqueue, flush, readOutbox, readUploaded, recentUploads, updateUploaded, changePending, deletePending, splitOff, onOutbox, FULL_TEXT } from '../../src/lib/outbox.js';
 import { loadSeed } from '../helpers/seed.js';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { guardSend, reachedServer } from '../../src/lib/safeSend.js';
@@ -689,4 +689,16 @@ test('SYNC-06: storeQuiet meldet vollen Speicher je Schlüssel einmal, nach eine
 	assert.equal(fullTextFor('tl-live'), LIVE_FULL_TEXT);
 	assert.equal(fullTextFor('tl-coach'), FULL_TEXT);
 	assert.doesNotMatch(LIVE_FULL_TEXT, /!/);
+});
+
+test('SYNC-14: der Fortschritt je Satz ruft keine Zuhörer, Anlegen und Ende schon', async () => {
+	enqueue(entry('leise'));
+	let told = 0;
+	const off = onOutbox(() => told++);
+	await flush();
+	off();
+	assert.equal(readOutbox().length, 0);
+	assert.equal(db.set_logs.length, 3);
+	// gesendet gemerkt, am Server angelegt, fertig; früher dazu zwei Rufe je Satz und Ausdauer-Teil
+	assert.ok(told <= 3, `${told} Rufe`);
 });

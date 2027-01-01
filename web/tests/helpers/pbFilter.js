@@ -34,10 +34,17 @@ export function valueAt(row, path, rel) {
 		const v = cur[parts[i]];
 		cur = i < parts.length - 1 && (typeof v === 'string' || v == null) ? rel?.(parts[i], v) : v;
 	}
-	return cur;
+	return stored(cur);
 }
 
 const text = (v) => (v !== null && typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''));
+// Datumswerte eines Datensatzes stehen am Server immer als „2026-12-01 09:00:00.000Z“, gleich wie sie hochgeladen wurden;
+// der Vergleich selbst läuft auch dort als Text. Ein Filter mit „T“ statt Leerzeichen trifft also wie am Server daneben.
+const stored = (v) => {
+	if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(v)) return v;
+	const t = Date.parse(v.replace(' ', 'T'));
+	return Number.isNaN(t) ? v : new Date(t).toISOString().replace('T', ' ');
+};
 const blank = (v) => v === undefined || v === null || v === '' || v === 0 || v === false;
 
 function compare(op, a, b) {

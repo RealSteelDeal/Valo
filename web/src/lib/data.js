@@ -76,7 +76,7 @@ export async function loadCatalog() {
 	try {
 		return await fetchCatalog();
 	} catch {
-		return read(CAT_KEY, { exercises: [], templates: [] });
+		return cachedCatalog();
 	}
 }
 
@@ -99,7 +99,10 @@ export function routines(templates) {
 	return own.length ? own : templates.filter((t) => !t.user).sort(bySort);
 }
 
-export const cachedCatalog = () => read(CAT_KEY, { exercises: [], templates: [] });
+export function cachedCatalog() {
+	const c = read(CAT_KEY, null);
+	return Array.isArray(c?.exercises) && Array.isArray(c.templates) ? c : { exercises: [], templates: [] };
+}
 
 /** Werte wie "phase.sets" oder "phase.cardio_min*60" aus der gewählten Phase auflösen. */
 export function resolveValue(v, phase) {

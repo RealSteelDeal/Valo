@@ -40,6 +40,7 @@
 	import { syncHrImports, refreshKeyStatus } from '$lib/hrImport';
 	import { pb, pendingWrites, onAuthRejected, onOtherTabAccount } from '$lib/pb';
 	import { page, updated } from '$app/state';
+	import { sheetBack, sheetsLeave } from '$lib/leaveGuard.svelte.js';
 	import { appUpdater, fullNavigation, noteNavTarget, swFresh, SW_READY } from '$lib/appUpdate';
 	import { live } from '$lib/live.svelte.js';
 	import { loginGate } from '$lib/loginGate.svelte.js';
@@ -130,7 +131,7 @@
 	let swReady = false;
 	const updater = appUpdater({ check: async () => { const found = await updated.check(); if (found) swReady = SW_READY.includes(await swFresh()); return found && swReady; }, isUpdated: () => updated.current && swReady, state: updateState, reload: () => location.reload() });
 	beforeNavigate((nav) => {
-		if (shallowGoto(nav)) return;
+		if (shallowGoto(nav) || sheetBack(nav)) return;
 		const to = nav.to?.url;
 		noteNavTarget(to?.origin === location.origin ? to.href : '');
 		if (!fullNavigation({ pending: updated.current && swReady, type: nav.type, willUnload: nav.willUnload, sameOrigin: to?.origin === location.origin, state: updateState() })) return;
@@ -177,6 +178,7 @@
 	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
 	onNavigate((nav) => {
 		if (shallowGoto(nav)) return;
+		sheetsLeave(nav);
 		moments.clear();
 		// Korrektur A40: ein Seitentitel aus <svelte:head> bliebe sonst auf der nächsten Seite stehen; Seiten mit eigenem
 		// Titel setzen ihn beim Einhängen danach neu.

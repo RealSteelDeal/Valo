@@ -7,6 +7,7 @@
 	// D6 c (Animationen M2): bei einer Wahl gleitet die gewählte Fläche zum neuen Feld (glideBetween, reduziert springt).
 	import { tick } from 'svelte';
 	import { glideBetween } from './motion.js';
+	import { nextIndex } from './radioGroup.js';
 	let {
 		options, value = $bindable(), label = undefined, labelledby = undefined, deselect = false, cols = undefined,
 		disabled = false, fit = false, size = 'md', class: cls = '', onchange = undefined, optionLabel = undefined
@@ -36,13 +37,10 @@
 		glide(prev, next);
 	}
 	function onkeydown(e) {
-		const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-		if (!dir || disabled) return;
-		e.preventDefault();
 		const list = options.filter((o) => !o.disabled);
-		const i = list.findIndex((o) => keyOf(o) === focusKey);
-		const o = list[(i + dir + list.length) % list.length];
-		if (!o) return;
+		const o = list[nextIndex(e.key, list.findIndex((o) => keyOf(o) === focusKey), list.length)];
+		if (!o || disabled) return;
+		e.preventDefault();
 		const prev = value;
 		value = keyOf(o);
 		onchange?.(value);

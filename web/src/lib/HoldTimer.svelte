@@ -58,9 +58,10 @@
 	function step() {
 		now = Date.now();
 		if (startedAt == null || holdLeft(startedAt, sec, now) > 0) return;
+		const late = now - startedAt - sec * 1000;
 		stopTick();
 		startedAt = null;
-		beep('hold');
+		if (late < 3000) beep('hold'); // nach der Rückkehr aus dem Hintergrund kein verspäteter Ton
 		haptic('success');
 		if (round + 1 >= total) {
 			round = 0;

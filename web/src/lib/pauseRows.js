@@ -29,7 +29,7 @@ export function pauseRows(prog, notes, today) {
 	return pauseSpans(prog)
 		.filter((p) => p.from <= today)
 		.map((p) => {
-			const reason = reasonOf(notes, p.from);
+			const reason = reasonOf(notes, p.from, p.to);
 			const when = p.from === p.to ? weekdayDay(p.from) : `${weekdayDay(p.from)} bis ${weekdayDay(p.to)}`;
 			return {
 				pause: { from: p.from, to: p.to, reason, title: reasonLabel(reason) || 'Pause', when, line: [offText(p.off), 'Serie bleibt'].filter(Boolean).join(' · '), current: p.to >= today },
@@ -44,6 +44,6 @@ export function pauseOnDay(prog, notes) {
 	const spans = pauseSpans(prog);
 	return (k) => {
 		const p = spans.find((s) => s.from <= k && k <= s.to);
-		return p ? { from: p.from, reason: reasonOf(notes, p.from) } : null;
+		return p ? { from: p.from, to: p.to, reason: reasonOf(notes, p.from, p.to) } : null;
 	};
 }

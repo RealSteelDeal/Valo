@@ -492,6 +492,11 @@ final class HeartRateRecorder: NSObject, CBCentralManagerDelegate, CBPeripheralD
         if let id = wantedId { obj["device"] = id.uuidString }
         if let data = try? JSONSerialization.data(withJSONObject: obj) {
             try? data.write(to: Self.fileURL, options: .atomic)
+            // Pulswerte nicht ins iCloud- oder Geräte-Backup (SW-20); nach jedem Schreiben, `.atomic` legt die Datei neu an
+            var url = Self.fileURL
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
         }
     }
 

@@ -29,11 +29,24 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
         let share: Set<HKSampleType> = [HKObjectType.workoutType(), energy, heartRate]
         store.requestAuthorization(toShare: share, read: [bodyMass]) { ok, error in
-            if let error = error { return call.reject(error.localizedDescription) }
+            if error != nil { return call.reject(Self.failText(error, "Health hat die Freigabe nicht geöffnet")) }
             // iOS verrät nicht, ob Lesen erlaubt wurde; ok heißt nur: der Dialog wurde beantwortet.
             call.resolve(["ok": ok, "canWrite": self.store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized])
         }
     }
+
+    /// Feste deutsche Sätze: die Meldungen von HealthKit sind englisch und gingen roh in die App (SW-16).
+    private static func failText(_ error: Error?, _ fallback: String) -> String {
+        switch (error as? HKError)?.code {
+        case .errorDatabaseInaccessible: return "Health ist gesperrt, solange das iPhone gesperrt ist"
+        case .errorAuthorizationDenied, .errorAuthorizationNotDetermined: return "Health ist für diese App nicht freigegeben"
+        default: return fallback
+        }
+    }
+
+    /// Im Systemdialog sind Einheiten, Energie und Puls einzeln schaltbar. Ein Wert ohne Freigabe ließe das ganze
+    /// Workout scheitern, also gehen nur freigegebene Arten mit (SW-04).
+    private func canShare(_ type: HKObjectType) -> Bool { store.authorizationStatus(for: type) == .sharingAuthorized }
 
     /// { kind, start, end (ms), kcal?, hrStart (ms), hrStep (s), hr: [bpm|null], id }
     @objc func saveWorkout(_ call: CAPPluginCall) {
@@ -47,12 +60,13 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         config.locationType = .indoor
 
         var samples: [HKSample] = []
-        if let kcal = call.getDouble("kcal"), kcal > 0 {
+        if let kcal = call.getDouble("kcal"), kcal > 0, canShare(energy) {
             samples.append(HKQuantitySample(type: energy, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: start, end: end))
         }
         let hrStartMs = call.getDouble("hrStart") ?? startMs
         let step = call.getDouble("hrStep") ?? 5
-        for (i, value) in (call.getArray("hr") ?? []).enumerated() {
+        let hr = canShare(heartRate) ? call.getArray("hr") ?? [] : []
+        for (i, value) in hr.enumerated() {
             guard let bpm = (value as? NSNumber)?.doubleValue, bpm > 0 else { continue }
             let s = Date(timeIntervalSince1970: hrStartMs / 1000 + Double(i) * step)
             let e = min(s.addingTimeInterval(step), end)
@@ -63,7 +77,7 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: .local())
         let fail: (Error?) -> Void = { error in
             builder.discardWorkout()
-            call.reject(error?.localizedDescription ?? "Speichern in Health fehlgeschlagen")
+            call.reject(Self.failText(error, "Speichern in Health fehlgeschlagen"))
         }
         builder.beginCollection(withStart: start) { ok, error in
             guard ok else { return fail(error) }
@@ -79,17 +93,15 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
             if samples.isEmpty { return finish() }
-            builder.add(samples) { ok, error in
-                guard ok else { return fail(error) }
-                finish()
-            }
+            // Auch wenn HealthKit die Werte abweist: das Workout mit seiner Dauer bleibt
+            builder.add(samples) { _, _ in finish() }
         }
     }
 
     @objc func latestWeight(_ call: CAPPluginCall) {
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
         let query = HKSampleQuery(sampleType: bodyMass, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, results, error in
-            if let error = error { return call.reject(error.localizedDescription) }
+            if error != nil { return call.reject(Self.failText(error, "Gewicht aus Health nicht lesbar")) }
             guard let sample = results?.first as? HKQuantitySample else { return call.resolve([:]) }
             call.resolve([
                 "kg": sample.quantity.doubleValue(for: .gramUnit(with: .kilo)),

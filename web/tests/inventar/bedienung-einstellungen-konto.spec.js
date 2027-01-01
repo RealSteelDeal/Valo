@@ -5,6 +5,7 @@ import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { mockApi, login, presetRoutines, presetNewAccount, startRoutine } from '../helpers/mock-api.js';
 import { settingRow } from '../helpers/settings.js';
+import { POLICY_VERSION } from '../../src/lib/consent.js';
 
 const OUT = 'build-stats/bedienung/einstellungen-konto';
 test.describe.configure({ mode: 'parallel' });
@@ -89,7 +90,7 @@ const openAcc = async (w, id, name) => {
 };
 
 test('Z1 Trainingsprofil ändern, Einschränkung hinzufügen', async ({ page }) => {
-	await mockApi(page, { preset: { ...presetRoutines(), consent: [{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }] } });
+	await mockApi(page, { preset: { ...presetRoutines(), consent: [{ kind: 'a', given: true, text: 'a1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-01T10:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-01T10:00:00Z' }] } });
 	await login(page);
 	await run(page, 'Z1a', 'Trainingsprofil: Erfahrung ändern und speichern', async (w) => {
 		await toSettings(w);

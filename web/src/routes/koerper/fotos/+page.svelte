@@ -512,9 +512,14 @@
 		});
 		const online = () => { loadServer(); flushPhotosIfWaiting(); if (!vaultFresh) freshen(); };
 		// Schlüssel bzw. Stand der Verschlüsselung geändert (entsperrt, anderes Gerät): Kacheln neu laden
+		// Nur der jüngste Aufruf zählt: Liest ein früherer den Schlüssel langsamer, trüge er sonst einen schon vergessenen nach
+		let reads = 0;
 		const access = async () => {
 			account = pb.authStore.record;
-			kid = await accountKid();
+			const n = ++reads;
+			const now = await accountKid();
+			if (n !== reads) return;
+			kid = now;
 			for (const k of Object.keys(failed)) delete failed[k];
 			wanted = [];
 		};

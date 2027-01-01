@@ -29,3 +29,10 @@ test('Sortierung: mehrere Schlüssel, absteigend, über Beziehungen', () => {
 	assert.deepEqual(sortRows(sets, '-session.started,-created', { rel }).map((s) => s.id), ['l2', 'l3', 'l1']);
 	assert.deepEqual(sortRows(sets, '').map((s) => s.id), ['l1', 'l2', 'l3']);
 });
+
+test('Datum eines Datensatzes wie am Server gespeichert; Filter mit „T“ vergleicht dort als Text', () => {
+	const rows = [{ id: 'a', started: '2026-12-01T10:00:00.000Z' }, { id: 'b', started: '2026-12-01 11:00:00Z' }, { id: 'c', started: '2026-12-01T13:00:00+01:00' }];
+	assert.deepEqual(rows.filter(compileFilter('started >= "2026-12-01 11:00:00.000Z"')).map((r) => r.id), ['b', 'c']);
+	assert.deepEqual(rows.filter(compileFilter('started >= "2026-12-01T09:00:00.000Z"')).map((r) => r.id), []);
+	assert.deepEqual(sortRows(rows, '-started').map((r) => r.id), ['c', 'b', 'a']);
+});

@@ -1,4 +1,5 @@
 <script>
+	import UnitField from '$lib/UnitField.svelte';
 	import { GOALS, FOCUS_GROUPS, MAX_FOCUS } from '$lib/coach';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import Segment from '$lib/Segment.svelte';
@@ -34,7 +35,7 @@
 </div>
 {#if bodyOk && form.goals.gewicht > 0}
 	<label class="ob-field">Zielgewicht
-		<span class="ob-unit"><input inputmode="decimal" bind:value={pform.goal_kg} aria-invalid={pErr.goal_kg ? 'true' : undefined} /><span aria-hidden="true">kg</span></span>
+		<UnitField label="Zielgewicht" unit="kg" bind:value={pform.goal_kg} aria-invalid={pErr.goal_kg ? 'true' : undefined} />
 		{#if pErr.goal_kg}<small class="ob-err">{pErr.goal_kg}</small>{/if}
 		{#if weightLine}<small class="ob-small">{weightLine}</small>{/if}
 	</label>
@@ -85,10 +86,6 @@
 	.ob-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 	.ob-chips.ob-wrap { display: flex; flex-wrap: wrap; }
 	.ob-field { display: grid; gap: 4px; font-size: var(--fs-base); font-weight: 600; align-content: start; }
-	.ob-field input { width: 100%; font-size: 16px; font-weight: 400; }
-	.ob-unit { position: relative; display: block; }
-	.ob-unit input { padding-right: 44px; }
-	.ob-unit > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 400; color: var(--muted-foreground); pointer-events: none; }
 	.ob-err { font-size: var(--fs-sm); font-weight: 400; color: var(--destructive-ink); }
 	.ob-field .ob-small { font-weight: 400; }
 	.ob-goalrow { display: grid; gap: 4px; margin-top: 8px; }

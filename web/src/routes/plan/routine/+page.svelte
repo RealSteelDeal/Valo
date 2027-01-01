@@ -175,6 +175,7 @@
 			missing = !r;
 			return;
 		}
+		if (!alive) return; // inzwischen woanders: nicht zurückholen (SEITEN-13)
 		const fresh = catalog.templates.find((t) => t.id === id);
 		// Standardvorlage geöffnet, inzwischen gibt es die eigene Routine dazu: diese bearbeiten.
 		const mine = fresh && !fresh.user ? own.find((t) => baseKey(t.key) === fresh.key) : null;
@@ -191,6 +192,7 @@
 		else routine = fresh;
 	}
 
+	let alive = true;
 	// ---------- Entwurf ----------
 	// Geschrieben wird 300 ms nach der letzten Änderung; beim Verlassen (Zurück, Seite verlassen) sofort,
 	// sonst fehlt die letzte Eingabe – Verlassen fragt nicht nach.
@@ -417,7 +419,9 @@
 			await reloadCatalog();
 			offer = null;
 			const fromId = routine?.id;
-			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`);
+			if (!alive) return;
+			// ersetzen: „Zurück“ zeigte sonst die Adresse des Originals mit der Kopie im Formular (SEITEN-14)
+			goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replace: true });
 			const opened = catalog.templates.find((t) => t.id === rec.id) || rec;
 			open(opened);
 			// Rückgängig wie „Kopie angelegt“ im Plan (Landkarte 19. 12. 2026): Kopie archivieren, zurück zum Original. Nur
@@ -520,7 +524,7 @@
 			}
 			const fresh = catalog.templates.find((t) => t.id === rec.id) || rec;
 			clearDraft(oldId);
-			if (rec.id !== oldId) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replace: true });
+			if (rec.id !== oldId && alive) goto(`/plan/routine?id=${encodeURIComponent(rec.id)}`, { replace: true });
 			// Während des Speicherns weitergetippt: Formular behalten, nur den gespeicherten Stand nachführen (SEITEN-04)
 			if (JSON.stringify(snap(form)) === JSON.stringify(data)) open(fresh);
 			else {
@@ -557,6 +561,7 @@
 		const unCoach = coach.on((v, st) => { coachV = v; coachLocked = !!st?.locked; });
 		const unTips = tipsState.on((v) => (tipsV = v));
 		return () => {
+			alive = false;
 			unCoach();
 			unTips();
 			removeEventListener('online', on);

@@ -147,6 +147,25 @@ test('Einheit plant Pausen-, Timer- und Upload-Meldungen und storniert sie wiede
 	expect(db.push[0].body.prefix).toBe(true);
 });
 
+test('„Erfolge zeigen“ mitten im Ausdauer-Timer aus: die geplanten Hinweise des Trainers fallen weg, das Ende bleibt geplant', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-push-device', 'https://push.example/geraet-1'));
+	await startRoutine(page, 'Ausdauer');
+	await goToStep(page, 'Ausdauer');
+	await page.locator('section.step').getByRole('button', { name: 'Start' }).first().click();
+	const hints = () => db.push.filter((p) => p.path === 'schedule' && /\|timer\|.*\|h\d+$/.test(p.body.ref)).map((p) => p.body.ref);
+	await expect.poll(() => hints().length).toBeGreaterThan(0);
+	const timer = hints()[0].replace(/\|h\d+$/, '');
+	db.push.length = 0;
+	await openSetting(page, 'tipps');
+	await page.getByRole('switch', { name: /^Erfolge zeigen/ }).click();
+	await page.goto('/einheit');
+	await expect.poll(() => db.push.map((p) => `${p.path}:${p.body.ref}:${!!p.body.prefix}`)).toContain(`cancel:${timer}|h:true`);
+	expect(hints()).toEqual([]);
+	expect(db.push.some((p) => p.path === 'cancel' && p.body.ref === timer)).toBe(false);
+});
+
 test('Ohne angemeldetes Gerät wird nichts geplant', async ({ page }) => {
 	const db = await mockApi(page);
 	await login(page);
@@ -208,6 +227,7 @@ test('iPhone-App (Capacitor): API über den Server, lokale Mitteilungen statt We
 	await openSetting(page, 'mitteilungen');
 	await expect(page.getByText(/plant die Mitteilungen direkt am iPhone/)).toBeVisible();
 	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click(); // Erklärung vor dem Dialog von iOS
 	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const refs = () => page.evaluate(() => [...window.__tlPending.values()].map((n) => n.extra.ref));
 	await expect.poll(async () => (await refs()).filter((r) => r.startsWith('reminder|')).length).toBeGreaterThan(3);
@@ -240,7 +260,8 @@ test('iPhone-App: „Mitteilungen einschalten“ fragt iOS über das echte Capac
 			PluginHeaders: [{ name: 'LocalNotifications', methods: [...names.map((name) => ({ name, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }] }],
 			nativePromise: async (plugin, method) => {
 				window.__native.push(`${plugin}.${method}`);
-				return { requestPermissions: { display: 'granted' }, checkPermissions: { display: 'granted' }, getPending: { notifications: [] } }[method] || {};
+				if (method === 'requestPermissions') window.__asked = true;
+				return { requestPermissions: { display: 'granted' }, checkPermissions: { display: window.__asked ? 'granted' : 'prompt' }, getPending: { notifications: [] } }[method] || {};
 			},
 			nativeCallback: () => 'id'
 		};
@@ -248,9 +269,15 @@ test('iPhone-App: „Mitteilungen einschalten“ fragt iOS über das echte Capac
 	await mockApi(page);
 	await login(page);
 	await openSetting(page, 'mitteilungen');
-	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
-	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	const native = () => page.evaluate(() => window.__native);
+	await expect.poll(native).toContain('LocalNotifications.checkPermissions');
+	await page.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
+	// erst die eigene Erklärung, iOS fragt nach „Weiter“
+	const why = page.getByRole('group', { name: 'Mitteilungen einschalten' });
+	await expect(why).toBeVisible();
+	expect(await native()).not.toContain('LocalNotifications.requestPermissions');
+	await why.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.locator('p.on').getByText('Aktiv auf diesem Gerät', { exact: true })).toBeVisible();
 	expect(await native()).toContain('LocalNotifications.requestPermissions');
 	await expect.poll(native).toContain('LocalNotifications.schedule');
 });

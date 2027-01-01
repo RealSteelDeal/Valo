@@ -7,6 +7,8 @@
 	import PageHeader from '$lib/PageHeader.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
+	import PermissionCard from '$lib/PermissionCard.svelte';
+	import Bell from '@lucide/svelte/icons/bell';
 	import Share from '@lucide/svelte/icons/share';
 	import NetOnly from '$lib/NetOnly.svelte';
 	import Segment from '$lib/Segment.svelte';
@@ -123,6 +125,7 @@
 	async function run(fn, ok) {
 		doneArea('mitteilungen'); // eingeschaltet oder bewusst aus: keine Aufforderung mehr
 		busy = true;
+		explain = false;
 		msg = '';
 		try {
 			const r = await fn();
@@ -135,6 +138,9 @@
 		refreshStatus();
 	}
 	const native = () => support === 'native';
+	// iPhone-App, iOS hat noch nicht gefragt: erst die eigene Erklärung
+	let explain = $state(false);
+	const askFirst = () => (native() && perm === 'prompt' ? (explain = true) : enable());
 	const enable = () => run(native() ? enableLocal : enablePush, () => 'Eingeschaltet. Schick dir zum Prüfen eine Testmitteilung.');
 	const disable = () => run(native() ? disableLocal : disablePush, () => 'Auf diesem Gerät ausgeschaltet.');
 	// iPhone-App am Server angemeldet: Die Testmitteilung nimmt denselben Weg wie die Erinnerungen (Server, Apple).
@@ -243,7 +249,11 @@
 			{#if lost}<p data-testid="push-lost"><b>Mitteilungen sind hier ausgegangen.</b> Der Browser hat sie abgemeldet. Einmal neu einschalten.</p>
 			{:else}<p>Pausenende, Erinnerungen und Wochenrückblick als Mitteilung aufs Handy.</p>{/if}
 			{#if support === 'native'}<p class="mute">Die App plant die Mitteilungen direkt am iPhone, auch ohne Netz. Ist die Web-App auf diesem iPhone ebenfalls mit Mitteilungen aktiv, dort ausschalten – sonst kommen Erinnerungen doppelt.</p>{/if}
-			<button class="wide" disabled={busy} onclick={enable}>Mitteilungen einschalten</button>
+			{#if explain}
+				<PermissionCard icon={Bell} title="Mitteilungen einschalten" text="Gleich fragt iOS, ob {NATIVE_APP_NAME} dir etwas schicken darf. Was kommt, wählst du hier unten selbst." onproceed={enable} onlater={() => (explain = false)} />
+			{:else}
+				<button class="wide" disabled={busy} onclick={askFirst}>Mitteilungen einschalten</button>
+			{/if}
 			{#if lost}<button class="wide" disabled={busy} onclick={disable}>Ausgeschaltet lassen</button>{/if}
 		{/if}
 		{#if msg}<Message class="msg" text={msg} />{/if}

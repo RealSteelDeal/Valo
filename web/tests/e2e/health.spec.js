@@ -28,6 +28,8 @@ test('Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird einget
 	await expect(settingRow(page, 'puls').locator('[data-value]')).toHaveText('Aus');
 	await openSetting(page, 'puls', { goto: false });
 	await page.getByRole('button', { name: 'Mit Health verbinden' }).click();
+	// erst die eigene Erklärung, dann der Systemdialog
+	await page.getByRole('group', { name: 'Mit Health verbinden' }).getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByText('Verbunden', { exact: true })).toBeVisible();
 	await expect(page.getByText(/Health: 84,6\skg vom 28\.11\.2026/)).toBeVisible();
 	// der Vorschlag steht als Markierung an der Zeile

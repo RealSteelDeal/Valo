@@ -3,7 +3,7 @@
 	// optional ein Bild; darunter aufklappbar, was automatisch mitgeht (report.js: Technik, letzte Fehler ohne Inhalte,
 	// Zustand der App ohne Gesundheits- und Körperdaten). Der Stand wird beim Öffnen einmal erfasst und so gesendet,
 	// wie er angezeigt wird. Senden nur mit Netz; der Entwurf bleibt im Speicher stehen.
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { version } from '$app/env';
 	import { page } from '$app/state';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
@@ -96,6 +96,7 @@
 		untrack(() => snapshot().then((c) => { if (reportUi.open && path === page.url.pathname) context = c; }));
 	});
 
+	onDestroy(() => { if (image?.url) URL.revokeObjectURL(image.url); });
 	function dropImage() {
 		if (image?.url) URL.revokeObjectURL(image.url);
 		image = null;
@@ -145,7 +146,7 @@
 	}
 </script>
 
-<BottomSheet open={reportUi.open} onclose={close} title="Fehler oder Idee melden" class="report-sheet">
+<BottomSheet open={reportUi.open} onclose={close} title="Fehler oder Idee melden" busy={sending} class="report-sheet">
 	{#if done}
 		<p class="rp-done"><OkText ok text={done} saved /></p>
 	{:else}

@@ -237,6 +237,12 @@ export const PHOTOS = {
 		"h": 640,
 		"device": "rad"
 	},
+	"hero_ausdauer_f_18": {
+		"src": "/fotos/hero_ausdauer_f_18.webp?v=4b6d2f7372",
+		"w": 720,
+		"h": 640,
+		"device": "gehen"
+	},
 	"hero_ausdauer_m_1": {
 		"src": "/fotos/hero_ausdauer_m_1.webp?v=2f5677a857",
 		"w": 720,
@@ -311,6 +317,18 @@ export const PHOTOS = {
 	},
 	"hero_ausdauer_m_13": {
 		"src": "/fotos/hero_ausdauer_m_13.webp?v=bd5c6d58bc",
+		"w": 720,
+		"h": 640,
+		"device": "gehen"
+	},
+	"hero_ausdauer_m_14": {
+		"src": "/fotos/hero_ausdauer_m_14.webp?v=79f652f795",
+		"w": 720,
+		"h": 640,
+		"device": "rudern"
+	},
+	"hero_ausdauer_m_15": {
+		"src": "/fotos/hero_ausdauer_m_15.webp?v=9424cf8a15",
 		"w": 720,
 		"h": 640,
 		"device": "gehen"

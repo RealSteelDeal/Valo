@@ -871,7 +871,9 @@
 	// L-E12: Abweichungen der beendeten Einheit in die eigene Routine übernehmen (Vorschau im RoutineTakeSheet)
 	const takeRoutine = $derived(s?.ended && plan?.tplId ? routines(catalog.templates).find((t) => t.id === plan.tplId && isOwnRoutine(t)) || null : null);
 	let takeTick = $state(0); // der Katalog ist nicht reaktiv: nach dem Übernehmen neu prüfen
-	const takeEdits = $derived(takeTick >= 0 && takeRoutine ? openEdits(takeRoutine, traceEdits(planTrace($state.snapshot(s)), stripAdded(plan.blocks), (k) => exByKey[k]?.name || k), catalog.exercises).edits : []);
+	// ohne Abschluss und offene Eingaben: Die Spur braucht sie nicht, sonst rechnete jeder Buchstabe der Notiz neu (EINHEIT-11)
+	const traceState = () => { const { fin: _f, inputs: _i, ...t } = s; return $state.snapshot(t); };
+	const takeEdits = $derived(takeTick >= 0 && takeRoutine ? openEdits(takeRoutine, traceEdits(planTrace(traceState()), stripAdded(plan.blocks), (k) => exByKey[k]?.name || k), catalog.exercises).edits : []);
 	let takeOpen = $state(false);
 	function tookRoutine({ kind, name, undo }) {
 		takeOpen = false;
@@ -882,10 +884,11 @@
 	const freeBlocks = $derived(s?.ended && plan?.free ? freeRoutineBlocks(blocks.find((b) => b.id === FREE_BLOCK), (it) => setsOf(it).filter(isWork).length) : null);
 	let freeOpen = $state(false);
 	let freeSaved = $state(false);
-	function savedFree({ name, undo }) {
+	function savedFree({ rec, name, undo }) {
+		catalog.templates.push(rec);
 		freeOpen = false;
 		freeSaved = true;
-		showToast(`Neue Routine „${name}“ angelegt`, () => undo().then(() => (freeSaved = false), (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)));
+		showToast(`Neue Routine „${name}“ angelegt`, () => undo().then(() => { freeSaved = false; const t = catalog.templates.find((x) => x.id === rec.id); if (t) t.archived = true; }, (e) => showToast(`Rückgängig ging nicht: ${failReason(e)}`)));
 	}
 	let removeFor = $state(null); // { it, name, routines, suggestions, dislike, disliked }
 	const keepRemove = holder();
@@ -976,7 +979,7 @@
 	const liveBpm = $derived(hr.bpm && now - hr.at < 10000 ? hr.bpm : null);
 	const liveZone = $derived(hrm.zoneOf(liveBpm, zones));
 	// Ohne Live-Wert: Warten (Verbinde …) bleibt grau „–“, ein Problem steht rot als „Gurt?“ da (Antippen → Sheet).
-	const restLeft = $derived(s?.rest ? Math.max(0, (s.rest.until - now) / 1000) : 0);
+	const restLeft = $derived(s?.rest ? Math.max(0, Math.min(s.rest.total || Infinity, (s.rest.until - now) / 1000)) : 0); // nie mehr als die ganze Pause, auch wenn die Uhr zurückgestellt wird
 	// Muster M-02 (L-E01, L-E28): Nach dem Ende bleibt die Pause als Zustand „vorbei“ stehen, bis zur nächsten Handlung
 	// (Tipp irgendwo in der Einheit, siehe onTapCapture). Kein Selbstsprung zur nächsten Übung.
 	const restOver = $derived(!!s?.rest && !s.ended && now >= s.rest.until);
@@ -1063,12 +1066,12 @@
 
 	/** Zeit von Hand pausiert und vergessen: Wer wieder etwas erfasst, trainiert, also läuft sie weiter (31. 12. 2026, E-008). */
 	function wakeClock() {
-		if (!s.ended && !s.clock.since) s.clock.since = Date.now();
+		if (!s.ended && !s.clock.since) { s.clock.since = Date.now(); delete s.clock.off; }
 	}
 
 	function toggleClock() {
 		const c = s.clock;
-		if (c.since) { c.acc += (Date.now() - c.since) / 1000; c.since = null; } else c.since = Date.now();
+		if (c.since) { c.acc += (Date.now() - c.since) / 1000; c.since = null; c.off = Date.now(); } else { c.since = Date.now(); delete c.off; }
 		persist();
 	}
 
@@ -2119,6 +2122,9 @@
 	// Countdown-Hinweise (Lukas 18. 12. 2026): nur am Ausdauer-Timer ab 5 min und nur, wenn der Trainer spricht (Regel 1)
 	const hintLong = (it) => zone2Block(it) && secOf(it) >= HINT_MIN_SEC;
 	const hintTimer = (it) => hintLong(it) && voiceOn();
+	// Trainer mitten im Timer ausgeschaltet („Erfolge zeigen“, auch am anderen Gerät): die geplanten Hinweise abbestellen
+	const muted = $derived(s && !s.ended && !showAchievements(progV) ? items.find((it) => s.timers?.[it.id]?.since && hintLong(it)) : null);
+	$effect(() => { if (muted) cancelPush(`${timerRef(muted)}|h`, true); });
 	// Nummer des Timers unter den Ausdauer-Timern: je Stelle kein Satz zweimal in einer Einheit (Wechselregel 6)
 	const hintOrdinal = (it) => Math.max(0, items.filter((x) => x.type === 'timer' && zone2Block(x)).findIndex((x) => x.id === it.id));
 	const midBefore = (it) => {

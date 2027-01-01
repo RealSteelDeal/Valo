@@ -206,7 +206,7 @@ test.describe('Sheet-Lebenszyklus', () => {
 	const FREE = { overflow: true, pointer: true, dialogs: 0 };
 	const day = (page, name) => page.locator(`.dbtn[aria-label*="– ${name}:"]`);
 
-	test('Seitenwechsel und Zurück bei offenem Sheet: das Sheet ist weg, die Seite scrollt wieder', async ({ page }) => {
+	test('Zurück schließt erst das Sheet, ein Seitenwechsel nimmt es mit; danach scrollt die Seite wieder', async ({ page }) => {
 		await mockApi(page, { preset: presetRoutines() });
 		await login(page);
 		await page.goto('/plan');
@@ -216,7 +216,14 @@ test.describe('Sheet-Lebenszyklus', () => {
 		await expect(page).toHaveURL(/\/plan$/);
 		await day(page, 'Montag').click();
 		await expect(page.getByRole('dialog')).toBeVisible();
-		await page.goBack();
+		// Android-Taste und Wischgeste (BAUST-12): nur das Sheet geht zu, die Seite bleibt
+		await page.evaluate(() => history.back());
+		await expect.poll(() => free(page)).toEqual(FREE);
+		await expect(page).toHaveURL(/\/plan$/);
+		// Seitenwechsel von woanders (Mitteilung, Link): das Sheet geht mit
+		await day(page, 'Montag').click();
+		await expect(page.getByRole('dialog')).toBeVisible();
+		await page.evaluate(() => [...document.querySelectorAll('nav a')].find((a) => a.getAttribute('href') === '/').click());
 		await expect(page).toHaveURL(/\/$/);
 		await expect.poll(() => free(page)).toEqual(FREE);
 		await page.locator('nav').getByRole('link', { name: 'Plan' }).click();

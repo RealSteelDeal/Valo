@@ -172,7 +172,7 @@ test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name 
 	db.user.profile = { sex: 'm', birth_year: 1985, weight_kg: 80 };
 	db.user.body_log = [{ date: daysAgo(1), kg: 80 }];
 	// Standardwerte sind 7 (ungerade): die beiden eigenen stehen daher nicht nebeneinander; „Gewicht“ + „Körperfett“ schon
-	const LONG = { key: 'uhand01', label: 'Handgelenk links gemessen', unit: 'cm', min: 10, max: 30 };
+	const LONG = { key: 'uhand01', label: 'Handgelenk links mit Maßband', unit: 'cm', min: 10, max: 30 };
 	db.user.body_more = { v: 1, defs: [LONG, { ...WADE, key: 'uschl01', label: 'Schlaf', unit: '' }], hide: [], log: [{ date: daysAgo(1), v: { uhand01: 17 } }] };
 	await page.setViewportSize({ width: 360, height: 780 });
 	await login(page);
@@ -181,14 +181,14 @@ test('Bearbeiten-Sheet: Eingaben einer Zeile bündig, auch wenn ein langer Name 
 	await page.getByRole('button', { name: /: Eintrag bearbeiten$/ }).first().click();
 	const edit = page.getByRole('dialog');
 	// beide in einem Zug messen: das Sheet gleitet beim Öffnen noch herein
-	const names = ['Oberschenkel (cm)', 'Handgelenk links gemessen (cm)'];
+	const names = ['Oberschenkel', 'Handgelenk links mit Maßband'];
 	const [a, b] = await page.evaluate((ns) => ns.map((n) => {
 		const label = [...document.querySelectorAll('[role="dialog"] label')].find((l) => l.textContent.trim() === n);
 		const r = document.getElementById(label.htmlFor).getBoundingClientRect();
 		return { y: r.y, height: r.height };
 	}), names);
 	// Oberschenkel (links) und Handgelenk (rechts, zwei Zeilen Beschriftung) teilen sich eine Zeile
-	const lines = await edit.getByText('Handgelenk links gemessen (cm)').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '16')));
+	const lines = await edit.getByText('Handgelenk links mit Maßband').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '16')));
 	expect(lines).toBeGreaterThan(1);
 	expect(Math.abs(a.y - b.y)).toBeLessThan(1);
 	expect(Math.abs(a.height - b.height)).toBeLessThan(1);

@@ -618,3 +618,55 @@ test('Editor: während des Speicherns weitergetippt – Eingabe bleibt und läss
 	await save.click();
 	await expect.poll(own).toBe('Zweiter Stand');
 });
+
+// Test-Lücke BAUST-18, SEITEN-11: Die Liste ändert sich, während eine Zeile am Finger hängt
+test('Block verschwindet während des Ziehens: nichts sortiert, nichts klebt, danach geht Ziehen wieder', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.goto('/plan/routine?id=own_gk');
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Schulter-Vorbereitung', 'Kraft', 'Ausdauer']);
+	await page.getByRole('button', { name: 'Block Schulter-Vorbereitung bearbeiten' }).click();
+	await sheet(page, 'Schulter-Vorbereitung').getByRole('button', { name: 'Duplizieren' }).click();
+	await expect.poll(async () => (await blockNames(page)).length).toBe(5);
+	await settled(page);
+	await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
+	const g = page.getByRole('button', { name: 'Aufwärmen verschieben', exact: true });
+	await g.scrollIntoViewIfNeeded();
+	const b = await g.boundingBox();
+	const at = [b.x + b.width / 2, b.y + b.height / 2];
+	await page.mouse.move(...at);
+	await page.mouse.down();
+	await page.mouse.move(at[0], at[1] + 90, { steps: 8 });
+	await expect(page.locator('.sortlist.blocks .lifted')).toHaveCount(1);
+	await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).evaluate((el) => el.click());
+	await expect.poll(() => blockNames(page)).toEqual(['Aufwärmen', 'Schulter-Vorbereitung', 'Kraft', 'Ausdauer']);
+	await page.mouse.move(at[0], at[1] + 140, { steps: 4 });
+	await page.mouse.up();
+	await expect(page.locator('.sortlist.blocks .lifted')).toHaveCount(0);
+	await expect(page.locator('.sortlist.blocks[data-dragging]')).toHaveCount(0);
+	expect(await page.locator('.sortlist.blocks > li').evaluateAll((l) => l.map((e) => e.style.transform).join(''))).toBe('');
+	expect(await blockNames(page)).toEqual(['Aufwärmen', 'Schulter-Vorbereitung', 'Kraft', 'Ausdauer']);
+	await g.focus();
+	await page.keyboard.press('Space');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Space');
+	await expect.poll(() => blockNames(page)).toEqual(['Schulter-Vorbereitung', 'Aufwärmen', 'Kraft', 'Ausdauer']);
+});
+
+// Test-Lücke SEITEN-26 (SEITEN-03): gespeichert, aber das Nachladen des Katalogs scheitert
+test('Routine gespeichert, Katalog lädt danach nicht: sie steht trotzdem im Plan', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.goto('/plan/routine?id=neu');
+	await page.getByLabel('Name der Routine').fill('Abendrunde');
+	await page.getByRole('button', { name: 'Block hinzufügen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: /^Ausdauer/ }).first().click();
+	let broken = false;
+	await page.route(/\/api\/collections\/(templates|exercises)\/records\?/, (route) => (broken && route.request().method() === 'GET' ? route.abort('connectionreset') : route.fallback()));
+	page.on('request', (r) => { if (r.method() === 'POST' && /templates\/records/.test(r.url())) broken = true; });
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert · gilt ab der nächsten Einheit')).toBeVisible();
+	expect(db.templates.filter((t) => t.name === 'Abendrunde')).toHaveLength(1);
+	await page.goto('/plan');
+	await expect(page.getByText('Abendrunde', { exact: true }).first()).toBeVisible();
+});

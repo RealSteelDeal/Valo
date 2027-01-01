@@ -5,6 +5,7 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { mockApi, presetRoutines, presetNewAccount, presetDashboard } from '../helpers/mock-api.js';
+import { POLICY_VERSION } from '../../src/lib/consent.js';
 import { openSetting } from '../helpers/settings.js';
 import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
@@ -12,7 +13,7 @@ const ROOT = 'build-stats/element/einstellungen-konto';
 const VEC = JSON.parse(readFileSync(new URL('../fixtures/vault-vectors.json', import.meta.url), 'utf8'));
 const VAULT = readFileSync(new URL('../../src/lib/vault.js', import.meta.url), 'utf8');
 const blobOf = (f) => VEC.fields.find((x) => x.field === f).blob;
-const CONSENT_OK = [{ kind: 'a', given: true, text: 'a1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: 15, source: 'onboarding', at: '2026-12-01T10:00:00Z' }];
+const CONSENT_OK = [{ kind: 'a', given: true, text: 'a1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-01T10:00:00Z' }, { kind: 'b', given: true, text: 'b1', policy: POLICY_VERSION, source: 'onboarding', at: '2026-12-01T10:00:00Z' }];
 test.describe.configure({ mode: 'parallel' });
 test.use({ actionTimeout: 8000, navigationTimeout: 20000 });
 
@@ -658,7 +659,7 @@ test('nachtrag: login ohne Netz', async ({ page }) => {
 	const inv = new Inv(page, 'login', 'kein-netz', { scope: 'body' });
 	await inv.only(async () => { await page.fill('input[type=email]', 'test@example.at'); await page.fill('input[type=password]', 'x'); await page.click('button:text-is("Anmelden")').catch(() => {}); await page.waitForTimeout(1500); }, 'Anmelden ohne Netz');
 	await new Inv(page, 'login', 'kein-netz-passkey', { scope: 'body' }).only(async () => { await page.getByRole('button', { name: 'Mit Passkey anmelden' }).click().catch(() => {}); await page.waitForTimeout(1200); }, 'Passkey ohne Netz');
-	await new Inv(page, 'sheet-passwort-vergessen', 'kein-netz', { scope: 'dialog' }).only(async () => { await page.getByRole('button', { name: 'Passwort vergessen?' }).click(); await page.waitForTimeout(500); const fs = page.getByRole('dialog'); await fs.getByLabel('Code').fill('2345-abcd'); await fs.getByLabel('Neues Passwort').fill('neues-passwort-1'); await fs.getByRole('button', { name: 'Passwort setzen' }).click(); await page.waitForTimeout(1200); }, 'Passwort setzen ohne Netz');
+	await new Inv(page, 'sheet-passwort-vergessen', 'kein-netz', { scope: 'dialog' }).only(async () => { await page.getByRole('button', { name: 'Passwort vergessen?' }).click(); await page.waitForTimeout(500); const fs = page.getByRole('dialog'); await fs.getByLabel('Code').fill('2345-abcd'); await fs.getByLabel('Neues Passwort').fill('neues-passwort-1'); await fs.getByRole('button', { name: 'Passwort setzen' }).click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(1200); }, 'Passwort setzen ohne Netz');
 	await page.context().setOffline(false);
 });
 
@@ -723,7 +724,8 @@ test('nachtrag: Körperprofil mit einem ungültigen Feld verlassen', async ({ pa
 	await page.waitForTimeout(1200);
 	const dlg = await page.getByRole('dialog').count();
 	inv.nr = 2; await inv.shot('nach-tab-start');
-	await page.locator('nav.tabbar a[href="/einstellungen"]').click();
+	if (dlg) await page.getByRole('dialog').getByRole('button', { name: 'Korrigieren' }).click();
+	else await page.locator('nav.tabbar a[href="/einstellungen"]').click();
 	await page.waitForTimeout(900);
 	await openSetting(page, 'koerperprofil', { goto: false }).catch(() => {});
 	await page.waitForTimeout(400);

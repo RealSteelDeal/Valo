@@ -319,3 +319,22 @@ test('Neue Übung: Schrittwechsel zeigt den Sheet-Titel ganz', async ({ page }) 
 	expect(await form.evaluate((el) => el.scrollTop)).toBe(0);
 	await expect(form.locator('.bs-title')).toBeInViewport({ ratio: 1 });
 });
+
+test('Zurück in einer Muskelgruppe schließt erst das offene Sheet, dann die Gruppe', async ({ page }) => {
+	await mockApi(page, { preset: presetRoutines() });
+	await login(page);
+	await page.evaluate(() => localStorage.setItem('tl-ex-view', 'gruppen'));
+	await page.goto('/plan/uebungen');
+	await page.getByRole('list', { name: 'Muskelgruppen' }).getByRole('button', { name: /^Rücken: / }).click();
+	const title = page.getByRole('heading', { level: 1, name: 'Rücken' });
+	await expect(title).toBeVisible();
+	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
+	await expect(page.getByRole('dialog')).toBeVisible();
+	await page.goBack();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(title).toBeVisible();
+	await page.goBack();
+	await expect(page.getByRole('heading', { level: 1, name: 'Übungen' })).toBeVisible();
+	await page.goBack();
+	await expect(page).not.toHaveURL(/uebungen/);
+});

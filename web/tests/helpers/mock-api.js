@@ -32,6 +32,7 @@ const unknownFields = (db, c, body) => {
 	return { status: 400, json: { status: 400, message: `Test-Mock: Feld gibt es im Schema nicht: ${bad.map((k) => `${c}.${k}`).join(', ')}`, data: {} } };
 };
 
+const BATCH_MAX = 100;
 const authOk = (db, req) => {
 	const t = tokenData(req);
 	return !!t && !db.deleted && t.id === db.user.id && (t.v || 0) === (db.tokenVersion || 0);
@@ -456,8 +457,8 @@ function photoRoute(db, req, url, rid) {
 		return { json: db.photos[i] };
 	}
 	const q = new URL(url).searchParams;
-	const f = /client_id="([^"]*)"/.exec(q.get('filter') || '')?.[1];
-	const items = db.photos.filter((x) => f === undefined || x.client_id === f).sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : String(b.created).localeCompare(String(a.created))));
+	const fieldsOf = { fields: SCHEMA.body_photos };
+	const items = !authOk(db, req) ? [] : sortRows(db.photos.filter(compileFilter(q.get('filter'), fieldsOf)), q.get('sort'), fieldsOf);
 	const per = Number(q.get('perPage')) || 30;
 	const page = Number(q.get('page')) || 1;
 	const fields = q.get('fields')?.split(',');
@@ -498,7 +499,6 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 	const db = shared || { sessions: [], set_logs: [], cardio_logs: [], templates: [], exercises: [], user: { ...user, phase_log: [] }, patches: [], push: [], batches: [], hr_imports: [], activities: [], photos: [], photoFiles: {}, fileTokens: [], hrKey: null, consent: [], passkeys: [], about: ABOUT, ...structuredClone(preset) };
 	// Bestandskonten eigener Presets: „Deine Daten“ schon gefragt (F6), außer der Test will den Bildschirm (presetAskPrivacy)
 	if (!shared && !db.askPrivacy && isLegacyUser(db.user) && !db.user.onboarding?.privacy) db.user.onboarding = { ...(db.user.onboarding || {}), v: 1, privacy: ABOUT.policy };
-	const list = (items) => ({ page: 1, perPage: 500, totalItems: items.length, totalPages: 1, items });
 	tabAwareFill(page);
 	await page.route(/\/api\//, async (route) => {
 		if (offline()) return route.abort('internetdisconnected');
@@ -590,6 +590,8 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 				if (unknown) return route.fulfill(unknown);
 			}
 			db.batches.push(JSON.parse(json).requests);
+			// s.batch.maxRequests = 100 (1796140800_enable_batch.js): ein größerer Batch scheitert ganz
+			if (JSON.parse(json).requests.length > BATCH_MAX) return route.fulfill({ status: 400, json: { status: 400, message: 'Something went wrong while processing your request.', data: { requests: { code: 'validation_length_too_long', message: `The length must be no more than ${BATCH_MAX}.` } } } });
 			for (const r of JSON.parse(json).requests) {
 				const col = /collections\/([a-z_]+)\/records/.exec(r.url)?.[1];
 				const bad = r.method !== 'DELETE' && (badSetLog(col, r.body || {}) || badSession(col, r.body || {}) || badPhoto(db, col, r));
@@ -741,34 +743,23 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			db[c].push(d);
 			return route.fulfill({ json: d });
 		}
-		if (c === 'templates') return route.fulfill({ json: list([...seed.templates, ...db.templates]) }); // eigene Kopien dazu
-		if (c === 'exercises') return route.fulfill({ json: list([...seed.exercises, ...(db.exercises || [])]) }); // eigene Übungen dazu
-		if (c in seed) return route.fulfill({ json: list(seed[c]) });
-		if (c === 'activities') {
-			// Filter nur nach client_id (Wiederfinden nach abgerissener Antwort), sortiert nach Start absteigend
-			const f = /client_id="([^"]*)"/.exec(new URL(url).searchParams.get('filter') || '')?.[1];
-			const items = db.activities.filter((x) => f === undefined || x.client_id === f).sort((a, b) => String(b.started).localeCompare(String(a.started)));
-			const per = Number(new URL(url).searchParams.get('perPage')) || 500;
-			// `fields` wie PocketBase: nur die genannten Felder (die Auswertung lädt die Notiz nie)
-			const fields = new URL(url).searchParams.get('fields')?.split(',');
-			const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : x);
-			db.activityReads = [...(db.activityReads || []), new URL(url).searchParams.get('fields') || ''];
-			return route.fulfill({ json: { ...list(items.slice(0, per).map(pick)), perPage: per, totalItems: items.length } });
-		}
+		if (c === 'activities') db.activityReads = [...(db.activityReads || []), new URL(url).searchParams.get('fields') || ''];
 		// set_logs mit expand wie die echte API (loadLastValues liest Übung und Einheit daraus)
 		const exKey = (id) => [...seed.exercises, ...(db.exercises || [])].find((e) => e.id === id)?.key;
 		const withExpand = (x) => (c !== 'set_logs' || x.expand ? x : { ...x, expand: { exercise: { key: exKey(x.exercise) }, session: db.sessions.find((y) => y.id === x.session) } });
-		// cardio_logs mit `fields` wie PocketBase: nur die genannten Felder (fehlt ein Feld, das die Regel „zügig“ braucht, fällt es auf)
-		const fields = c === 'cardio_logs' ? new URL(url).searchParams.get('fields')?.split(',') : null;
+		// `fields` wie PocketBase: nur die genannten Felder (fehlt ein Feld, das die Regel „zügig“ braucht, fällt es auf; die
+		// Auswertung lädt die Notiz einer Aktivität nie)
+		const fields = ['cardio_logs', 'activities'].includes(c) ? new URL(url).searchParams.get('fields')?.split(',') : null;
 		const pick = (x) => (fields ? Object.fromEntries(fields.filter((k) => k in x).map((k) => [k, x[k]])) : x);
 		// Filter, Sortierung und Seiten wie der Server (Code-Review 23. 12. 2026, TEST-03): Vorher kamen immer alle
 		// Datensätze zurück, `getFirstListItem('client_id="…"')` lieferte so die zuletzt angelegte Einheit, auch wenn
-		// keine passte. Ein nicht lesbarer Filter gibt 400. Ohne `sort` bleibt die Reihenfolge „neueste zuerst“.
+		// keine passte. Ein nicht lesbarer Filter gibt 400. Ohne `sort` in der Reihenfolge des Anlegens, wie SQLite.
+		// Ohne gültige Anmeldung eine leere Liste mit 200 (die Regeln der Collections filtern alles weg).
 		const q = new URL(url).searchParams;
 		const rel = (field, id) => (field === 'session' ? db.sessions.find((y) => y.id === id) : field === 'exercise' ? [...seed.exercises, ...(db.exercises || [])].find((y) => y.id === id) : null);
 		let rows;
 		try {
-			rows = [...(db[c] || [])].reverse().filter(compileFilter(q.get('filter'), { rel, fields: SCHEMA[c] || null }));
+			rows = !authOk(db, req) ? [] : [...(c in seed ? seed[c] : []), ...(db[c] || [])].filter(compileFilter(q.get('filter'), { rel, fields: SCHEMA[c] || null }));
 			rows = sortRows(rows, q.get('sort'), { rel, fields: SCHEMA[c] || null });
 		} catch (e) {
 			if (!(e instanceof FilterError)) throw e;

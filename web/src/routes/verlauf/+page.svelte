@@ -1,4 +1,5 @@
 <script>
+	import { sheetWithPage } from '$lib/leaveGuard.svelte.js';
 	import { serverDate } from '$lib/dates.js';
 	import { nextIndex } from '$lib/radioGroup.js';
 	import { onMount, tick, untrack } from 'svelte';
@@ -270,8 +271,8 @@
 	// Übungsseite (Variante A, 18. 12. 2026): die Liste zeigt nur trainierte Kraft-Übungen, `u=` öffnet das Sheet
 	const exOpen = $derived(tab === 'uebung' && exPick ? catalog.exercises.find((e) => e.key === exPick) || null : null);
 	const exLines = $derived(Object.fromEntries(trainedEx.map((e) => [e.key, lastLineText(exerciseLast(entries, e.key, trackingOf(e)))])));
-	function openEx(key, which = 'verlauf') { exTab = which; exPick = key; syncUrl(); }
-	function closeEx() { exPick = ''; syncUrl(); }
+	function openEx(key, which = 'verlauf') { sheetWithPage(false); exTab = which; exPick = key; syncUrl(); }
+	function closeEx() { sheetWithPage(false); exPick = ''; syncUrl(); }
 	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“), aus der Übungsseite
 	let reviewKey = $state('');
 	function reviewSaved(res) {
@@ -509,7 +510,7 @@
 		if (q.get('tab') === 'gewicht') { goto('/koerper', { replace: true }); return; } // Gewicht ist jetzt unter „Körper“
 		if (q.get('tab') === 'export') { goto('/einstellungen/daten#export', { replace: true }); return; }
 		tab = TABS.some((t) => t[0] === q.get('tab')) ? q.get('tab') : 'woche';
-		if (q.get('u')) exPick = q.get('u');
+		if (q.get('u')) { exPick = q.get('u'); sheetWithPage(true); }
 		if (q.get('g')) cDev = q.get('g');
 		const per = parsePeriod(q.get('z'), q.get('d'));
 		pKind = per.kind;

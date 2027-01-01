@@ -108,7 +108,7 @@ export function glowWhen(node, param) {
 /**
  * Licht am Rand einer Karte, einmal (stroke-dashoffset einer SVG-Linie über dem Rand). mode 'run' = ein Lichtstück
  * läuft einmal herum (D3 b), 'two' = zwei Lichter gegenläufig (D10 b), 'fill' = der Rand füllt sich und blendet aus.
- * Reduziert bzw. ohne Web Animations: der Rand leuchtet nur kurz (glowOnce). Baustein für E3 (noch ohne Einsatz).
+ * Reduziert bzw. ohne Web Animations: der Rand leuchtet nur kurz (glowOnce). Einsatz: Start.
  */
 export function traceBorder(el, { mode = 'run', ms = 1000, delay = 0, color = 'var(--primary)' } = {}) {
 	if (!el) return () => {};

@@ -132,3 +132,18 @@ test('Plan teilen: Bild zuerst, Text als zweite Wahl; Routine aus dem Editor-Men
 	await r.getByRole('radio', { name: 'Als Text' }).click();
 	await expect(r.locator('[data-plan-text]')).toContainText(/^Ganzkörper · Kraft\nKraft · ca\. \d+ min\n/);
 });
+
+// 1. 1. 2027: „Zurück“ schließt ein selbst geöffnetes Sheet; kam es mit der Seite (Link oben), führt es zur Herkunft
+test('Verlauf: Zurück-Geste schließt die aus der Liste geöffnete Übung und bleibt auf der Seite', async ({ page }) => {
+	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions([{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) } });
+	await login(page);
+	await page.locator('nav.tabbar').getByRole('link', { name: 'Verlauf' }).click();
+	await page.getByRole('tab', { name: 'Übungen' }).click();
+	await page.getByRole('button', { name: /^Beinpresse/ }).click();
+	await expect(sheet(page, 'Beinpresse')).toBeVisible();
+	await page.goBack();
+	await expect(sheet(page, 'Beinpresse')).toHaveCount(0);
+	await expect(page).toHaveURL(/\/verlauf\?tab=uebung$/);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/$/);
+});

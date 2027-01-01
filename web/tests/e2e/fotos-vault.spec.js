@@ -239,8 +239,11 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
 			await page.goto('/koerper/fotos');
 			await addPhoto(page);
 			await expect.poll(() => db.photos.length).toBe(1);
+			// Seite erst weg: Eine noch laufende Abfrage des Kontos holte sonst schon den neuen Schlüssel, das Gerät wäre
+			// dann beim Öffnen gesperrt („Entsperren“), statt den fremden Schlüssel erst hier zu sehen
+			await page.goto('about:blank');
 			db.user.crypt = { ...VEC.crypt, kid: OTHER_KID };
-			await page.reload();
+			await page.goto('/koerper/fotos');
 			await expect(tiles(page).first().getByText('Nicht mehr lesbar')).toBeVisible();
 			db.user.crypt = VEC.crypt;
 			await page.evaluate(() => new Promise((r) => { const d = indexedDB.deleteDatabase('tl-vault'); d.onsuccess = d.onerror = d.onblocked = () => r(); }));

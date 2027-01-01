@@ -615,3 +615,21 @@ test('Modul ohne Importe, ohne Netz und ohne Klartext-Ablage', () => {
 	// Schlüssel mit extractable true nur vorübergehend: generateDek und importDek(…, true)
 	assert.equal((SRC.match(/generateKey\(/g) || []).length, 1);
 });
+
+test('vaultKey: gelöscht, während er noch geladen wird, taucht er nicht wieder auf (das Gerät bliebe scheinbar entsperrt)', async () => {
+	const before = globalThis.indexedDB;
+	const { key, crypt } = await v.createVault({ uid: UID, passphrase: PASS, iter: v.KDF_ITER_MIN });
+	try {
+		for (let steps = 0; steps < 12; steps++) { // so viele Schritte beginnt das Laden nach dem Löschen
+			globalThis.indexedDB = fakeIdb();
+			await v.keyStore().put(UID, { kid: crypt.kid, key });
+			const m = await import(`../../src/lib/vaultKey.js?lauf=${steps}`);
+			const dropped = m.dropVaultKey(UID, crypt.kid);
+			for (let i = 0; i < steps; i++) await new Promise((r) => setImmediate(r));
+			await Promise.all([m.loadVaultKey(UID), dropped]);
+			assert.equal(m.vaultKey(UID), null, `${steps} Schritte`);
+		}
+	} finally {
+		globalThis.indexedDB = before;
+	}
+});

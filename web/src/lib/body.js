@@ -2,6 +2,7 @@ import { userField } from './userField.js';
 import { dayKey } from './phase.js';
 import { readProfile, saveProfile, profileField } from './profile.js';
 import { csvCell } from './csv.js';
+import { realDay } from './dates.js';
 
 // Körperdaten am Konto (users.body_log): ein Eintrag je Tag, neuester zuletzt.
 // { date: 'YYYY-MM-DD', kg?, fat?, waist?, chest?, arm?, hip?, thigh? } – jeder Wert optional.
@@ -17,7 +18,6 @@ export const MEASURES = [
 ];
 export const MEASURE = Object.fromEntries(MEASURES.map((m) => [m.key, m]));
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const round1 = (v) => Math.round(v * 10) / 10;
 
 /**
@@ -39,7 +39,7 @@ export function measureValue(key, v) {
 }
 
 function cleanEntry(e) {
-	if (!e || !DATE.test(e.date)) return null;
+	if (!e || !realDay(e.date)) return null;
 	const out = { date: e.date };
 	for (const m of MEASURES) {
 		const v = measureValue(m.key, e[m.key]);
@@ -89,7 +89,7 @@ const keyOf = (date) => (typeof date === 'string' ? date : dayKey(date));
  */
 export function withEntry(log, date, values) {
 	const d = keyOf(date);
-	if (!DATE.test(d)) return log;
+	if (!realDay(d)) return log;
 	const prev = log.find((e) => e.date === d) || { date: d };
 	const next = { ...prev };
 	for (const [k, v] of Object.entries(values)) {

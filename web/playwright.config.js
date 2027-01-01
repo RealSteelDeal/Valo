@@ -20,7 +20,8 @@ export default defineConfig({
 	workers: process.env.CI ? 2 : undefined,
 	// CI: Dauer je Test als Datei (Code-Review 23. 12. 2026, TEST-07), damit sichtbar ist, wo die E2E-Zeit bleibt und
 	// welche Tests erst im Wiederholungslauf grün sind. Der Job legt sie als Artefakt `e2e-dauer-<n>` ab.
-	reporter: process.env.CI ? [['dot'], ['json', { outputFile: 'e2e-dauer.json' }]] : undefined,
+	// checked-reporter: grün ohne eine ausgeführte Prüfung gilt als Fehler.
+	reporter: [...(process.env.CI ? [['dot'], ['json', { outputFile: 'e2e-dauer.json' }]] : [['list']]), ['./tests/helpers/checked-reporter.js']],
 	use: {
 		baseURL: 'http://127.0.0.1:4173',
 		serviceWorkers: 'block'

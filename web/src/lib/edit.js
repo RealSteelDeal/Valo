@@ -64,7 +64,7 @@ export function toLocalInput(iso) {
 export const fromLocalInput = (v) => new Date(v).toISOString();
 
 /** Reihenfolge der Übungen wie in der Vorlage, sonst alphabetisch. */
-function exerciseOrder(tpl, _exercises) {
+function exerciseOrder(tpl) {
 	const keys = (tpl?.blocks || []).flatMap((b) => b.items.map((i) => i.exercise));
 	return (a, b) => {
 		const ia = keys.indexOf(a.key);
@@ -109,7 +109,7 @@ function groupSets(sets, exercises, tpl) {
 		groups[s.key].sets.push(row);
 	}
 	for (const g of Object.values(groups)) g.tracking = recordedTracking(g.tracking, raw[g.key]);
-	return Object.values(groups).sort(exerciseOrder(tpl, exercises));
+	return Object.values(groups).sort(exerciseOrder(tpl));
 }
 
 // Ablauf der Einheit: Aufwärmen, Hauptteil, Cool-down.

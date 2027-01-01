@@ -126,7 +126,7 @@ Aussagen wie „Feiern steigert die Motivation“ oder „variable Belohnung bin
 | Timer-Ring | `einheit/+page.svelte:1628` | nur im Stillstand `stroke-dasharray` 300 ms, solange er läuft ohne Transition | | |
 | Fortschrittsbalken | `einheit/+page.svelte:989/1515` | `transition: width .3s` (**Layout-Eigenschaft**) | | `:1706` ohne Transition |
 | Pausenbalken | `einheit/+page.svelte:1260–1271` | Breite im 500-ms-Takt (`setInterval` `:952–961`), **springt** | | |
-| Wochenkarte Startseite | `web/src/routes/+page.svelte:258/263`, `lib/components/ui/progress/progress.svelte` | Balken über `transform: translateX`, ohne Transition (springt) | | |
+| Wochenkarte Startseite | `web/src/routes/+page.svelte:258/263`, (Baustein `progress` seit 1. 1. 2027 entfernt) | Balken über `transform: translateX`, ohne Transition (springt) | | |
 
 ### 3.3 Was heute still ist
 

@@ -28,8 +28,8 @@
 	import { knownEntries, cachedStatsData, loadStatsData, STATS_FRESH_MS, buildActivities } from './stats.js';
 	import { readActivityQueue, readUploadedActivities, recentActivityUploads } from './activityOutbox.js';
 	import {
-		progress, pauseSpans, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
-		changePauses, revertPauses, weekdayDay, BREAK_MAX_DAYS
+		progress, pausedDays, breakGoal, breakBounds, breakAllowed, addBreak, changeBreakEnd, endBreak, dropBreak,
+		changePauses, revertPauses, UNDO_JOINED, weekdayDay, BREAK_MAX_DAYS
 	} from './progressField.js';
 	import { sollMinutes } from './goal.js';
 	import { pauseSuggestions, missedKraft, trainedDays, hasTrained, slotsIn, slotsText, spanText, spanShort, offFor } from './pause.js';
@@ -90,7 +90,7 @@
 	const rangeTrained = $derived(!!(from && to && hasTrained(trained, from, to)));
 	const rangeOk = $derived(!!(from && to && !rangeTrained && breakAllowed(prog, from, to, now)));
 	// Grund: bei einer neuen bzw. verlängerten Pause, vorbelegt mit dem Grund der laufenden
-	const spanReason = $derived(sug.span ? reasonOf(notes, sug.span.from) : '');
+	const spanReason = $derived(sug.span ? reasonOf(notes, sug.span.from, sug.span.to) : '');
 	$effect(() => { if (open) reason = spanReason; });
 	const askReason = $derived(reasonOn && (view === 'range' || (!!chosen && chosen.kind !== 'end' && chosen.kind !== 'drop')));
 
@@ -109,20 +109,21 @@
 	}
 
 	// `start`: Beginn der Pause, deren Grund gilt; Gründe zu Pausen, die es danach nicht mehr gibt, fallen weg
-	function save(fn, text, start = '', why = '') {
+	function save(fn, text, start = '', why = '', end = start) {
 		const at = new Date();
 		const change = changePauses((p) => fn(p, at));
 		if (!change) return;
-		const keep = new Set(pauseSpans(progress.get()).map((p) => p.from));
-		const notesBefore = reasonOn || why === '' ? setReason(start, why, keep) : null;
+		const keep = { has: pausedDays(progress.get()) };
+		const notesBefore = reasonOn || why === '' ? setReason(start, why, keep, end) : null;
 		onclose?.();
 		ondone?.(text, () => {
-			revertPauses(change);
-			if (notesBefore) restoreNotes(notesBefore, start);
+			if (!revertPauses(change)) return ondone?.(UNDO_JOINED);
+			if (notesBefore) restoreNotes(notesBefore, start, end);
 		});
 	}
 	const off = (f, t) => offFor(ctx, f, t);
 	function go() {
+		if (!open) return; // zweiter Tipp, während das Sheet schon schließt
 		if (view === 'range') {
 			if (!rangeOk) return;
 			const [f, t] = [from, to];
@@ -131,9 +132,9 @@
 		const it = chosen;
 		if (!it) return;
 		const span = sug.span;
-		if (it.kind === 'extend') return save((p, at) => changeBreakEnd(p, span, it.to, off(span.from, it.to), at), `Pause verlängert bis ${weekdayDay(it.to)}`, span.from, reason);
-		if (it.kind === 'end') return save((p, at) => endBreak(p, span, at, off), 'Pause beendet, ab heute gilt dein Plan', span.from, spanReason);
-		if (it.kind === 'drop') return save((p) => dropBreak(p, span), 'Geplante Pause gelöscht', span.from, '');
+		if (it.kind === 'extend') return save((p, at) => changeBreakEnd(p, span, it.to, off(span.from, it.to), at), `Pause verlängert bis ${weekdayDay(it.to)}`, span.from, reason, span.to);
+		if (it.kind === 'end') return save((p, at) => endBreak(p, span, at, off), 'Pause beendet, ab heute gilt dein Plan', span.from, spanReason, span.to);
+		if (it.kind === 'drop') return save((p) => dropBreak(p, span), 'Geplante Pause gelöscht', span.from, '', span.to);
 		save((p, at) => addBreak(p, { from: it.from, to: it.to, off: off(it.from, it.to) }, at), it.from < today ? `Pausiert: ${spanText(it.from, it.to)}` : `Pause ${spanText(it.from, it.to)}`, it.from, reason);
 	}
 	const goLabel = $derived.by(() => {

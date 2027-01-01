@@ -17,4 +17,4 @@ export function holdRoundLabel(it, r) {
 }
 
 /** Restsekunden einer laufenden Runde (aufgerundet, nie unter 0). */
-export const holdLeft = (startedAt, seconds, now) => Math.max(0, Math.ceil(seconds - (now - startedAt) / 1000));
+export const holdLeft = (startedAt, seconds, now) => Math.max(0, Math.min(seconds, Math.ceil(seconds - (now - startedAt) / 1000)));

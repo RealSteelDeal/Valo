@@ -20,6 +20,7 @@
 	import { holder } from '$lib/gesture';
 	import { listFlip, listIn, listOut } from '$lib/motion';
 	import BottomSheet from '$lib/BottomSheet.svelte';
+	import { openSheet, closeOpenSheet } from '$lib/leaveGuard.svelte';
 	import ExerciseForm from '$lib/ExerciseForm.svelte';
 	import ExerciseSheet from '$lib/ExerciseSheet.svelte';
 	import ExerciseThumb from '$lib/ExerciseThumb.svelte';
@@ -154,9 +155,15 @@
 		goto('', { shallow: true, state: { tile: k } });
 	}
 	// Gruppe beginnt oben, „Zurück“ führt an dieselbe Stelle der Kacheln (SvelteKit 3 stellt sie bei `shallow` nicht wieder her)
-	let tilesY = 0, tileOpen = false;
+	let tilesY = 0, tileOpen = false, lastTile = '';
 	$effect(() => {
 		if (!!tile === tileOpen) return;
+		// „Zurück“ bei offenem Sheet schließt auch hier nur das Sheet: Flache Schritte meldet SvelteKit `beforeNavigate` nicht
+		if (tileOpen && !page.state?.tile && openSheet()?.dataset.state === 'open') {
+			goto('', { shallow: true, state: { tile: lastTile } }).then(closeOpenSheet);
+			return;
+		}
+		lastTile = tile;
 		tileOpen = !!tile;
 		window.scrollTo(0, tileOpen ? 0 : tilesY);
 	});

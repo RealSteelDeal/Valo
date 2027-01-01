@@ -9,6 +9,7 @@
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import SettingRow from './SettingRow.svelte';
 	import Message from './Message.svelte';
+	import PermissionCard from './PermissionCard.svelte';
 	import OkText from './OkText.svelte';
 	import { readStudio, setStudioOn, savePlace, forgetPlace, placeFrom, studioStatus, accuracyText, SAVE_ACCURACY_M } from './studio.js';
 	import { placeSupported, placeNative, placeAuth, requestPlace, locateForSave, fullAccuracy, resetStudioCheck } from './place.js';
@@ -126,17 +127,7 @@
 	<div class="card sx" data-testid="studio-erkennung">
 		<SettingRow title="Studio-Erkennung" help="Erkennt beim Öffnen der App, ob du im Studio bist, und bietet den Start an. Der Standort bleibt auf diesem Gerät." checked={studio.on || explain} onchange={(e) => toggle(e.currentTarget.checked)} />
 		{#if explain}
-			<div class="explain" role="group" aria-label="Im Studio erkennen">
-				<MapPin aria-hidden="true" />
-				<div class="body">
-					<b>Im Studio erkennen</b>
-					<p>Nur beim Öffnen der App. Der Standort bleibt auf diesem Gerät und wird nie gesendet.</p>
-					<div class="acts">
-						<button onclick={proceed}>Weiter</button>
-						<button class="tl-textbtn" onclick={() => (explain = false)}>Später</button>
-					</div>
-				</div>
-			</div>
+			<PermissionCard icon={MapPin} title="Im Studio erkennen" text="Nur beim Öffnen der App. Der Standort bleibt auf diesem Gerät und wird nie gesendet." onproceed={proceed} onlater={() => (explain = false)} />
 		{/if}
 		{#if studio.on}
 			{#if status}<p class="mute" data-testid="studio-status">{status}</p>{/if}
@@ -176,8 +167,4 @@
 	.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 	.acts button { gap: 6px; }
 	.acts button :global(svg) { width: 18px; height: 18px; flex: none; }
-	.explain { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
-	.explain > :global(svg) { width: 22px; height: 22px; flex: none; color: var(--icon, var(--muted-foreground)); margin-top: 2px; }
-	.explain .body { display: grid; gap: 6px; min-width: 0; }
-	.explain b { font-size: var(--fs-base); }
 </style>

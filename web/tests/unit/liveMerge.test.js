@@ -33,7 +33,7 @@ test('mergeLive: dieselbe Übung verschieden geändert = Konflikt; prefer entsch
 	assert.deepEqual(mergeLive(base, local, remote, { prefer: 'local' }).conflicts, []);
 });
 
-test('mergeLive: flüchtige Teile (Schritt, Pause, Uhr, Timer) ohne Rückfrage, der neuere gewinnt', () => {
+test('mergeLive: flüchtige Teile (Schritt, Pause, Uhr, Timer) ohne Rückfrage, der Stand vom Server gilt', () => {
 	const local = clone(base); local.step = 3; local.rest = { until: 5 }; local.timers.t1 = { left: 30 };
 	const remote = clone(base); remote.step = 2; remote.rest = { until: 9 }; remote.timers.t1 = { left: 10 };
 	const r = mergeLive(base, local, remote);
@@ -41,7 +41,6 @@ test('mergeLive: flüchtige Teile (Schritt, Pause, Uhr, Timer) ohne Rückfrage, 
 	assert.equal(r.state.step, 2);
 	assert.deepEqual(r.state.rest, { until: 9 });
 	assert.equal(r.state.timers.t1.left, 10);
-	assert.equal(mergeLive(base, local, remote, { remoteNewer: false }).state.step, 3);
 });
 
 test('mergeLive: Abschluss je Feld, gleicher Wert ist kein Konflikt, gelöschte Schlüssel bleiben gelöscht', () => {

@@ -352,7 +352,8 @@ export function clearPending(clientId) {
 
 /** Einheiten, die für die Importe in Frage kommen: Server (ab 6 h vor dem ältesten Import) und Outbox. */
 async function candidatesFor(imports) {
-	const earliest = Math.min(...imports.map((i) => ms(i.from)));
+	const earliest = Math.min(...imports.map((i) => ms(i.from)).filter(Number.isFinite)); // ein unlesbarer bräche sonst alle ab
+	if (!Number.isFinite(earliest)) return [];
 	const since = new Date(earliest - 6 * 3600 * 1000).toISOString().replace('T', ' ');
 	const server = await pb.collection('sessions').getFullList({
 		filter: pb.filter('started >= {:t}', { t: since }),

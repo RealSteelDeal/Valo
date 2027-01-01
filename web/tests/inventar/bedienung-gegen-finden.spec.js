@@ -4,7 +4,7 @@
 // Start: npx playwright test -c playwright.bedienung.config.js tests/inventar/bedienung-gegen-finden.spec.js --reporter=line
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetSessions, startRoutine, goToStep, endTraining } from '../helpers/mock-api.js';
+import { discardTraining, mockApi, login, presetRoutines, presetSessions, startRoutine, goToStep, endTraining } from '../helpers/mock-api.js';
 import { SETTINGS_PAGES } from '../../src/lib/settingsRoutes.js';
 
 const OUT = 'build-stats/bedienung/gegen-finden';
@@ -108,7 +108,7 @@ test('K Komplexität je Bildschirm', async ({ page }) => {
 	}
 	await page.goto('/');
 	await startRoutine(page);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	res['einheit-schritt1'] = await count(page);
 	await shot(page, 'k-einheit-schritt1');
 	await goToStep(page, 'Beinpresse');
@@ -120,7 +120,7 @@ test('K Komplexität je Bildschirm', async ({ page }) => {
 	await shot(page, 'k-einheit-menue-uebung');
 	await page.keyboard.press('Escape');
 	await page.waitForTimeout(400);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 	res['einheit-steuerung'] = await count(page, 'sheet');
 	await shot(page, 'k-einheit-steuerung');
 	await page.keyboard.press('Escape');
@@ -153,7 +153,7 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	// E10/E19: in der Einheit. Wo ist „Verwerfen“, „Übung hinzufügen“, „Beenden“?
 	await page.goto('/');
 	await startRoutine(page);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).waitFor();
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).waitFor();
 	const e1 = await visibleText(page);
 	await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
 	const ov = await page.getByRole('dialog', { name: 'Übersicht' }).innerText();
@@ -166,7 +166,7 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	const more = await page.getByRole('dialog').innerText();
 	await page.keyboard.press('Escape');
 	await page.waitForTimeout(400);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+	await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 	const ctl = await page.getByRole('dialog').innerText();
 	await shot(page, 'f-e19-steuerung');
 	await page.keyboard.press('Escape');
@@ -206,9 +206,7 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	rec({ id: 'M1b', task: 'Puls im Abschluss', pulsSichtbarOhneAufklappen: /Ø Puls/.test(fin), akkordeons: await page.locator('main details').count() });
 	await page.getByRole('button', { name: 'Zurück zur Einheit' }).click().catch(() => {});
 	await page.waitForTimeout(300);
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await discardTraining(page);
 	await page.waitForURL(/\/$/).catch(() => {});
 
 	// Z4 Gewichtsschritt und Scheiben: in den Einstellungen?
@@ -255,18 +253,16 @@ test('F Finden: Suchwege mit Tippzählung', async ({ page }) => {
 	// K1 korrigieren: Einträge-Akkordeon
 	rec({ id: 'K1', task: 'Gewicht eines früheren Tags korrigieren', eintraegeZugeklappt: await page.locator('details#eintraege').evaluate((d) => !d.open).catch(() => null) });
 
-	// P1 Wochenplan: Tag antippen → „Ändern“ → Sheet
+	// P1 Wochenplan: Tag antippen → Sheet
 	await page.goto('/plan');
 	await page.waitForTimeout(700);
 	await page.locator('[data-week] li[data-day] .dbtn').nth(2).click();
 	await page.waitForTimeout(200);
-	const detail = await page.locator('[data-detail]').innerText().catch(() => '');
-	await page.locator('[data-detail] button').click();
 	await page.waitForTimeout(500);
 	const daySheet = await page.getByRole('dialog').innerText().catch(() => '');
 	await shot(page, 'f-p1-tag-sheet');
 	await page.keyboard.press('Escape');
-	rec({ id: 'P1', task: 'Ruhetag zum Trainingstag machen', detailzeile: detail.replace(/\s+/g, ' '), sheet: daySheet.replace(/\s+/g, ' ').slice(0, 220), speichern: 'sofort je Antippen, Rückgängig im Hinweis', taps: 3 });
+	rec({ id: 'P1', task: 'Ruhetag zum Trainingstag machen', sheet: daySheet.replace(/\s+/g, ' ').slice(0, 220), speichern: 'sofort je Antippen, Rückgängig im Hinweis', taps: 2 });
 
 	// S3 Woche umplanen: nur am Dienstag nach verpasstem Montag sichtbar
 	save('finden', out);

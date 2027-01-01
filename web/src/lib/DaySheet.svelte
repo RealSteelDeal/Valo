@@ -132,7 +132,7 @@
 	const headLine = $derived(slot ? [nameOf(slot, dayLong(d)) === KIND[slot.kind] ? '' : nameOf(slot, dayLong(d)), KIND[slot.kind], slot.entry.time, slot.bonus ? 'Bonus' : 'zählt zum Soll', slot.routine && minutes ? `ca. ${approxMin(minutes(slot.routine))} min` : ''].filter(Boolean).join(' · ') : '');
 </script>
 
-<BottomSheet {open} {onclose} {title} dirty={dirty} onback={step !== 'day' ? backToDay : undefined}>
+<BottomSheet {open} {onclose} {title} dirty={dirty} backAsks onback={step !== 'day' ? backToDay : undefined}>
 	{#if d}
 		<div class="dsheet" data-testid="day-sheet" data-day={d.key}>
 			{#if step === 'day'}

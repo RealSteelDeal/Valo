@@ -528,6 +528,7 @@
 		addEventListener('online', on);
 		addEventListener('offline', off);
 		startEmpty = profileEmpty(readProfile(profileField.get()));
+		let alive = true;
 		(async () => {
 			if (online) {
 				catalog = await loadCatalog();
@@ -538,7 +539,7 @@
 			mode = restart || ownNow ? 'restart' : 'first';
 			// Neustart mit eigener Kraft-Routine: Abgleich mit den Trainings statt neuem Plan (Konzept 4.6, U5)
 			if (mode === 'restart' && !newPlan && hasOwnKraft(routines(catalog.templates))) {
-				goto(UPDATE_PATH, { replace: true });
+				if (alive) goto(UPDATE_PATH, { replace: true });
 				return;
 			}
 			let st = readConsent();
@@ -553,6 +554,7 @@
 			ready = true;
 		})();
 		return () => {
+			alive = false;
 			offs.forEach((f) => f());
 			removeEventListener('online', on);
 			removeEventListener('offline', off);

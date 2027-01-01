@@ -186,7 +186,8 @@
 				toast.show(text, undoable ? () => { onundo?.(); changePlan(prev, 'Wochenplan zurückgesetzt', false); } : null);
 			},
 			(e) => {
-				notify = { ...notify, plan: prev };
+				// der zuletzt bestätigte Stand, nicht `prev`: Scheiterte die Änderung davor auch, war der nie gespeichert (SEITEN-09)
+				notify = { ...notify, plan: readNotify().plan };
 				toast.show(failedText('Wochenplan nicht gespeichert', e));
 			}
 		);
@@ -256,15 +257,17 @@
 		if (from === to) return;
 		return saveOrder(move(own, from, to));
 	}
+	let orderChain = Promise.resolve(); // nacheinander wie changePlan
 	async function saveOrder(next) {
 		const snap = next.map((r) => ({ id: r.id, sort: r.sort }));
 		const prevSorts = Object.fromEntries(own.map((r) => [r.id, r.sort]));
 		next.forEach((r, i) => (r.sort = i + 1));
 		try {
-			await saveRoutineOrder(snap);
+			await (orderChain = orderChain.catch(() => {}).then(() => saveRoutineOrder(snap)));
 		} catch (e) {
 			for (const r of own) r.sort = prevSorts[r.id];
 			toast.show(failedText('Reihenfolge nicht gespeichert', e));
+			reload(); // ein Teil kann schon gespeichert sein
 		}
 	}
 	async function act(fn) {
@@ -504,10 +507,11 @@
 			history.replaceState(history.state, '', location.pathname);
 		}
 		const v = new URLSearchParams(location.search).get('v');
+		let alive = true;
 		const openOld = () => {
 			if (!v) return false;
 			const r = list.find((t) => baseKey(t.key) === v);
-			if (r) goto(`/plan/routine?id=${encodeURIComponent(r.id)}`, { replace: true });
+			if (r && alive) goto(`/plan/routine?id=${encodeURIComponent(r.id)}`, { replace: true });
 			return !!r;
 		};
 		if (!openOld()) {
@@ -555,6 +559,7 @@
 		const unPr = planRemind.on((v) => (prV = v));
 		const unOnb = onboarding.on((v) => (onbV = v));
 		return () => {
+			alive = false;
 			unOnb();
 			unCoach();
 			unTips();

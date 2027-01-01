@@ -13,23 +13,20 @@
 
 	let { kind = 'kraft', turn = 0, device = '', height = '300px', class: cls = '' } = $props();
 	let sex = $state(readProfile().sex);
-	let photo = $state(null);
 	/** @type {typeof import('./stockPhotos.js') | null} */
 	let mod = $state(null);
+	let broken = $state(null);
+	const photo = $derived(mod ? mod.heroPhoto(kind, sex, { turn, device }) : null);
 	onMount(() => {
 		const off = profileField.on((v) => (sex = readProfile(v).sex));
 		let live = true;
-		import('./stockPhotos.js').then((m) => {
-			if (!live) return;
-			mod = m;
-			photo = m.heroPhoto(kind, sex, { turn, device });
-		}).catch(() => {});
+		import('./stockPhotos.js').then((m) => { if (live) mod = m; }).catch(() => {});
 		return () => { live = false; off?.(); };
 	});
 </script>
 
 <span class="pb {cls}" style:--pb-h={height} aria-hidden="true">
-	{#if photo && mod}<img use:mod.photoSrc={{ photo, srcs: mod.heroSrcs(kind, { turn, device }) }} width={photo.w} height={photo.h} alt="" decoding="async" />{/if}
+	{#if photo && photo !== broken}<img use:mod.photoSrc={{ photo, srcs: mod.heroSrcs(kind, { turn, device }) }} width={photo.w} height={photo.h} alt="" decoding="async" onerror={() => (broken = photo)} />{/if}
 </span>
 
 <style>

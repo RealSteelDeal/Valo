@@ -49,6 +49,8 @@ export function sheetDrag(node, onDismiss, canDismiss = () => true) {
 	};
 
 	function start(e) {
+		// zweiter Finger während des Zugs: Das Sheet folgt weiter dem ersten, sonst bliebe es verschoben stehen (BAUST-02)
+		if (g?.drag && e.touches.length > 1) return;
 		const t = e.touches[0];
 		if (e.touches.length !== 1 || e.target.closest?.('input, textarea, select')) { g = null; return; }
 		g = { x: t.clientX, y: t.clientY, top: node.scrollTop <= 0, drag: false, off: 0, samples: [] };
@@ -80,6 +82,7 @@ export function sheetDrag(node, onDismiss, canDismiss = () => true) {
 	}
 	function end(e) {
 		if (!g?.drag) { g = null; return; }
+		if (e.touches?.length) { g.y = e.touches[0].clientY - g.off; g.samples = []; return; } // ein Finger liegt noch und führt weiter, ohne Sprung
 		const { off, samples } = g;
 		g = null;
 		const h = node.offsetHeight;

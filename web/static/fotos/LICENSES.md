@@ -46,6 +46,7 @@ Alle Fotos stammen von Unsplash und stehen unter der Unsplash-Lizenz (https://un
 - `hero_ausdauer_f_15.webp` – „Frau läuft am See“, Foto: Jeremy Stewart, https://unsplash.com/photos/a-woman-running-down-a-road-next-to-a-lake-a3DjtwLJ-_Y · Unsplash-Lizenz
 - `hero_ausdauer_f_16.webp` – „Frau beim Joggen am Zaun“, Foto: Andrew Tanglao, https://unsplash.com/photos/woman-jogging-near-wire-fence-3I2vzcmEpLU · Unsplash-Lizenz
 - `hero_ausdauer_f_17.webp` – „Frau auf dem Air-Bike im Studio“, Foto: Gard Pro, https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-9xRrPIycOIc · Unsplash-Lizenz
+- `hero_ausdauer_f_18.webp` – „Frau beim Gehen mit Trinkflasche“, Foto: Emma, https://unsplash.com/photos/woman-walking-on-a-path-with-a-water-bottle-SwdQdZ_5ugw · Unsplash-Lizenz
 - `hero_ausdauer_m_1.webp` – „Mann läuft auf dem Laufband“, Foto: sour moha, https://unsplash.com/photos/a-man-running-on-a-treadmill-in-a-gym-_cUZkx0wTyM · Unsplash-Lizenz
 - `hero_ausdauer_m_2.webp` – „Mann am Rudergerät“, Foto: Grace Anne Bobadilla, https://unsplash.com/photos/a-man-exercising-on-a-rowing-machine-in-a-gym-ggIv3nJXx78 · Unsplash-Lizenz
 - `hero_ausdauer_m_3.webp` – „Mann auf dem Ergometer“, Foto: Intenza Fitness, https://unsplash.com/photos/a-man-riding-a-stationary-bike-on-a-white-background-HIIic7I5vo0 · Unsplash-Lizenz
@@ -59,6 +60,8 @@ Alle Fotos stammen von Unsplash und stehen unter der Unsplash-Lizenz (https://un
 - `hero_ausdauer_m_11.webp` – „Mann läuft im Wald“, Foto: Gard Pro, https://unsplash.com/photos/a-man-running-through-the-woods-in-a-blue-shirt-xs6J_nzM8T0 · Unsplash-Lizenz
 - `hero_ausdauer_m_12.webp` – „Mann läuft im Winter mit Kopfhörern“, Foto: Vitaly Gariev, https://unsplash.com/photos/man-wearing-headphones-running-outdoors-in-winter-a8SKzZ-N4rE · Unsplash-Lizenz
 - `hero_ausdauer_m_13.webp` – „Mann geht auf leerer Straße“, Foto: Francisco Gonzalez, https://unsplash.com/photos/man-walking-on-empty-road-ZRKBchjknbk · Unsplash-Lizenz
+- `hero_ausdauer_m_14.webp` – „Mann am Rudergerät im Studio“, Foto: Sergio Kian, https://unsplash.com/photos/a-man-riding-a-machine-in-a-gym-HL2w_WqlKdE · Unsplash-Lizenz
+- `hero_ausdauer_m_15.webp` – „Mann geht durch einen Bambuswald“, Foto: Marek Piwnicki, https://unsplash.com/photos/man-walks-through-a-sunlit-bamboo-forest-path-9o8P2yRk_W0 · Unsplash-Lizenz
 - `routine_kraft_f.webp` – „Frau beim Kurzhantel-Rudern“, Foto: Michael Faix, https://unsplash.com/photos/a-woman-working-out-in-a-gym-z9VbZ4tM3Zc · Unsplash-Lizenz
 - `routine_kraft_m.webp` – „Mann beim Bizepscurl mit Kurzhantel“, Foto: Luke Witter, https://unsplash.com/photos/a-man-holding-a-dumbbell-in-a-gym-k47w6BeapCs · Unsplash-Lizenz
 - `routine_kraft_x.webp` – „Mann und Frau beim Kettlebell-Schwung im Studio“, Foto: Vitaly Gariev, https://unsplash.com/photos/man-and-woman-performing-kettlebell-swings-in-gym-nLNOM0asvfI · Unsplash-Lizenz

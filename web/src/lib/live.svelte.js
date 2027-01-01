@@ -14,7 +14,8 @@ import { storeQuiet } from './storage.js';
 const KEY = 'tl-live';
 
 const load = () => {
-	try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+	// nur ein Objekt mit Startzeit ist eine Einheit (SYNC-13): Zahl, Text oder Liste ließen jede Seite scheitern
+	try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s === 'object' && s.startedAt ? s : null; } catch { return null; }
 };
 
 export const live = $state({ s: typeof localStorage !== 'undefined' ? load() : null });
@@ -49,7 +50,7 @@ export function replaceLive(state) {
 }
 
 /** Kennung einer laufenden Einheit, Form wie `newClientId` in outbox.js (Startzeit + Zufall). */
-export const newSid = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6);
+export const newSid = (startedIso) => String(startedIso).replace(/[^0-9]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 
 /**
  * routine: Vorlage aus dem Katalog; `phaseKey` nur für Vorlagen im Format 1 (Phasen).
@@ -126,5 +127,5 @@ export function discardSession({ saved = false } = {}) {
 	hooks.end?.(sid, { saved, at: new Date().toISOString() });
 }
 
-export const elapsedSec = (clock, now) => Math.round(clock.acc + (clock.since ? (now - clock.since) / 1000 : 0));
-export const timerLeft = (t, now) => Math.max(0, t.left - (t.since ? (now - t.since) / 1000 : 0));
+export const elapsedSec = (clock, now) => Math.round(clock.acc + (clock.since ? Math.max(0, now - clock.since) / 1000 : 0));
+export const timerLeft = (t, now) => Math.max(0, t.left - (t.since ? Math.max(0, now - t.since) / 1000 : 0));
