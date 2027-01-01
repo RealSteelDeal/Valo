@@ -176,23 +176,31 @@
 
 	// A1 c: Seitenwechsel gleitet (View Transition, motion.js); Tab ↔ Tab, popstate und ohne Unterstützung sofort.
 	// Momente einer Seite laufen nicht auf der nächsten weiter (Endzustand).
+	// Zurück, während der Wechsel davor noch auf seine Bewegung wartet: erst den abschließen, sonst setzt SvelteKit die
+	// alte Seite nachträglich über die neue (Adresse stimmt, Seite nicht).
+	let changing = null;
 	onNavigate((nav) => {
 		if (shallowGoto(nav)) return;
+		const before = changing;
+		if (!nav.willUnload) {
+			const mine = nav.complete.catch(() => {}).then(() => { if (changing === mine) changing = null; });
+			changing = mine;
+		}
 		sheetsLeave(nav);
 		moments.clear();
 		// Korrektur A40: ein Seitentitel aus <svelte:head> bliebe sonst auf der nächsten Seite stehen; Seiten mit eigenem
 		// Titel setzen ihn beim Einhängen danach neu.
 		document.title = APP_NAME;
 		// Pflicht- bzw. Einmal-Bildschirm aus checkGate bzw. nach dem Anmelden: steht sofort da, statt hereinzugleiten
-		if (nav.type === 'goto' && nav.to?.url.pathname.replace(/\/$/, '') === '/einwilligung') return;
+		if (nav.type === 'goto' && nav.to?.url.pathname.replace(/\/$/, '') === '/einwilligung') return before;
 		const dir = reducedMotion() ? null : navTransition({ from: nav.from?.url.pathname, to: nav.to?.url.pathname, type: nav.type, willUnload: nav.willUnload, supported: canViewTransition() });
-		if (!dir) return;
+		if (!dir) return before;
 		const root = document.documentElement;
 		root.dataset.vt = dir;
 		if (authed && tabsStay(nav.from.url.pathname, nav.to.url.pathname)) root.dataset.vtTabs = '';
 		return new Promise((resolve) => {
 			// Eine abgebrochene Navigation lässt nav.complete zurückweisen: abfangen, sonst „Uncaught (in promise)“.
-			const vt = document.startViewTransition(async () => { resolve(); await nav.complete.catch(() => {}); });
+			const vt = document.startViewTransition(async () => { await before; resolve(); await nav.complete.catch(() => {}); });
 			const done = () => { if (root.dataset.vt === dir) { delete root.dataset.vt; delete root.dataset.vtTabs; } };
 			vt.finished.then(done, done);
 		});
