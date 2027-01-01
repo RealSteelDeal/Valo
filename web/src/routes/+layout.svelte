@@ -24,6 +24,7 @@
 	import '$lib/exNotes';
 	import '$lib/plates';
 	import '$lib/loadsteps';
+	import '$lib/liftGoals';
 	import '$lib/remindLead';
 	import '$lib/weighRemind';
 	import '$lib/planRemind';

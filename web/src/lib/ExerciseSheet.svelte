@@ -8,12 +8,18 @@
 	history(): bekannte Einheiten (Auswertungs-Cache plus Outbox, geht ohne Netz); onnote(key, text): speichert die
 	geänderte Notiz beim Schließen (mit Rückgängig-Hinweis der Seite), sonst speichert das Sheet still; onreview(key):
 	„Alte Einträge prüfen“ (L-E05) im Reiter Verlauf, nur wo die Übung Kandidaten hat.
+	Seit 1. 1. 2027 steht über den Bestwerten die Ziel-Karte; ihr Formular ersetzt den Inhalt des Sheets (links oben „Zurück“).
 -->
 <script>
 	import BottomSheet from './BottomSheet.svelte';
 	import ExerciseInfo from './ExerciseInfo.svelte';
 	import ExerciseTrend from './ExerciseTrend.svelte';
 	import ExerciseRecords from './ExerciseRecords.svelte';
+	import LiftGoalCard from './LiftGoalCard.svelte';
+	import LiftGoalForm from './LiftGoalForm.svelte';
+	import UndoToast from './UndoToast.svelte';
+	import { toaster } from './toast.svelte.js';
+	import { liftGoals, setLiftGoal } from './liftGoals.js';
 	import LockedNote from './LockedNote.svelte';
 	import { tick } from 'svelte';
 	import { space } from './motion.js';
@@ -35,15 +41,40 @@
 	let active = $state('anleitung');
 	let note = $state('');
 	let locked = $state(false);
+	let goals = $state(liftGoals.get());
+	let goalEdit = $state(false);
+	let goalDirty = $state(false);
+	const toast = toaster();
+	$effect(() => liftGoals.on((v) => (goals = v)));
+	const goal = $derived(goals[ex?.key] ?? null);
+	async function closeGoal() {
+		goalEdit = false;
+		goalDirty = false;
+		await tick();
+		(document.querySelector('#ex-panel [data-goal-edit]') ?? document.getElementById('ex-tab-bestwerte'))?.focus({ preventScroll: true });
+	}
+	function saveGoal(next) {
+		const { key } = ex;
+		const prev = goal;
+		goals = setLiftGoal(key, next);
+		if (next) toast.clear();
+		else toast.show('Ziel entfernt', () => (goals = setLiftGoal(key, prev)));
+		closeGoal();
+	}
 	let wasOpen = null;
 	$effect(() => {
 		const key = current?.key ?? null;
-		if (current && wasOpen !== current) {
+		// gleiche Übung aus einem nachgeladenen Katalog: offenes Formular, Reiter und Notiz bleiben
+		const id = current ? current.key || current.name : null;
+		if (!current) toast.clear();
+		if (current && wasOpen !== id) {
 			active = TABS.some(([id]) => id === tab) && current.key && current.kind === 'kraft' ? tab : 'anleitung';
 			note = current.key ? noteFor(key) : '';
 			locked = exNotes.locked();
+			goalEdit = false;
+			goalDirty = false;
 		}
-		wasOpen = current;
+		wasOpen = id;
 	});
 	// reaktiv: im Verlauf kommen die Daten erst nach dem Öffnen über `u=` an
 	const entries = $derived(ex?.key ? history() || [] : []);
@@ -80,8 +111,10 @@
 	const dayText = (d) => d.toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
 </script>
 
-<BottomSheet open={!!current} onclose={close} title={ex?.name ?? ''} class="exsheet">
-	{#if ex}
+<BottomSheet open={!!current} onclose={close} title={goalEdit ? `Ziel: ${ex?.name ?? ''}` : (ex?.name ?? '')} onback={goalEdit ? closeGoal : undefined} dirty={goalEdit && goalDirty} backAsks class="exsheet">
+	{#if ex && goalEdit}
+		<LiftGoalForm {ex} {entries} {goal} bind:dirty={goalDirty} onsave={saveGoal} />
+	{:else if ex}
 		{#if tabbed}
 			<div class="extabs" role="tablist" aria-label="Übung">
 				{#each TABS as [id, label] (id)}
@@ -114,13 +147,16 @@
 					</label>
 				{/if}
 			{:else if worked}
+				<LiftGoalCard {ex} {entries} {goal} onedit={() => (goalEdit = true)} />
 				<ExerciseRecords {ex} {entries} />
 			{:else}
+				{#if goal}<LiftGoalCard {ex} {entries} {goal} onedit={() => (goalEdit = true)} />{/if}
 				<p class="mute">Noch keine Bestwerte. Nach der ersten Einheit mit {ex.name} stehen sie hier.</p>
 			{/if}
 		</div>
 	{/if}
 </BottomSheet>
+<UndoToast toast={toast.current} onundo={() => toast.undo()} />
 
 <style>
 	.extabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin: 0 0 14px; padding: 4px; background: var(--muted); border-radius: var(--radius-control); }

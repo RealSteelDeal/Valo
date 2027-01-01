@@ -285,7 +285,7 @@ Einstellungen → Konto → Deine Daten → „Daten exportieren“, nur online.
 2. `GET /api/account/export` (angemeldet, Rate-Limit 3 je Stunde, G) liefert als Stream:
    ```
    { format: "trainingslog-export", v: 1, exported_at, policy,
-     account: { id, email, name, created, notify, goal_log, phase_log, plates, load_steps, onboarding,
+     account: { id, email, name, created, notify, goal_log, phase_log, plates, load_steps, lift_goals, onboarding,
                 profile, body_log, coach, tips, ex_notes,            // Klartext, falls nicht E2E
                 crypt?, enc_*? },                                     // Bestandskonto mit E2E bzw. neue Konten
      consent_log: [...], sessions: [{ ..., set_logs: [...], cardio_logs: [...] }],

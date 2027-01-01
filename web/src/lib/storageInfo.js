@@ -52,6 +52,7 @@ export const STORAGE = [
 	{ key: 'tl-goal_log', store: 'local', scope: 'konto', purpose: 'Wochen-Soll im Verlauf.', until: ACCOUNT_GONE },
 	{ key: 'tl-plates', store: 'local', scope: 'konto', purpose: 'Verfügbare Scheiben und Scheiben-Übungen.', until: ACCOUNT_GONE },
 	{ key: 'tl-load_steps', store: 'local', scope: 'konto', purpose: 'Kleinster Gewichtsschritt je Übung.', until: ACCOUNT_GONE },
+	{ key: 'tl-lift_goals', store: 'local', scope: 'konto', purpose: 'Dein Ziel je Übung (Gewicht und Wdh, bei Zeit-Übungen Sekunden).', until: ACCOUNT_GONE },
 	{ key: 'tl-remind_lead', store: 'local', scope: 'konto', purpose: 'Wie früh die Erinnerung an die Einheit kommt.', until: ACCOUNT_GONE },
 	{ key: 'tl-plan_remind', store: 'local', scope: 'konto', purpose: 'Ob und wann die Erinnerung „Woche planen“ kommt und welche Woche zuletzt festgelegt ist.', until: ACCOUNT_GONE },
 	{ key: 'tl-weigh_remind', store: 'local', scope: 'konto', purpose: 'Ob, an welchen Tagen und um wie viel Uhr die Erinnerung ans Wiegen kommt (ohne Werte).', until: ACCOUNT_GONE },
