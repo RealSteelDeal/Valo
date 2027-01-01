@@ -67,6 +67,10 @@ jobs:
           ANALYZE: "1"
       - name: Bundle-Größe gegen bundle-budget.json
         run: node scripts/bundle-size.mjs
+      # Code-Review 23. 12. 2026, TEST-06 Stufe 2: wenige Wege gegen den echten Go-Server statt gegen den Mock
+      - run: npx playwright install --with-deps chromium
+      - name: App gegen den echten Server
+        run: npm run test:server
       - uses: actions/upload-artifact@v7
         if: always()
         with:

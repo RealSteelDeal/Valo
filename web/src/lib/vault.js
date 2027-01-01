@@ -520,7 +520,7 @@ async function closeConnection(idb, name) {
  * Ablage des nicht extrahierbaren DEK: IndexedDB `tl-vault`, Store `keys`, Schlüssel = uid, Wert `{ kid, key }`.
  * Rückfall (G): Fehlt IndexedDB oder lässt sich ein `CryptoKey` dort nicht ablegen (unbelegt für Safari/WKWebView),
  * hält der Schlüssel nur im Speicher und die App fragt nach jedem Kaltstart neu. `persistent` sagt, was gilt.
- * Kontodaten: Abmelden und Kontowechsel löschen die Datenbank (`clear`, Anbindung in `account.js` mit F-E3).
+ * Kontodaten: Abmelden und Kontowechsel löschen die Datenbank (`clear`, Anbindung in `accountApi.js`).
  */
 export function keyStore({ idb = globalThis.indexedDB, name = VAULT_DB, wait = CLEAR_WAIT_MS } = {}) {
 	const mem = new Map();

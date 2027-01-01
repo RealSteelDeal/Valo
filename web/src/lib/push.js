@@ -84,6 +84,11 @@ async function subscribeDevice(reg, still = null) {
 	await register(sub);
 }
 
+/** Schon zugestellte Mitteilungen schließen: Sie gehören dem bisherigen Konto (GEGEN-10). */
+async function closeShown(reg) {
+	try { for (const n of (await reg?.getNotifications?.()) || []) n.close(); } catch { /* nicht unterstützt */ }
+}
+
 export async function disablePush() {
 	const reg = await navigator.serviceWorker?.getRegistration();
 	const sub = await reg?.pushManager.getSubscription();
@@ -92,6 +97,7 @@ export async function disablePush() {
 	try { await sub?.unsubscribe(); } catch { /* bereits weg */ }
 	localStorage.removeItem(DEVICE);
 	localStorage.removeItem(LOST);
+	await closeShown(reg);
 }
 
 /**
@@ -103,8 +109,10 @@ export async function releaseDevice() {
 	// iPhone-App: Das Abo am Server gehört noch dem alten Konto; meldet sich hier ein anderes an, wandert es mit
 	// (gleiche Geräteadresse), bis dahin stellt Apple nach dem Abmelden nichts mehr zu.
 	if (isNative()) return Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
-	try { const reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch { /* kein Abo */ }
+	let reg;
+	try { reg = await navigator.serviceWorker?.getRegistration(); await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch { /* kein Abo */ }
 	try { localStorage.removeItem(DEVICE); localStorage.removeItem(LOST); } catch { /* gesperrt */ }
+	await closeShown(reg);
 }
 
 // Das Abo geht bei jedem Öffnen der App und danach höchstens einmal am Tag an den Server, auch bei gleicher Adresse:

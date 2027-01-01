@@ -219,6 +219,11 @@
 		"bytes": 32440,
 		"light": 84
 	},
+	"hero_ausdauer_f_18": {
+		"sha256": "4b6d2f73720d6b41e60716bbe3d6d66a28c05cf1d9f707139b8c1a31eb776362",
+		"bytes": 88780,
+		"light": 117
+	},
 	"hero_ausdauer_m_1": {
 		"sha256": "2f5677a857fd3894a9cca74ff370d86dc4c9dfca318f34f3a9158da035357539",
 		"bytes": 38302,
@@ -283,6 +288,16 @@
 		"sha256": "bd5c6d58bc2e34e3afc06d65189142b89fa59d84d80c188a71940bb6906428c0",
 		"bytes": 63266,
 		"light": 172
+	},
+	"hero_ausdauer_m_14": {
+		"sha256": "79f652f7957e1c329f84365430322cbc436fc6e3ced982cedf7abddf1b5cc104",
+		"bytes": 48588,
+		"light": 61
+	},
+	"hero_ausdauer_m_15": {
+		"sha256": "9424cf8a15c68be0e8315bbe7a6791f1621ef1ca53f2e67e44e037edbd47581a",
+		"bytes": 63780,
+		"light": 129
 	},
 	"routine_kraft_f": {
 		"sha256": "3870885751be59b3bc56b1f7be7a4177d7ce6833f48033a49a2901ef04e2ee52",

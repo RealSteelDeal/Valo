@@ -175,6 +175,7 @@
 		if (busy) return;
 		msg = '';
 		const key = mondayKey(monday);
+		const doneBefore = planRemind.get().done;
 		const markDone = () => planRemind.set({ ...planRemind.get(), done: key });
 		if (!dirty) {
 			markDone();
@@ -194,6 +195,7 @@
 			markDone();
 			passToast(`KW ${kw} festgelegt`, async () => {
 				await undo();
+				if (planRemind.get().done === key) planRemind.set({ ...planRemind.get(), done: doneBefore });
 			});
 			goto('/plan');
 		} catch (e) {

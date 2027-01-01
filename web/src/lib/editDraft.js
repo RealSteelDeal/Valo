@@ -32,7 +32,9 @@ export function pruneDrafts(now = Date.now()) {
 		for (let i = localStorage.length - 1; i >= 0; i--) {
 			const k = localStorage.key(i);
 			if (!k?.startsWith(DRAFT_PREFIX)) continue;
-			const d = JSON.parse(localStorage.getItem(k) || 'null');
+			// je Entwurf: Ein unlesbarer bräche sonst das Aufräumen für alle ab und bliebe für immer liegen
+			let d = null;
+			try { d = JSON.parse(localStorage.getItem(k)); } catch { /* unlesbar: weg */ }
 			if (!(d?.at > 0) || now - d.at > DRAFT_MAX_AGE) localStorage.removeItem(k);
 		}
 	} catch { /* nichts */ }

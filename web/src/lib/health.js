@@ -9,6 +9,7 @@ import { sessionEnergy } from './energy.js';
 
 const ENABLED = 'tl-health';
 const WRITTEN = 'tl-health-written';
+const writtenNow = new Set(); // Speicher voll: sonst entstünde beim nächsten Speichern ein zweites Workout (SW-22)
 
 const store = {
 	get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -49,10 +50,11 @@ export async function writeSession(entry, profile) {
 	const p = await plugin();
 	if (!p) return false;
 	const done = store.get(WRITTEN, []);
-	if (done.includes(entry.client_id)) return false;
+	if (done.includes(entry.client_id) || writtenNow.has(entry.client_id)) return false;
 	const payload = workoutPayload(entry, profile);
 	if (!(payload.end > payload.start)) return false;
 	await p.saveWorkout(payload);
+	writtenNow.add(entry.client_id);
 	store.set(WRITTEN, [...done, entry.client_id].slice(-200));
 	return true;
 }

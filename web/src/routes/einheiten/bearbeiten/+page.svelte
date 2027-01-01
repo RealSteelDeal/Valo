@@ -71,7 +71,7 @@
 	const shareOk = typeof File !== 'undefined' && !!fileOutMode(new File([''], 'x.png', { type: 'image/png' }));
 	let shareData = $state(null);
 	function openShare() {
-		try { shareData = shareDataOf($state.snapshot(original), knownEntries(cachedStatsData(), catalog)); } catch { shareData = null; }
+		try { shareData = shareDataOf($state.snapshot(original), knownEntries(cachedStatsData(), catalog)); } catch { toast.show('Teilen ging nicht. Bitte noch einmal versuchen.'); }
 	}
 	const profile = profileValues(readProfile());
 	const zones = hrZones(profile, seenMax());

@@ -158,7 +158,7 @@ export function mergeProgress(base, local, server) {
 	// „Dein Jahr“ gesehen (EF-4): der spätere Tag gewinnt, gesehen wird nie wieder „Neu“
 	const years = [local.year, server.year].filter(Boolean).sort();
 	if (years.length) out.year = years.at(-1);
-	return validProgress(out);
+	return joinBreaks(out);
 }
 
 export const progress = userField('progress', {}, validProgress, { merge: mergeProgress });
@@ -365,6 +365,32 @@ function replaceBreak(prog, old, next) {
 		pauses = [...pauses.filter((p) => !mirrorOf(next).some((m) => m.from === p.from)), ...mirrorOf(next)];
 	}
 	return validProgress({ ...v, breaks, pauses });
+}
+
+/**
+ * Überlappende Pausen vereinen (rein; 1. 1. 2027): Auf einem Gerät entstehen sie nicht, erst beim Abgleich zweier, die
+ * ohne Netz je eine angelegt haben. Getrennt zögen sie dieselben Termine doppelt vom Soll ab, und „Pause beenden“
+ * beendete nur eine. Abzug je Woche: von der Pause, deren Tage in dieser Woche die der anderen einschließen; sonst der
+ * größere (G, der genaue bräuchte den Plan von damals). Über `BREAK_MAX_DAYS` bleiben sie getrennt.
+ */
+function joinBreaks(prog) {
+	let v = validProgress(prog);
+	for (let i = 1; i < v.breaks.length; i++) {
+		const a = v.breaks[i - 1], b = v.breaks[i];
+		const to = a.to > b.to ? a.to : b.to;
+		if (b.from > a.to || ord(to) - ord(a.from) + 1 > BREAK_MAX_DAYS) continue;
+		const off = {};
+		for (const w of new Set([...Object.keys(a.off), ...Object.keys(b.off)])) {
+			const end = keyAdd(w, 6), x = a.off[w], y = b.off[w];
+			const cut = (p) => [p.from > w ? p.from : w, p.to < end ? p.to : end];
+			const [a1, a2] = cut(a), [b1, b2] = cut(b);
+			const holds = (p1, p2, q1, q2) => q1 > q2 || (p1 <= q1 && q2 <= p2);
+			off[w] = holds(a1, a2, b1, b2) ? x || y : holds(b1, b2, a1, a2) ? y || x : { kraft: Math.max(x?.kraft || 0, y?.kraft || 0), zone2: Math.max(x?.zone2 || 0, y?.zone2 || 0) };
+		}
+		v = replaceBreak(replaceBreak(v, b, null), a, { from: a.from, to, at: time(a) > time(b) ? a.at : b.at, off });
+		i = 0; // die vereinte kann an die nächste stoßen
+	}
+	return v;
 }
 
 /** Neue Pause `from`–`to` mit den Abzügen `off` (rein); null, wenn die Regeln es nicht erlauben. */

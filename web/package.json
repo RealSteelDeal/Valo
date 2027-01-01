@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
@@ -13,10 +16,12 @@
     "lint": "eslint .",
     "audit": "node scripts/audit.mjs",
     "test": "npm run test:unit && npm run test:e2e",
-    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:unit": "TZ=Europe/Vienna node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
+    "test:server": "playwright test --config playwright.server.config.js",
     "atlas": "playwright test -c playwright.atlas.config.js",
-    "inventar": "playwright test -c playwright.inventar.config.js --reporter=line"
+    "inventar": "playwright test -c playwright.inventar.config.js --reporter=line",
+    "inventar:bedienung": "INVENTAR=bedienung playwright test -c playwright.inventar.config.js --reporter=line"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1",

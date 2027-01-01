@@ -145,7 +145,7 @@
 	}
 </script>
 
-<BottomSheet open={reportUi.open} onclose={close} title="Fehler oder Idee melden" class="report-sheet">
+<BottomSheet open={reportUi.open} onclose={close} title="Fehler oder Idee melden" busy={sending} class="report-sheet">
 	{#if done}
 		<p class="rp-done"><OkText ok text={done} saved /></p>
 	{:else}

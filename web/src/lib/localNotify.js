@@ -84,6 +84,7 @@ export async function cancelAllLocal() {
 	const { notifications = [] } = (await p?.getPending()) || {};
 	if (notifications.length) await p.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
 	store.set(REGISTRY, {});
+	await p?.removeAllDeliveredNotifications?.()?.catch?.(() => {}); // Zugestelltes gehört dem bisherigen Konto
 }
 
 export async function localSchedule(ref, at, { title, body = '', url = '/' }) {

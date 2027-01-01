@@ -1,8 +1,8 @@
 <script>
+	import UnitField from '$lib/UnitField.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
 	import SheetAsk from '$lib/SheetAsk.svelte';
 	import { MEASURES } from '$lib/body';
-	import { fieldLabel } from '$lib/bodyMore';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { useBody } from './context.js';
 
@@ -24,8 +24,8 @@
 				{#each [...MEASURES, ...ev.own] as x (x.key)}
 					{@const bad = ev.err?.key === x.key}
 					<div class="fld">
-						<label for="e-{x.key}" class="elabel">{fieldLabel(x)}</label>
-						<input id="e-{x.key}" inputmode="decimal" bind:value={ev.values[x.key]} placeholder="–" aria-invalid={bad || undefined} aria-describedby={bad ? 'eerr' : undefined} />
+						<label for="e-{x.key}" class="elabel">{x.label}</label>
+						<UnitField id="e-{x.key}" label={x.label} unit={x.unit} bind:value={ev.values[x.key]} placeholder="–" aria-invalid={bad || undefined} aria-describedby={bad ? 'eerr' : undefined} />
 						{#if bad}<small id="eerr" class="perr" role="alert">{ev.err.text}</small>{/if}
 					</div>
 				{/each}
@@ -50,10 +50,7 @@
 	.grid2 > .fld { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
 	.grid2 > .fld > :first-child { align-self: end; margin-bottom: 4px; }
 	.grid2 > .fld > .perr { margin-top: 4px; }
-	.fld input { width: 100%; min-width: 0; font-weight: 600; color: var(--foreground); }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
-	/* Fehler sichtbar am Feld, nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
-	input[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	/* Bearbeiten-Sheet wie das Formular: Eingaben einer Zeile unten bündig, auch wenn ein langer Name umbricht. */
 	.elabel { font-size: var(--fs-sm); color: var(--muted-foreground); overflow-wrap: break-word; }
 	/* Gefahr außerhalb der Rückfrage als Rahmen in --destructive-ink, Icon mit Abstand zum Text (Korrektur B10) */

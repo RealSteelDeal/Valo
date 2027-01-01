@@ -6,6 +6,8 @@ const launchOptions = { args: ['--font-render-hinting=none'], ...(process.env.PW
 
 export default defineConfig({
 	testDir: 'tests/inventar',
+	// `npm run inventar` nur die Bilder der Seiten; Bedienung und Elemente über `npm run inventar:bedienung`
+	...(process.env.INVENTAR === 'bedienung' ? { testMatch: /(bedienung|element)-.*\.spec\.js/ } : { testIgnore: /(bedienung|element)-/ }),
 	timeout: 120_000,
 	workers: 4,
 	use: { baseURL: 'http://127.0.0.1:4173', serviceWorkers: 'block', trace: 'off' },

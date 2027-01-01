@@ -23,7 +23,7 @@
 	import { passToast } from '$lib/toast.svelte.js';
 	import { WORD_KEEP_EDITING, UNDO_NOTE } from '$lib/words';
 	import { refreshPush } from '$lib/push';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, profileField } from '$lib/profile';
 	import { ACTIVITY_ICONS } from '$lib/activityTypeIcons';
 	import { fmtNum } from '$lib/chart';
 	import PageHeader from '$lib/PageHeader.svelte';
@@ -35,7 +35,8 @@
 
 	// Sonstige Aktivität (außerhalb des Studios) erfassen (?neu), am Server ändern (?id=, nur online) oder wartend in der
 	// Warteschlange ändern (?pending=). Konzept koerper-p4.md 3.1.1; `von=` führt zurück (backTarget.js).
-	const profile = profileValues(readProfile());
+	let profile = $state.raw(profileValues(readProfile()));
+	$effect(() => profileField.on((v) => (profile = profileValues(readProfile(v)))));
 	const INT_OPTS = INTENSITIES.map((i) => ({ key: i.key, label: i.label }));
 
 	let mode = $state(null); // 'new' | 'server' | 'pending'

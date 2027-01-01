@@ -54,7 +54,7 @@ export const detailLabel = (field, device = '') => DEVICE_LABELS[device]?.[field
 export const DETAIL_FIELDS = ['speed_kmh', 'incline_pct', 'watts', 'level', 'rpm', 'spm', 'steps', 'distance_km', 'kcal', 'elev_m', 'floors', 'avg_hr'];
 // Hängen an der Dauer: nie als „zuletzt“ vorgeschlagen
 export const TOTAL_FIELDS = ['steps', 'distance_km', 'kcal', 'elev_m', 'floors'];
-// [min (exklusiv bei 0), max, Nachkommastellen]; wie die Feldgrenzen der Collection
+// [min, max, Nachkommastellen]; wie die Feldgrenzen der Collection
 const RANGE = { avg_hr: [30, 230, 0], watts: [1, 1000, 0], speed_kmh: [0, 30, 1], incline_pct: [0, 30, 1], level: [1, 40, 0], rpm: [1, 250, 0], spm: [1, 300, 0], steps: [1, 100000, 0], distance_km: [0.01, 200, 2], kcal: [1, 5000, 0], elev_m: [1, 10000, 0], floors: [1, 2000, 0] };
 
 const filled = (part, f) => String(part?.[f] ?? '').trim() !== '';

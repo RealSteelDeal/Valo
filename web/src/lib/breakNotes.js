@@ -1,4 +1,5 @@
 import { userField, LockedError } from './userField.js';
+import { realDay } from './dates.js';
 import { readConsent, hasA, CURRENT_TEXT } from './consent.js';
 
 // Freiwilliger Grund einer Pause (Lukas 22. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md 3.5): users.break_notes
@@ -17,11 +18,10 @@ export const REASONS = [
 const IDS = new Set(REASONS.map((r) => r.id));
 /** Höchstens so viele Gründe bleiben gespeichert (die jüngsten; wie BREAKS_MAX plus ältere Wochen-Pausen, G). */
 export const NOTES_MAX = 80;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function validNotes(o) {
 	if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
-	const keys = Object.keys(o).filter((k) => DAY.test(k) && !Number.isNaN(Date.parse(k)) && IDS.has(o[k])).sort().slice(-NOTES_MAX);
+	const keys = Object.keys(o).filter((k) => realDay(k) && IDS.has(o[k])).sort().slice(-NOTES_MAX);
 	return Object.fromEntries(keys.map((k) => [k, o[k]]));
 }
 

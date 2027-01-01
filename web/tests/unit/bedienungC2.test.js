@@ -130,6 +130,7 @@ test('L-E27: Halte-Timer je Seite, Haken danach; „Rest weglassen“ lässt Erl
 	assert.equal(holdRounds({ reps: '10', sets: 2 }), 0, 'ohne Haltezeit kein Timer');
 	assert.equal(holdLeft(0, 30, 12_100), 18);
 	assert.equal(holdLeft(0, 30, 40_000), 0);
+	assert.equal(holdLeft(60_000, 30, 0), 30); // Uhr zurückgestellt: nie mehr als die ganze Zeit (EINHEIT-12)
 	assert.ok(TONES.hold.length === 1 && TONES.hold[0].gain < TONES.end[0].gain, 'Signal vom Pausenende in klein');
 	assert.ok(MAP_KEYS.has('omit'), 'weggelassener Rest geht mit der laufenden Einheit');
 	// Fortschritt: weggelassener Rest zählt nicht mehr, Erledigtes bleibt

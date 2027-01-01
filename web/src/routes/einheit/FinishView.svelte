@@ -105,7 +105,9 @@
 		const t = Date.parse(v);
 		if (!Number.isFinite(t)) return;
 		const to = Math.min(Date.now(), Math.max(Date.parse(s.startedAt), t));
-		s.clock.acc = Math.max(0, s.clock.acc + (to - Date.parse(s.ended)) / 1000);
+		// Zeit von Hand pausiert (`off`) und nicht weitergelaufen: Was danach kam, zählte nie mit (EINHEIT-14)
+		const cap = (x) => Math.min(x, s.clock.off || Infinity);
+		s.clock.acc = Math.max(0, s.clock.acc + (cap(to) - cap(Date.parse(s.ended))) / 1000);
 		s.ended = new Date(to).toISOString();
 		persist();
 	}

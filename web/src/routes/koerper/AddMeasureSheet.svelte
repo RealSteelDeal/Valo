@@ -1,8 +1,9 @@
 <script>
+	import UnitField from '$lib/UnitField.svelte';
 	import { radioGroup } from '$lib/radioGroup.js';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import BottomSheet from '$lib/BottomSheet.svelte';
-	import { fieldLabel, unitLabel, MORE_UNITS, MORE_LABEL_MAX } from '$lib/bodyMore';
+	import { unitLabel, MORE_UNITS, MORE_LABEL_MAX } from '$lib/bodyMore';
 	import Chip from '$lib/Chip.svelte';
 	import { useBody } from './context.js';
 
@@ -33,8 +34,8 @@
 					<!-- Gruppe heißt wie die Kurzfassung im Akkordeon; der Name steht dort schon sichtbar (keine Dublette) -->
 					<div class="unitf" role="group" aria-label="Erlaubter Bereich">
 						<div class="grid2">
-							<label>{fieldLabel({ label: 'Von', unit: av.unit })} <input inputmode="decimal" bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
-							<label>{fieldLabel({ label: 'Bis', unit: av.unit })} <input inputmode="decimal" bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
+							<label>Von <UnitField label="Von" unit={av.unit} bind:value={av.min} aria-invalid={!!addErr.min} />{#if addErr.min}<small class="perr" role="alert">{addErr.min}</small>{/if}</label>
+							<label>Bis <UnitField label="Bis" unit={av.unit} bind:value={av.max} aria-invalid={!!addErr.max} />{#if addErr.max}<small class="perr" role="alert">{addErr.max}</small>{/if}</label>
 						</div>
 					</div>
 				</Disclosure>
@@ -59,6 +60,6 @@
 	.ulabel { font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.perr { color: var(--destructive-ink); font-size: var(--fs-xs); }
-	/* Fehler sichtbar am Feld, nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
+	/* Fehler sichtbar am Feld „Name“ (Zahlfelder: UnitField), nicht nur für Screenreader (wie RestrictionSheet, ItemSheet). */
 	input[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 </style>

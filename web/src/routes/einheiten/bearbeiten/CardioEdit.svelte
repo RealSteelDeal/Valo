@@ -1,4 +1,5 @@
 <script>
+	import UnitField from '$lib/UnitField.svelte';
 	import ActivityIcon from '$lib/ActivityIcon.svelte';
 	import Disclosure from '$lib/Disclosure.svelte';
 	import X from '@lucide/svelte/icons/x';
@@ -37,9 +38,9 @@
 			<button class="rm" aria-label="Ausdauer-Teil {i + 1} löschen" onclick={() => removeCardio(i)}><X /></button>
 			<!-- „geplant 28 min“ steht hier statt im Platzhalter: der schnitt bei 360 px auf „geplant 2“ ab (Prüfung 23. 12. 2026, V-003) -->
 			{#if c.plannedMin || (c.from && c.device)}<small class="from mute">{#if c.plannedMin}geplant {c.plannedMin}&nbsp;min{/if}{#if c.plannedMin && c.from && c.device}{' · '}{/if}{#if c.from && c.device}wie am {new Date(c.from).getDate()}.{new Date(c.from).getMonth() + 1}.{/if}</small>{/if}
-			<label class="min"><input inputmode="decimal" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Ausdauer-Teil {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} />min</label>
+			<div class="min"><UnitField unit="min" bind:value={c.minutes} placeholder={c.plannedMin ? String(c.plannedMin) : undefined} aria-label="Minuten Ausdauer-Teil {i + 1}" data-field={`minutes.${i}`} aria-invalid={!!show(`minutes.${i}`)} /></div>
 			<!-- Ø Puls in der Hauptzeile wie auf der Timer-Karte (L-E03), daneben die Minuten -->
-			<label class="min hr"><input inputmode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Ausdauer-Teil {i + 1}" />/min</label>
+			<div class="min hr"><UnitField unit="/min" mode="numeric" bind:value={c.avg_hr} placeholder="Ø Puls" aria-label="Ø Puls Ausdauer-Teil {i + 1}" /></div>
 			<!-- „Gerätewerte“ (L-V14, seit der Puls in der Hauptzeile steht): meist leer, deshalb zu; offen, sobald ein Wert gesetzt ist -->
 			{#if fields.length}
 			<Disclosure class="cdet" summary="Gerätewerte" bind:open={() => (cdetOpen.has(c) ? cdetOpen.get(c) : hasDetail(c)), (v) => cdetOpen.set(c, v)}>
@@ -60,7 +61,6 @@
 <style>
 	label { display: grid; gap: 6px; font-size: var(--fs-base); }
 	label input { width: 100%; }
-	[aria-invalid='true'] { border-color: var(--destructive); border-width: 2px; }
 	.cardio :global(.cdet) { grid-column: 1 / -1; }
 	.ex { margin-top: 10px; display: grid; gap: 8px; }
 	.rm { width: 44px; padding: 0; background: transparent; color: var(--muted-foreground); }
@@ -75,9 +75,8 @@
 	.dsel select { width: 100%; }
 	.dsel select.withicon { padding-left: 38px; }
 	.dsel :global(.act-ico) { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 20px; height: 20px; pointer-events: none; color: var(--foreground); }
-	.min { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--muted-foreground); grid-column: 1; min-width: 0; }
+	.min { grid-column: 1; min-width: 0; }
 	.min.hr { grid-column: 2 / -1; }
-	.min input { flex: 1; min-width: 0; text-align: center; font-weight: 600; }
 	.details { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
 	@media (min-width: 640px) { .details { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); } }
 	.details label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--muted-foreground); }

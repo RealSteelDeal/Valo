@@ -19,9 +19,10 @@ export const readOutbox = () => {
 };
 export { FULL_TEXT, LIVE_FULL_TEXT, FULL_HINT_MS, fullTextFor, storeOrFree, storeQuiet, onStorageFull };
 
-const writeOutbox = (items) => {
+/** `tell: false`: nur der Fortschritt innerhalb einer Einheit, den keine Anzeige liest (je Satz ein Rundruf an alle, SYNC-14). */
+const writeOutbox = (items, tell = true) => {
 	storeOrFree(KEY, JSON.stringify(items));
-	listeners.forEach((f) => f(items));
+	if (tell) listeners.forEach((f) => f(items));
 };
 export const onOutbox = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
@@ -284,12 +285,12 @@ async function doFlush() {
 		if (it.user && it.user !== uid) continue;
 		// Fortschritt in den aktuellen Stand schreiben, nicht in eine beim Start gelesene Liste: Was während des
 		// Uploads dazukam (enqueue einer neuen Einheit), ginge sonst verloren. Ist der Eintrag weg, nichts zurückschreiben.
-		const save = () => {
+		const save = (tell = true) => {
 			const cur = readOutbox();
 			const i = cur.findIndex((x) => x.client_id === id);
 			if (i < 0) return;
 			cur[i] = it;
-			try { writeOutbox(cur); } catch { /* voll: der Eintrag ersetzt sich selbst, kaum größer; nächster Versuch zählt nach */ }
+			try { writeOutbox(cur, tell); } catch { /* voll: der Eintrag ersetzt sich selbst, kaum größer; nächster Versuch zählt nach */ }
 		};
 		let retried = false;
 		for (;;) {
@@ -362,15 +363,15 @@ async function doFlush() {
 				// Einträge älterer Stände ohne Satztyp/Reserve: Arbeitssatz ohne Angabe.
 				const sets = it.sets.map((s) => ({ session: it.sessionId, exercise: exId[s.key] || '', set_no: s.set_no, kg: s.kg, reps: s.reps, seconds: Number(s.seconds) || 0, rpe: Number(s.rpe) || 0, type: s.type || '', failure: !!s.failure, unsure: !!s.unsure }));
 				while (it.doneSets < it.sets.length) {
-					await created(it, 'set_logs', sets, it.doneSets, save);
+					await created(it, 'set_logs', sets, it.doneSets, () => save(false));
 					it.doneSets++;
-					save();
+					save(false);
 				}
 				const cardio = it.cardio.map((c) => ({ session: it.sessionId, ...c }));
 				while (it.doneCardio < it.cardio.length) {
-					await created(it, 'cardio_logs', cardio, it.doneCardio, save);
+					await created(it, 'cardio_logs', cardio, it.doneCardio, () => save(false));
 					it.doneCardio++;
-					save();
+					save(false);
 				}
 				const rest = readOutbox();
 				if (rest.some((x) => x.client_id === id)) {

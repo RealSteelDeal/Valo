@@ -1306,6 +1306,8 @@ test('Einstellungen (iPhone-App): Pulsgurt gekoppelt, Ruhepuls messen, Apple Hea
 	const health = acc.locator('#apple-health');
 	await expect(health.getByRole('button', { name: 'Mit Health verbinden' })).toBeVisible();
 	await health.getByRole('button', { name: 'Mit Health verbinden' }).click();
+	await S(page, ti, 'einstellungen-health-erklaerung', 'Apple Health: Erklärung vor dem Systemdialog', 'Zustand', '/einstellungen/puls', 'src/lib/PermissionCard.svelte', 'Pulsgurt und Health › Mit Health verbinden');
+	await health.getByRole('button', { name: 'Weiter' }).click();
 	await expect(health.getByRole('button', { name: 'Gewicht übernehmen' })).toBeVisible();
 	await toView(health);
 	await S(page, ti, 'einstellungen-health-verbunden', 'Apple Health verbunden mit Gewicht zum Übernehmen', 'Zustand', '/einstellungen/puls', 'src/routes/einstellungen/puls/+page.svelte', 'Pulsgurt und Health › Mit Health verbinden');

@@ -56,7 +56,7 @@ function drop(id) {
 	writeWait({ wait: v.wait.filter((x) => x.id !== id), gone: v.gone });
 }
 
-/** Fällige Löschen ausführen (force: alle, z. B. vor dem Hochladen beim Abmelden). Fehler bleiben für später stehen. */
+/** Fällige Löschen ausführen (force: alle, beim Abmelden). Fehler bleiben für später stehen. */
 export async function runDueDeletes({ force = false, now = Date.now() } = {}) {
 	for (const item of readWait().wait) {
 		if (!force && item.due > now) continue;

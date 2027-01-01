@@ -39,8 +39,12 @@ test('Entwurf (L-V05): höchstens 7 Tage, je Einheit, Text mit Uhrzeit', () => {
 	clearDraft('');
 	assert.equal(readDraft('', now), null);
 	writeDraft('a', { form: {} }, now - DRAFT_MAX_AGE - 10);
+	localStorage.setItem('tl-edit-draft:kaputt', '{'); // unlesbar: weg, ohne die übrigen aufzuhalten (SYNC-13)
+	localStorage.setItem('tl-edit-draft:0', 'x');
 	pruneDrafts(now);
 	assert.equal(localStorage.getItem('tl-edit-draft:a'), null);
+	assert.equal(localStorage.getItem('tl-edit-draft:kaputt'), null);
+	assert.equal(localStorage.getItem('tl-edit-draft:0'), null);
 	const at = new Date(2026, 11, 14, 9, 5);
 	assert.equal(draftText(at, new Date(2026, 11, 14, 12)), 'Nicht gespeicherte Änderungen von heute, 09:05');
 	assert.equal(draftText(at, new Date(2026, 11, 15, 12)), 'Nicht gespeicherte Änderungen vom 14.12., 09:05');

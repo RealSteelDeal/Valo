@@ -123,6 +123,7 @@
 	}
 	const off = (f, t) => offFor(ctx, f, t);
 	function go() {
+		if (!open) return; // zweiter Tipp, während das Sheet schon schließt
 		if (view === 'range') {
 			if (!rangeOk) return;
 			const [f, t] = [from, to];

@@ -3,8 +3,8 @@ import { keyStore } from './vault.js';
 // Entsperrter Datenschlüssel (DEK) des angemeldeten Kontos, Ende-zu-Ende-Verschlüsselung Stufe 1, Schnitt F-E3
 // (Konzept `docs/konzepte/freunde-e2e.md` 5.5, 7.1, 7.4, 7.10). Abgelegt nicht extrahierbar in IndexedDB `tl-vault`
 // (`keyStore` aus vault.js, Rückfall Speicher), hier zusätzlich im Speicher der Seite, damit `userField` beim Abgleich
-// nicht jedes Mal IndexedDB öffnet. Schreiben (`setVaultKey`) nur nach Einrichten bzw. Entsperren – die Oberfläche
-// dafür kommt mit F-E4. Kontodaten: Abmelden und Kontowechsel löschen alles (`forgetVaultKey`, über account.js).
+// nicht jedes Mal IndexedDB öffnet. Schreiben (`setVaultKey`) nur nach Einrichten bzw. Entsperren (Oberfläche
+// über `vaultSetup.js`). Kontodaten: Abmelden und Kontowechsel löschen alles (`forgetVaultKey`, über account.js).
 
 let store = null;
 const ks = () => (store ||= keyStore());

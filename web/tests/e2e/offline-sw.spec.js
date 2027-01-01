@@ -1,3 +1,7 @@
+import { createServer } from 'node:http';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { mockApi, login } from '../helpers/mock-api.js';
 
@@ -105,4 +109,56 @@ test('Navigation auf eine Datei (Lizenztext) liefert die Datei, auch mit Service
 	const text = await res.text();
 	expect(text).not.toContain('<!doctype html');
 	expect(text).toContain('Unsplash');
+});
+
+// Reste zu Paket D (SW-02): zwei echte Stände. Der neue Service Worker ist der gebaute mit anderer Versionsnummer, er
+// installiert sich also wirklich und legt seinen eigenen Cache an; das Neuladen muss auf ihn warten. Eigener kleiner
+// Server, weil Playwright die Abfrage des Browsers nach einem neuen Service Worker nicht abfängt.
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
+async function twoVersions() {
+	const root = fileURLToPath(new URL('../../build/', import.meta.url));
+	const old = JSON.parse(readFileSync(join(root, '_app/version.json'), 'utf8')).version;
+	const st = { next: false, old, held: null, release: null };
+	st.held = new Promise((r) => (st.release = r));
+	const server = createServer(async (req, res) => {
+		const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+		if (path.startsWith('/api/')) { res.writeHead(503).end(); return; }
+		let file = join(root, path === '/' ? 'index.html' : path);
+		if (!existsSync(file) || !statSync(file).isFile()) file = existsSync(`${file}.html`) ? `${file}.html` : join(root, 'index.html');
+		let body = readFileSync(file);
+		if (st.next && path === '/service-worker.js') { await st.held; body = body.toString().replaceAll(old, 'stand-2'); }
+		if (st.next && path === '/_app/version.json') body = JSON.stringify({ version: 'stand-2' });
+		res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
+	});
+	await new Promise((r) => server.listen(0, '127.0.0.1', r));
+	return { st, url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); return new Promise((r) => server.close(r)); } };
+}
+
+test('Update mit zwei Ständen: neu geladen wird erst, wenn der neue Service Worker steht', async ({ browser }) => {
+	const srv = await twoVersions();
+	const context = await browser.newContext({ baseURL: srv.url, serviceWorkers: 'allow', locale: 'de-AT', timezoneId: 'Europe/Vienna' });
+	const page = await context.newPage();
+	try {
+		await page.clock.install();
+		await mockApi(page);
+		await login(page);
+		await controlled(page);
+		await page.evaluate(() => { window.__alterStand = true; });
+		const old = () => page.evaluate(() => window.__alterStand === true);
+		srv.st.next = true;
+		await page.clock.fastForward('01:05');
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await page.waitForTimeout(1500);
+		expect(await old()).toBe(true); // der neue Worker ist noch unterwegs: kein Neuladen in den alten Stand
+		const loaded = page.waitForEvent('load');
+		srv.st.release();
+		await loaded;
+		await expect(page.locator('.week[data-week]')).toBeVisible();
+		expect(await old()).toBe(false);
+		expect(await page.evaluate(() => caches.keys())).toContain('shell-stand-2');
+	} finally {
+		srv.st.release();
+		await context.close();
+		await srv.close();
+	}
 });

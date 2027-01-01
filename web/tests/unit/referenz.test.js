@@ -61,3 +61,29 @@ test('J2: jede Seite steht in der Referenz', () => {
 	const known = (r) => doc.includes(r === '/' ? 'web/src/routes/+page.svelte' : r) || (r.startsWith('/einstellungen/') && settings.includes(`\`${r.slice('/einstellungen/'.length)}\``));
 	assert.deepEqual(routes.filter((r) => !known(r)), []);
 });
+
+/** In der Referenz ausdrücklich als früherer Name genannt („ersetzt …“, „gibt es nicht mehr“) oder von außen (iOS, Hostinger, PocketBase, Browser). */
+const FORMER = [
+	'lastWeekOption', 'pauseLastWeek', 'pauseState', 'startPause', 'extendPause', 'endPause', 'canEnd', 'planSentence', 'weekOpenSentence', 'fillFrom',
+	'cardFields', 'RESULT_FIELDS', 'ariaLabel', 'weekIndex', 'loadSessionStats'
+];
+const FOREIGN = ['logIP', 'NSPrivacyCollectedDataTypeDeviceID', 'HTMLImageElement', 'vps_docker_update'];
+
+test('J1: jede in der Referenz genannte Funktion, Konstante und Kennung steht im Code', () => {
+	// Nur zusammengesetzte Namen (camelCase, mit Unterstrich) und Aufrufe: einfache Wörter sagen nichts aus
+	const self = 'web/tests/unit/referenz.test.js';
+	const code = FILES.filter((f) => (/\.(js|mjs|svelte|go|css|swift|html|yml|sh|json|plist|toml)$|Dockerfile$/.test(f)) && !/package-lock|static\/(media|fotos)\//.test(f) && f !== self);
+	const words = new Set(code.flatMap((f) => readFileSync(join(ROOT, f), 'utf8').match(/[A-Za-z_$][\w$]*/g) || []));
+	const named = new Map();
+	for (const [doc, body] of Object.entries(text)) {
+		for (const [, raw] of body.matchAll(/`([^`\n]+)`/g)) {
+			const name = raw.match(/^([A-Za-z_$][\w$]*)(\(.*\))?$/)?.[1];
+			if (name && /[a-z][A-Z]|_|\(/.test(raw)) named.set(name, doc);
+		}
+	}
+	assert.ok(named.size > 1500, 'Kennungen gefunden');
+	const known = new Set([...FORMER, ...FOREIGN]);
+	assert.deepEqual([...named].filter(([n]) => !words.has(n) && !known.has(n)).map(([n, doc]) => `${doc}: ${n}`), []);
+	// Was wieder im Code steht, ist kein früherer Name mehr
+	assert.deepEqual([...known].filter((n) => !named.has(n)), []);
+});

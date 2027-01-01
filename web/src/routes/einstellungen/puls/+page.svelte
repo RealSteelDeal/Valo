@@ -10,6 +10,10 @@
 	import LockedNote from '$lib/LockedNote.svelte';
 	import Message from '$lib/Message.svelte';
 	import OkText from '$lib/OkText.svelte';
+	import PermissionCard from '$lib/PermissionCard.svelte';
+	import Activity from '@lucide/svelte/icons/activity';
+	import Bluetooth from '@lucide/svelte/icons/bluetooth';
+	import { NATIVE_APP_NAME } from '$lib/brand';
 	import { live } from '$lib/live.svelte.js';
 	import { profileForm, profileStateText } from '$lib/profileForm.svelte.js';
 	import { pulseTitle } from '$lib/hrImport';
@@ -28,7 +32,14 @@
 	let measuring = $state(null);
 	let stopMeasure = null;
 
+	// Vor dem Systemdialog die eigene Erklärung, einmal je Besuch der Seite: danach hat iOS schon gefragt
+	let explain = $state(''); // 'hr' | 'health'
+	let hrAsked = false;
+	const askBelt = () => (hrAsked ? findBelt() : (explain = 'hr'));
+
 	async function findBelt() {
+		explain = '';
+		hrAsked = true;
 		scanning = true;
 		hrMsg = '';
 		hrDenied = false;
@@ -118,6 +129,7 @@
 		try { healthWeight = await latestWeight(); } catch { healthWeight = null; }
 	}
 	async function connectHealth() {
+		explain = '';
 		healthMsg = '';
 		try {
 			await enableHealth();
@@ -171,7 +183,11 @@
 				{#if live.s}<p class="mute">Erst die laufende Einheit beenden.</p>{/if}
 			{:else}
 				<p class="mute">Brustgurt mit Bluetooth (z.&nbsp;B. Polar H10): Puls über die ganze Einheit, auch bei gesperrtem Bildschirm.</p>
-				<button class="wide" onclick={findBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
+				{#if explain === 'hr'}
+					<PermissionCard icon={Bluetooth} title="Pulsgurt koppeln" text="Beim ersten Mal fragt iOS nach Bluetooth. {NATIVE_APP_NAME} nutzt es nur, um deinen Gurt zu finden und den Puls zu lesen." onproceed={findBelt} onlater={() => (explain = '')} />
+				{:else}
+					<button class="wide" onclick={askBelt} disabled={scanning}>{scanning ? 'Suche läuft …' : 'Pulsgurt koppeln'}</button>
+				{/if}
 				{#if found?.length}
 					<ul class="found">
 						{#each found as d (d.id)}<li><button onclick={() => choose(d)}>{d.name}</button></li>{/each}
@@ -197,7 +213,11 @@
 				<button onclick={disconnectHealth}>Health trennen</button>
 			{:else}
 				<p>Einheiten nach dem Speichern als Workout in Health eintragen (Trainings- und Bewegungsring) und das Gewicht aus Health fürs Profil vorschlagen.</p>
-				<button class="wide" onclick={connectHealth}>Mit Health verbinden</button>
+				{#if explain === 'health'}
+					<PermissionCard icon={Activity} title="Mit Health verbinden" text="Beim ersten Mal zeigt iOS eine Liste der Freigaben. Du wählst jede einzeln und kannst sie in der Health-App jederzeit ändern." onproceed={connectHealth} onlater={() => (explain = '')} />
+				{:else}
+					<button class="wide" onclick={() => (explain = 'health')}>Mit Health verbinden</button>
+				{/if}
 			{/if}
 			{#if healthMsg}<Message class="msg" text={healthMsg} />{/if}
 			{#if form.from === 'body' && form.state}<p class="mute" aria-live="polite"><OkText text={profileStateText(form.state)} ok={form.state === 'gespeichert'} saved /></p>{/if}

@@ -235,14 +235,19 @@ test('Ungespeicherte Änderungen: Nachfrage beim Verlassen', async ({ page }) =>
 	await expect(page).toHaveURL(/\/verlauf\?tab=einheiten$/);
 });
 
-test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, dann genau eine Rückfrage', async ({ page }) => {
+test('Zurück-Geste bei offenem Sheet: erst schließt das Sheet, beim zweiten Mal genau eine Rückfrage', async ({ page }) => {
 	await mockApi(page, { preset: preset() });
 	await openEdit(page);
 	await page.getByLabel('Notiz').fill('geändert');
 	const set = await openSet(page, 'Beinpresse', 'Satz 1');
-	// keine gestapelten Sheets: das Satz-Sheet schließt, die Rückfrage folgt allein
-	await page.goBack();
+	// wie auf jeder Seite: „Zurück“ schließt nur das Sheet (1. 1. 2027)
 	const ask = page.getByRole('dialog', { name: 'Änderungen verwerfen?' });
+	await page.evaluate(() => history.back());
+	await expect(set).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page).toHaveURL(/bearbeiten\?id=s1/);
+	// keine gestapelten Sheets: Die Rückfrage steht allein
+	await page.goBack();
 	await expect(ask).toBeVisible();
 	await expect(set).toHaveCount(0);
 	await expect(page.getByRole('dialog')).toHaveCount(1);

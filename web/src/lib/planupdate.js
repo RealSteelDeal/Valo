@@ -495,7 +495,7 @@ function s7(c, r) {
 	const shownTarget = target === est ? approxMin(est) : Math.round(target);
 	const lines = [`Letzte Einheiten: ${list.map((e) => `${e.duration}\u00a0min`).join(', ')} (Median ${Math.round(med)}\u00a0min)`, `Ziel: ${shownTarget}\u00a0min (${[30, 45, 60, 75, 90].includes(c.coach.minutes) ? 'Trainingsprofil' : 'Schätzung der Routine'})`,
 		...(c.gw.zone2First ? ['Kraft bzw. Muskelaufbau ist dir laut deinen Zielen wichtiger als Ausdauer: Ausdauer (bis 15\u00a0min) kommt vor den Sätzen dran.'] : [])];
-	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten über ${shownTarget + LONG_MIN}\u00a0min.`;
+	const reason = `In ${list.filter((e) => e.duration > target + LONG_MIN).length} von ${list.length} Einheiten mehr als ${LONG_MIN}\u00a0min über dem Ziel.`;
 	const note = 'Über „Kürzer“ gekürzte Einheiten und solche über der doppelten Schätzung („vergessen zu beenden“) zählen nicht. „Ziel + 10\u00a0min“ und die Reihenfolge sind von der App festgelegt; Pausen und die Vorbereitung bleiben.';
 	const out = [];
 	let saved = 0;

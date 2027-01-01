@@ -78,7 +78,16 @@ test('Einstellungen: Gurt koppeln, Ausdauer-Puls aus Alter und Ruhepuls', async 
 	await expect.poll(() => db.user.profile.hr_rest).toBe(60);
 
 	await openSetting(page, 'pulsgurt', { goto: false });
+	// Vor dem Systemdialog die eigene Erklärung (studio-ios-p17.md, Entscheidung 20); „Später“ fragt iOS nicht
 	await page.getByRole('button', { name: 'Pulsgurt koppeln' }).click();
+	const why = page.getByRole('group', { name: 'Pulsgurt koppeln' });
+	await expect(why).toContainText('fragt iOS nach Bluetooth');
+	await expect(why).toBeFocused();
+	await why.getByRole('button', { name: 'Später' }).click();
+	await expect(why).toHaveCount(0);
+	expect(await calls(page, 'scan')).toBe(0);
+	await page.getByRole('button', { name: 'Pulsgurt koppeln' }).click();
+	await why.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByRole('button', { name: 'Polar H10 ABCD1234' }).click();
 	await expect(page.locator('#pulsgurt .on')).toHaveText('Polar H10 ABCD1234');
 	await expect(page.getByRole('button', { name: 'Ruhepuls messen' })).toBeEnabled();
@@ -382,6 +391,7 @@ test('Gurt koppeln ohne Bluetooth-Erlaubnis: Hinweis mit Weg in die iOS-Einstell
 	// Einstellungen ohne Handlungsbedarf ohne gefüllte Fläche (Verschlanken N14/N6): Koppeln ist Nebenaktion
 	await expect(pair).not.toHaveClass(/primary/);
 	await pair.click();
+	await page.locator('#pulsgurt').getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('#pulsgurt .bs-state')).toContainText('nicht erlaubt');
 	await expect(page.locator('#pulsgurt .msg')).toHaveCount(0);
 	// Hauptaktion ist jetzt der Weg in die Einstellungen (mit Icon), nicht ein neues Koppeln

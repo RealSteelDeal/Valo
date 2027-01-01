@@ -15,7 +15,7 @@
 	import { readOutbox, onOutbox, readUploaded, recentUploads } from '$lib/outbox';
 	import { pendingStats, summaryParts } from '$lib/metrics';
 	import { sessionEnergy } from '$lib/energy';
-	import { readProfile, profileValues } from '$lib/profile';
+	import { readProfile, profileValues, profileField } from '$lib/profile';
 	import { shoulderOf, cachedStatsData, loadStatsData, STATS_FRESH_MS } from '$lib/stats';
 	import { asksShoulder, coach } from '$lib/coach';
 	import { countsAsSet } from '$lib/sets';
@@ -44,7 +44,8 @@
 	import ReasonWay from '$lib/ReasonWay.svelte';
 	// `cache`: Server-Stand je Seitenaufruf von /verlauf (Abrufe als Promises), damit ein Segmentwechsel nicht neu lädt
 	let { cache = null } = $props();
-	const profile = profileValues(readProfile());
+	let profile = $state.raw(profileValues(readProfile()));
+	$effect(() => profileField.on((v) => (profile = profileValues(readProfile(v)))));
 	const kcalOf = (kind, duration_min, cardio, prep_done) => sessionEnergy({ kind, duration_min, cardio, prep_done }, profile);
 
 	let catalog = $state(cachedCatalog());

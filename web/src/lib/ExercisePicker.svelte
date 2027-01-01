@@ -169,7 +169,7 @@
 	}
 	async function saved(rec) {
 		const isNew = !editing?.exercise;
-		await oncreated?.(rec);
+		try { await oncreated?.(rec); } catch { /* angelegt ist sie; der Katalog kommt beim nächsten Laden */ }
 		editing = null;
 		formDirty = false;
 		detail = null;

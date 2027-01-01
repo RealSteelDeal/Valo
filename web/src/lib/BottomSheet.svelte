@@ -21,11 +21,12 @@
 	// bearbeiten“), nie ein zweites Sheet darüber; mit backAsks fragt auch „Zurück“, wenn es die Eingaben verlässt
 	// (Formular „Neue Übung“ im Picker). Texte über discard = { title, text, label }. Auswahl-Chips, die nur eine
 	// Hauptaktion freischalten, sind keine Eingabe (dirty bleibt false).
+	// busy: eine Aktion läuft, das Sheet lässt sich bis zu ihrem Ende nicht schließen (BAUST-03).
 	// bind:scrollTop (optional): Scrollstand merken und beim erneuten Öffnen wiederherstellen. Ohne Bindung startet jedes
 	// Öffnen oben.
 	let {
 		open = false, onclose, title, head, class: cls = '', children, scrollTop = $bindable(),
-		close = true, onback, backAsks = false, dirty = false, discard = {}
+		close = true, onback, backAsks = false, dirty = false, busy = false, discard = {}
 	} = $props();
 	let ref = $state(null);
 	let asking = $state(false);
@@ -38,6 +39,7 @@
 
 	/** Schließen mit Rückfrage bei ungespeicherten Eingaben; true = darf sofort schließen. */
 	function mayClose() {
+		if (busy) return false;
 		if (!dirty) return true;
 		askBack = false;
 		asking = true;

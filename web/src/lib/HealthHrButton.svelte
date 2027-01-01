@@ -14,6 +14,7 @@
 	onMount(() => {
 		const back = async () => {
 			if (document.visibilityState !== 'visible' || !waiting) return;
+			waiting = false; // ein Abruf je Tipp, nicht bei jeder späteren Rückkehr
 			checking = true;
 			try { onresult(await syncHrImports()); } catch { onresult(null); }
 			checking = false;

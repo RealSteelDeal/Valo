@@ -5,7 +5,7 @@
 	// die Reihenfolge (onmove). Tastatur: Leertaste nimmt auf/legt ab, Pfeile verschieben, Escape bricht ab.
 	// Der Griff ist ein Knopf, den die Zeile über `grip` bekommt: {#if grip}<button {...grip}>{/if}.
 	// sorting = false (Verschlanken N22): kein Griff, `grip` ist null – Sortieren ist ein Modus, den die Seite einschaltet.
-	import { tick } from 'svelte';
+	import { tick, onDestroy, untrack } from 'svelte';
 	import { targetIndex, shiftOf, autoScroll, keyTarget } from './reorder.js';
 	import { rubber, reducedMotion } from './gesture.js';
 	import { haptic } from './haptic.js';
@@ -16,6 +16,7 @@
 	let kbd = $state(null); // { from, index } während der Tastaturbedienung
 	let said = $state('');
 	let drag = null; // Zeiger-Zustand, absichtlich nicht reaktiv
+	let settling = null; // Zeile gleitet an ihren Platz: bis dahin kein neuer Griff, sonst rechnete er mit alten Plätzen
 	let moving = false; // Tastatur verschiebt gerade: der Griff verliert kurz den Fokus
 
 	const lis = () => (ul ? [...ul.querySelectorAll(':scope > li')] : []);
@@ -26,7 +27,7 @@
 	const position = (i) => `Position ${i + 1} von ${items.length}`;
 
 	function down(e, i) {
-		if (drag || kbd || e.button > 0 || !e.isPrimary || items.length < 2) return;
+		if (drag || settling || kbd || e.button > 0 || !e.isPrimary || items.length < 2) return;
 		const el = e.currentTarget;
 		drag = { i, el, pointer: e.pointerId, y0: e.clientY, y: e.clientY, s0: scrollY, started: false, to: i, raf: 0 };
 		try { el.setPointerCapture(e.pointerId); } catch { /* nicht unterstützt */ }
@@ -137,6 +138,7 @@
 		const end = to > i ? rects[to].top + rects[to].height - (rects[i].top + rects[i].height) : rects[to].top - rects[i].top;
 		haptic('light');
 		const finish = async () => {
+			settling = null;
 			if (to !== i) onmove?.(i, to);
 			await tick();
 			reset(nodes);
@@ -144,8 +146,20 @@
 		if (still) return finish();
 		nodes[i].style.transition = 'transform 180ms var(--ease-out)';
 		nodes[i].style.transform = `translateY(${end}px) perspective(700px) translateZ(0px) rotateX(0deg)`;
-		setTimeout(finish, 180);
+		settling = setTimeout(finish, 180);
 	}
+
+	// Liste ändert sich während des Zugs (Zeile entfernt, neuer Stand) oder verschwindet: loslassen, nichts verschieben
+	// (SEITEN-11): Plätze und Zeilen stimmen nicht mehr.
+	function abort() {
+		if (settling) { clearTimeout(settling); settling = null; reset(lis()); }
+		if (!drag) return;
+		const d = release();
+		if (d.started) reset(d.nodes);
+	}
+	const count = $derived(items.length);
+	$effect(() => { if (count >= 0) untrack(abort); });
+	onDestroy(abort);
 
 	function cancel(e) {
 		if (!drag || (e.pointerId != null && e.pointerId !== drag.pointer)) return;

@@ -198,3 +198,26 @@ test('Desktop 1280 px: Sprechblase rechts oben im Inhalt, Sheet schwebt mittig',
 	const d = await sheet(page).boundingBox();
 	expect(Math.round(d.width)).toBe(480);
 });
+
+// Test-Lücke BAUST-03: Schließen während des Sendens verwürfe den Entwurf, obwohl der Ausgang noch offen ist
+test('Sheet während des Sendens schließen geht nicht; nach dem Fehlschlag ist der Text noch da', async ({ page }) => {
+	const db = await mockApi(page);
+	await login(page);
+	await page.getByRole('button', { name: 'Fehler oder Idee melden' }).click();
+	const s = sheet(page);
+	await s.getByLabel('Was ist passiert?').fill('Der Ton fehlt.');
+	db.reportFail = 500;
+	let go;
+	const held = new Promise((r) => (go = r));
+	await page.route('**/api/report', async (route) => { await held; return route.fallback(); });
+	await s.getByRole('button', { name: 'Senden' }).click();
+	await page.keyboard.press('Escape');
+	await page.mouse.click(20, 20); // neben das Sheet
+	await page.waitForTimeout(700); // länger als das Ausblenden
+	await expect(s).toBeVisible();
+	go();
+	await expect(s.getByRole('alert').or(s.locator('.msg')).first()).toBeVisible();
+	await expect(s.getByLabel('Was ist passiert?')).toHaveValue('Der Ton fehlt.');
+	await page.keyboard.press('Escape');
+	await expect(s).toHaveCount(0);
+});

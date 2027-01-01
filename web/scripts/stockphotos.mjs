@@ -23,8 +23,10 @@ const CREDITS = join(root, 'src/lib/stockPhotos.credits.js');
 const QUALITY = { hero: 58, wide: 60, routine: 70 };
 
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
+// `focus`: 'top', 'center' oder [x, y, Zoom], wenn der Mensch im ganzen Bild klein und unten steht
+const cropOf = (f) => (Array.isArray(f) ? `crop=focalpoint&fp-x=${f[0]}&fp-y=${f[1]}&fp-z=${f[2]}` : `crop=${f === 'top' ? 'top' : 'center'}`);
 export const photoUrl = (p, [w, h]) =>
-	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&crop=${p.focus === 'top' ? 'top' : 'center'}&fm=webp&q=${p.quality ?? QUALITY[p.size]}${p.exp ? `&exp=${p.exp}` : ''}`;
+	`https://images.unsplash.com/photo-${p.id}?w=${w}&h=${h}&fit=crop&${cropOf(p.focus)}&fm=webp&q=${p.quality ?? QUALITY[p.size]}${p.exp ? `&exp=${p.exp}` : ''}`;
 
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
 const keep = (p) => only && !only.includes(p.key) && existsSync(join(OUT, `${p.key}.webp`));
@@ -45,19 +47,20 @@ const lightOf = (buf) => page.evaluate(async (b64) => {
 	return Math.round(sum / (d.length / 4));
 }, buf.toString('base64'));
 
-mkdirSync(OUT, { recursive: true });
-const stale = new Set(SEL.photos.filter((p) => !keep(p)).map((p) => `${p.key}.webp`));
-for (const f of readdirSync(OUT)) if (!only || stale.has(f) || !SEL.photos.some((p) => `${p.key}.webp` === f)) rmSync(join(OUT, f));
-
 async function load(p, size) {
 	const res = await fetch(photoUrl(p, size));
 	if (!res.ok) throw new Error(`${p.key}: HTTP ${res.status}`);
 	const type = res.headers.get('content-type') || '';
 	if (!type.includes('image/webp')) throw new Error(`${p.key}: kein WebP (${type})`);
-	const buf = Buffer.from(await res.arrayBuffer());
-	writeFileSync(join(OUT, `${p.key}.webp`), buf);
-	return buf;
+	return Buffer.from(await res.arrayBuffer());
 }
+
+// Erst alles laden, dann den Ordner anfassen: Bricht ein Abruf ab, bleibt der bisherige Stand
+mkdirSync(OUT, { recursive: true });
+const bufs = new Map();
+for (const p of SEL.photos) bufs.set(p.key, keep(p) ? readFileSync(join(OUT, `${p.key}.webp`)) : await load(p, SEL.sizes[p.size]));
+for (const f of readdirSync(OUT)) rmSync(join(OUT, f));
+for (const [key, buf] of bufs) writeFileSync(join(OUT, `${key}.webp`), buf);
 
 const out = {};
 const credits = {};
@@ -70,7 +73,7 @@ const lines = [
 ];
 for (const p of SEL.photos) {
 	const [w, h] = SEL.sizes[p.size];
-	const buf = keep(p) ? readFileSync(join(OUT, `${p.key}.webp`)) : await load(p, [w, h]);
+	const buf = bufs.get(p.key);
 	const hash = sha(buf);
 	out[p.key] = { src: `/fotos/${p.key}.webp?v=${hash.slice(0, 10)}`, w, h, ...(p.device ? { device: p.device } : {}) };
 	credits[p.key] = { title: p.title, creator: p.creator, page: p.page };

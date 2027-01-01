@@ -128,3 +128,33 @@ test('Bild lässt sich nicht erstellen: Hinweis statt stumm gesperrtem Knopf', a
 	await expect(sheet.getByText('Das Bild ließ sich nicht erstellen.')).toBeVisible();
 	await expect(sheet.getByRole('button', { name: 'Als Bild teilen' })).toBeDisabled();
 });
+
+// Test-Lücke BAUST-18: Während ein Bild entsteht, ändert sich die Auswahl; es zählt die letzte
+test('Schnell umgeschaltet: geteilt wird das Bild der letzten Wahl', async ({ page }) => {
+	await fakeShare(page);
+	// Jedes fertige PNG merken, das erste künstlich verspätet: käme es an, überschriebe es das neuere
+	await page.addInitScript(() => {
+		const real = HTMLCanvasElement.prototype.toBlob;
+		let n = 0;
+		HTMLCanvasElement.prototype.toBlob = function (cb, ...args) {
+			const late = n++ === 1 ? 800 : 0;
+			return real.call(this, (b) => setTimeout(() => cb(b), late), ...args);
+		};
+	});
+	await mockApi(page, { preset: sessions() });
+	await login(page);
+	await page.goto('/verlauf?tab=einheiten');
+	await page.goto('/einheiten/bearbeiten?id=ps1');
+	await startEditing(page);
+	await page.getByRole('button', { name: 'Als Bild teilen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Teilen' });
+	const img = sheet.locator('img[data-share-preview]');
+	await expect(img).toBeVisible();
+	await sheet.getByRole('radio', { name: 'Bestwert' }).click(); // dieses Bild kommt verspätet
+	await sheet.getByRole('radio', { name: 'Einheit' }).click();
+	await page.waitForTimeout(1200);
+	await expect(img).toHaveAttribute('alt', /Kraft · Ganzkörper · Beine/);
+	expect(await img.evaluate((i) => [i.complete, i.naturalWidth, i.naturalHeight])).toEqual([true, 1080, 1350]); // kein zurückgezogenes Bild
+	await sheet.getByRole('button', { name: 'Als Bild teilen' }).click();
+	await expect.poll(() => page.evaluate(() => window.__shared?.name)).toBe('valo-einheit-2026-12-01.png');
+});

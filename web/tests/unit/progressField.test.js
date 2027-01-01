@@ -333,3 +333,20 @@ test('pauseRun: lückenlos anschließende und überlappende Pausen zählen als e
 	assert.deepEqual(run([['2026-12-07', '2026-12-13'], ['2026-12-14', '2026-12-20']], 14), { from: '2026-12-07', to: '2026-12-20' });
 	assert.deepEqual(run([['2026-12-07', '2026-12-13'], ['2026-12-15', '2026-12-20']], 13), { from: '2026-12-07', to: '2026-12-13' });
 });
+
+test('mergeProgress: überlappende Pausen von zwei Geräten werden eine, der Abzug zählt nicht doppelt', () => {
+	const a = { from: '2026-12-09', to: '2026-12-22', at: '2026-12-08T08:00:00.000Z', off: { '2026-12-07': { kraft: 1, zone2: 30 }, '2026-12-14': { kraft: 2, zone2: 60 }, '2026-12-21': { kraft: 1, zone2: 0 } } };
+	const b = { from: '2026-12-16', to: '2026-12-27', at: '2026-12-08T09:00:00.000Z', off: { '2026-12-14': { kraft: 1, zone2: 30 }, '2026-12-21': { kraft: 2, zone2: 60 } } };
+	const on = (br) => validProgress({ breaks: [br], pauses: [] });
+	const m = mergeProgress({}, on(a), on(b));
+	assert.deepEqual(m.breaks, [{ from: '2026-12-09', to: '2026-12-27', at: b.at, off: { '2026-12-07': { kraft: 1, zone2: 30 }, '2026-12-14': { kraft: 2, zone2: 60 }, '2026-12-21': { kraft: 2, zone2: 60 } } }]);
+	assert.deepEqual(mergeProgress({}, on(b), on(a)).breaks, m.breaks, 'auf beiden Geräten dasselbe');
+	// Spiegel für ältere Stände: die ganz pausierten Wochen, ohne Rest der alten zwei
+	assert.deepEqual(m.pauses, [{ from: '2026-12-14', to: '2026-12-27', at: b.at }]);
+	assert.deepEqual(pauseSpans(m).length, 1);
+	// getrennt angelegte Pausen ohne gemeinsamen Tag bleiben zwei; über 8 Wochen ebenso
+	assert.equal(mergeProgress({}, on({ ...a, to: '2026-12-12' }), on(b)).breaks.length, 2);
+	assert.equal(mergeProgress({}, on({ ...a, to: '2027-01-20' }), on({ ...b, to: '2027-02-08' })).breaks.length, 2);
+	// das andere Gerät kennt nur seine eigene Pause: nach dem Abgleich gilt auch dort die vereinte
+	assert.deepEqual(mergeProgress(on(b), on(b), m).breaks, m.breaks);
+});

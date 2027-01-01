@@ -7,14 +7,15 @@
 // Aufruf: node scripts/media.mjs [--cache <ordner>] (Netz nötig; mit --cache werden Downloads dort abgelegt).
 // Nie von Hand ändern, sondern die Auswahl anpassen und neu erzeugen; tests/unit/media.test.js prüft den Stand.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { transformSvg, svgBox, cropSvg } from './media/svg.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SEL = JSON.parse(readFileSync(join(root, 'scripts/media/selection.json'), 'utf8'));
-const OUT_DIR = join(root, 'static/media');
+const TARGET = join(root, 'static/media');
+const OUT_DIR = join(root, 'node_modules/.cache/media-neu'); // erst vollständig laden, dann tauschen (bricht ein Abruf ab, bleibt alles wie es war)
 const DATA = join(root, 'src/lib/media.data.js');
 const args = process.argv.slice(2);
 const cacheDir = args.includes('--cache') ? args[args.indexOf('--cache') + 1] : null;
@@ -177,6 +178,8 @@ async function main() {
 		+ `export const MEDIA_GAPS = ${JSON.stringify(SEL.gaps)};\n`;
 	writeFileSync(DATA, js);
 	writeFileSync(join(OUT_DIR, 'LICENSES.md'), licensesMd(items, sources, byKey, byActivity));
+	rmSync(TARGET, { recursive: true, force: true });
+	renameSync(OUT_DIR, TARGET);
 	const total = Object.values(items).flatMap((i) => i.frames).reduce((s, f) => s + f.bytes, 0);
 	console.log(`${Object.keys(items).length} Ordner, ${Object.values(items).flatMap((i) => i.frames).length} Bilder, ${(total / 1024).toFixed(0)} KB`);
 }
@@ -214,4 +217,4 @@ function licensesMd(items, sources, byKey, byActivity) {
 	return lines.join('\n');
 }
 
-await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -14,7 +14,8 @@ import { storeQuiet } from './storage.js';
 const KEY = 'tl-live';
 
 const load = () => {
-	try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+	// nur ein Objekt mit Startzeit ist eine Einheit (SYNC-13): Zahl, Text oder Liste ließen jede Seite scheitern
+	try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s === 'object' && s.startedAt ? s : null; } catch { return null; }
 };
 
 export const live = $state({ s: typeof localStorage !== 'undefined' ? load() : null });

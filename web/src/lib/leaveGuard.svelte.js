@@ -2,8 +2,8 @@
 // `window.confirm`. Die Navigation wird abgebrochen und nach „Verwerfen“ wiederholt (Link/goto: dieselbe Adresse,
 // Zurück-Geste/popstate: derselbe Schritt in der Geschichte). Beim Schließen des Tabs bzw. Neuladen (`leave`) fragt
 // wie bisher der Browser selbst. Aufruf während der Initialisierung der Seite (wegen `beforeNavigate`).
-// Keine gestapelten Sheets: Ist beim Verlassen ein anderes Sheet offen (z. B. das Satz-Sheet, dann die
-// Zurück-Geste), schließt es erst; die Rückfrage folgt, sobald es ausgeblendet ist.
+// Keine gestapelten Sheets: Ist beim Verlassen ein anderes Sheet offen, schließt es erst; die Rückfrage folgt, sobald es
+// ausgeblendet ist. „Zurück“ (Taste, Geste) schließt auf jeder Seite nur das offene Sheet (`sheetBack`, 1. 1. 2027).
 import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 import { shallowGoto } from './nav.js';
 
@@ -29,6 +29,36 @@ function closeOpenSheet() {
 }
 
 /**
+ * „Zurück“ (Android-Taste, Wischgeste) bei offenem Sheet: erst das Sheet schließen, wie der × (BAUST-12). Ein Sheet, das
+ * gerade ausblendet, zählt nicht: Nach „Verwerfen“ geht die App selbst zurück, da steht die Rückfrage noch im Bild.
+ */
+const sheetFirst = (nav) => nav.type === 'popstate' && openSheet()?.dataset.state === 'open' && !withPage && !left.has(openSheet());
+// Sheets der vorigen Seite blenden nach einem Seitenwechsel noch kurz aus und heißen so lange „open“: Ein schnelles
+// „Zurück“ gälte sonst ihnen und bliebe ohne Wirkung.
+const left = new WeakSet();
+// Kam das Sheet schon mit der Seite (Link „Dein Verlauf“ öffnet die Übung), führt „Zurück“ dahin, woher man kam
+let withPage = false;
+export const sheetWithPage = (v) => (withPage = v);
+/** Im Layout aus `onNavigate`: Die Seite wechselt, ihre offenen Sheets gehen mit. */
+export function sheetsLeave(nav) {
+	withPage = false;
+	if (nav.from?.route?.id === nav.to?.route?.id) return;
+	for (const el of document.querySelectorAll('[data-slot="sheet-content"]')) left.add(el);
+}
+/** Im Layout für alle Seiten, aus `beforeNavigate`: true = abgebrochen, das Sheet geht zu bzw. fragt nach Eingaben. */
+export function sheetBack(nav) {
+	if (!sheetFirst(nav)) return false;
+	nav.cancel();
+	// Erst wieder auf dem eigenen Eintrag stehen (SvelteKit geht nach dem Abbruch zurück): Räumt das Sheet beim Schließen die
+	// Adresse auf (Verlauf), träfe es sonst den Eintrag der vorigen Seite
+	let done = false;
+	const close = () => { if (!done) { done = true; closeOpenSheet(); } };
+	addEventListener('popstate', () => setTimeout(close), { once: true });
+	setTimeout(close, 300);
+	return true;
+}
+
+/**
  * dirty: () => boolean (ungespeicherte Eingaben; während des Speicherns bzw. nach dem Speichern false).
  * Liefert { open (reaktiv), confirm(), close() } für `<ConfirmSheet open={guard.open} onconfirm={guard.confirm} onclose={guard.close} />`.
  */
@@ -41,7 +71,7 @@ export function leaveGuard(dirty) {
 	// Seite bei gleicher Route mit anderer Adresse stehen bleibt)
 	afterNavigate((nav) => { if (!shallowGoto(nav)) pass = false; });
 	beforeNavigate((nav) => {
-		if (pass || shallowGoto(nav) || !dirty()) return;
+		if (pass || shallowGoto(nav) || !dirty() || sheetFirst(nav)) return;
 		nav.cancel();
 		if (nav.type === 'leave' || !nav.to || st.open) return; // st.open: die Rückfrage steht schon
 		target = nav.type === 'popstate' ? { delta: nav.delta || -1 } : { url: nav.to.url };

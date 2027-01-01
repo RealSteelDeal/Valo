@@ -125,3 +125,23 @@ test('Sheet: ist der Inhalt gescrollt, bleibt der Zug Scrollen', () => {
 	assert.equal(sheet.node.style.transform, undefined);
 	delete globalThis.innerHeight;
 });
+
+test('Sheet: ein zweiter Finger während des Zugs lässt es nicht verschoben stehen (BAUST-02)', () => {
+	globalThis.innerHeight = 844;
+	const { node, touch } = fakeSheet({ bottom: 844 });
+	let closed = 0;
+	const stop = sheetDrag(node, () => closed++);
+	touch('touchstart', 500, 0);
+	for (let i = 1; i <= 4; i++) touch('touchmove', 500 + i * 10, i * 150);
+	touch('touchstart', 540, 650, { fingers: 2 });
+	assert.notEqual(node.style.transform, '', 'folgt weiter');
+	const before = node.style.transform;
+	touch('touchend', 700, 660); // der erste Finger geht, der zweite liegt woanders
+	touch('touchmove', 700, 680);
+	assert.equal(node.style.transform, before, 'kein Sprung');
+	touch('touchend', null, 1200);
+	assert.equal(node.style.transform, '', 'federt zurück');
+	assert.equal(closed, 0);
+	stop();
+	delete globalThis.innerHeight;
+});

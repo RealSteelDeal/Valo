@@ -421,3 +421,7 @@ test('goalStand (Lukas 31. 12. 2026): erreichtes Ziel bleibt bis 1 kg daneben ge
 	assert.equal(goalStand([], goal, 78), '');
 	assert.equal(goalStand(log(62, 64.1, 63.2), { kg: 64, start: 60, from: '2026-11-01', seen: [] }, 64), 'held', 'Zunehmen symmetrisch');
 });
+
+test('Tage, die es nicht gibt, gelten nicht (LOG2-17)', () => {
+	assert.deepEqual(validLog([{ date: '2026-02-31', kg: 80 }, { date: '2026-13-01', kg: 80 }, { date: '2028-02-29', kg: 81 }]), [{ date: '2028-02-29', kg: 81 }]);
+});

@@ -667,7 +667,7 @@
 
 	/** @type {typeof import('$lib/stockPhotos') | null} */
 	let photos = $state(null);
-	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)); });
+	onMount(() => { import('$lib/stockPhotos').then((m) => (photos = m)).catch(() => {}); });
 
 	onMount(() => {
 		showHandoff(moveToast);

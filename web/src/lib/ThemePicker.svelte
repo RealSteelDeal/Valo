@@ -1,6 +1,7 @@
 <script>
 	import ChoiceCard from './ChoiceCard.svelte';
 	import { THEME_CHOICES } from './appearance.js';
+	import { nextIndex } from './radioGroup.js';
 
 	// Theme-Karten (Redesign R4, Konzept 5.3): Radio-Karten mit Mini-Vorschau (Kopf, Karte mit Knopf, Tab-Leiste) im
 	// gerade aufgelösten Modus. Die Vorschau liest je Theme eigene Tokens (--pv-<theme>-…, erzeugt von scripts/tokens.mjs),
@@ -9,10 +10,9 @@
 
 	// Pfeiltasten wie bei einer Radiogruppe: wählen und den Fokus mitnehmen
 	function keydown(e, i) {
-		const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-		if (!step) return;
+		const next = THEME_CHOICES[nextIndex(e.key, i, THEME_CHOICES.length)];
+		if (!next) return;
 		e.preventDefault();
-		const next = THEME_CHOICES[(i + step + THEME_CHOICES.length) % THEME_CHOICES.length];
 		onchange(next.key);
 		e.currentTarget.parentElement.querySelector(`[data-theme-choice='${next.key}']`)?.focus();
 	}

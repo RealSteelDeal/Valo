@@ -785,6 +785,11 @@ test('applyPlanChanges: Bonus ↔ Soll und Verschieben über planEntry, veraltet
 	assert.deepEqual(applyPlanChanges(gone, [ch], own).stale, ['k']);
 	const mv = { key: 'm', edits: [{ type: 'dayMove', routine: kraftR.id, fromDay: 1, toDay: 3, time: '17:00' }] };
 	assert.deepEqual(applyPlanChanges(STANDARD, [mv], own).stale, ['m']); // Mittwoch belegt
+	// Geplantes für kommende Wochen geht mit (Auslassen, Zeitbudget), verschobene Tage und `once` bleiben zurück (LOG2-10)
+	const ahead = [{ week: '2099-01-05', skip: true }, { week: '2099-01-12', day: 4 }, { week: '2099-01-19', day: 4, budget: 45 }];
+	const planned = STANDARD.filter((e) => e.day !== 3).map((e) => (e.day === 1 ? { ...e, ahead, once: { week: '2099-01-05', day: 2 } } : e));
+	const to = applyPlanChanges(planned, [mv], own).plan.find((e) => e.day === 3);
+	assert.deepEqual([to.time, to.ahead, to.once], ['17:00', [{ week: '2099-01-05', skip: true }, { week: '2099-01-19', budget: 45 }], undefined]);
 });
 
 test('validUpdKey: Wochen-Schlüssel gelten, Routinen-Schlüssel nur mit aktiver Routine und vorhandenem Item/Block', () => {

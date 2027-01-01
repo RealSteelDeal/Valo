@@ -301,11 +301,15 @@ test('Ausschalten: Server und Browser abmelden, ohne Netz trotzdem am Gerät aus
 	for (const offline of [false, true]) {
 		calls = [];
 		await withPush({ stored: 'same' }, async ({ log, current }) => {
+			const reg = await navigator.serviceWorker.getRegistration();
+			let shut = 0;
+			reg.getNotifications = async () => [{ close: () => shut++ }, { close: () => shut++ }];
 			localStorage.setItem('tl-push-device', 'alt');
 			if (offline) pb.send = async () => { throw Object.assign(new Error('fetch'), { status: 0 }); };
 			await disablePush();
 			assert.deepEqual(calls, offline ? [] : [{ path: '/api/push/unsubscribe', body: { endpoint: 'alt' } }]);
 			assert.deepEqual(log, ['weg alt']);
+			assert.equal(shut, 2, 'Zugestelltes des Kontos verschwindet (GEGEN-10)');
 			assert.equal(current(), null);
 			assert.equal(device(), null);
 		});

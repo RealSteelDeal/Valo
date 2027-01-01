@@ -221,6 +221,11 @@ export const PHOTO_CREDITS = {
 		"creator": "Gard Pro",
 		"page": "https://unsplash.com/photos/a-man-on-a-stationary-bike-in-a-gym-9xRrPIycOIc"
 	},
+	"hero_ausdauer_f_18": {
+		"title": "Frau beim Gehen mit Trinkflasche",
+		"creator": "Emma",
+		"page": "https://unsplash.com/photos/woman-walking-on-a-path-with-a-water-bottle-SwdQdZ_5ugw"
+	},
 	"hero_ausdauer_m_1": {
 		"title": "Mann läuft auf dem Laufband",
 		"creator": "sour moha",
@@ -285,6 +290,16 @@ export const PHOTO_CREDITS = {
 		"title": "Mann geht auf leerer Straße",
 		"creator": "Francisco Gonzalez",
 		"page": "https://unsplash.com/photos/man-walking-on-empty-road-ZRKBchjknbk"
+	},
+	"hero_ausdauer_m_14": {
+		"title": "Mann am Rudergerät im Studio",
+		"creator": "Sergio Kian",
+		"page": "https://unsplash.com/photos/a-man-riding-a-machine-in-a-gym-HL2w_WqlKdE"
+	},
+	"hero_ausdauer_m_15": {
+		"title": "Mann geht durch einen Bambuswald",
+		"creator": "Marek Piwnicki",
+		"page": "https://unsplash.com/photos/man-walks-through-a-sunlit-bamboo-forest-path-9o8P2yRk_W0"
 	},
 	"routine_kraft_f": {
 		"title": "Frau beim Kurzhantel-Rudern",

@@ -1,6 +1,7 @@
 <script>
 	// Einstellungen → „Körper und Puls“: Körperprofil (Geschlecht, Geburtsjahr, Größe, Körperfett) und die Angaben für den
 	// Ausdauer-Puls. Speichert je Feld von selbst (profileForm.svelte.js); Gewicht wird nur im Tab „Körper“ eingetragen.
+	import UnitField from '$lib/UnitField.svelte';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { pb } from '$lib/pb';
@@ -56,8 +57,8 @@
 		</div>
 		<div class="pgrid">
 			<label>Geburtsjahr <input id="birth-year" inputmode="numeric" bind:value={form.prof.birth_year} oninput={() => form.changed()} onblur={() => form.blur('birth_year')} aria-invalid={!!form.shown('birth_year')} placeholder="z.&nbsp;B. 1985" />{#if form.shown('birth_year')}<small class="perr">{form.err.birth_year}</small>{/if}</label>
-			<label>Körperfett (%) <input id="body-fat" inputmode="decimal" bind:value={form.prof.body_fat_pct} oninput={() => form.changed()} onblur={() => form.blur('body_fat_pct')} aria-invalid={!!form.shown('body_fat_pct')} placeholder="optional" />{#if form.shown('body_fat_pct')}<small class="perr">{form.err.body_fat_pct}</small>{/if}</label>
-			<label>Größe (cm) <input id="height-cm" inputmode="numeric" bind:value={form.prof.height_cm} oninput={() => form.changed()} onblur={() => form.blur('height_cm')} aria-invalid={!!form.shown('height_cm')} placeholder="optional" />{#if form.shown('height_cm')}<small class="perr">{form.err.height_cm}</small>{/if}</label>
+			<label>Körperfett <UnitField label="Körperfett" unit="%" id="body-fat" bind:value={form.prof.body_fat_pct} oninput={() => form.changed()} onblur={() => form.blur('body_fat_pct')} aria-invalid={!!form.shown('body_fat_pct')} placeholder="z.&nbsp;B. 20" />{#if form.shown('body_fat_pct')}<small class="perr">{form.err.body_fat_pct}</small>{/if}</label>
+			<label>Größe <UnitField label="Größe" unit="cm" mode="numeric" id="height-cm" bind:value={form.prof.height_cm} oninput={() => form.changed()} onblur={() => form.blur('height_cm')} aria-invalid={!!form.shown('height_cm')} placeholder="z.&nbsp;B. 178" />{#if form.shown('height_cm')}<small class="perr">{form.err.height_cm}</small>{/if}</label>
 		</div>
 		<!-- L-Z02: Gewicht hat einen Ort zum Eintragen (Tab Körper); hier nur der Wert -->
 		<div class="wshow" data-weight-shown>
@@ -86,8 +87,8 @@
 	<h2 class="tl-group-label">Puls</h2>
 	<div class="card tl-set" id="ausdauer-puls" data-unsaved={form.unsaved && form.from === 'hr' ? '' : undefined}>
 		<div class="pgrid two">
-			<label>Ruhepuls (/min) <input id="hr-rest" inputmode="numeric" bind:value={form.prof.hr_rest} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_rest')} aria-invalid={!!form.shown('hr_rest')} placeholder="optional" />{#if form.shown('hr_rest')}<small class="perr">{form.err.hr_rest}</small>{/if}</label>
-			<label>Maximalpuls (HFmax, /min) <input id="hr-max" inputmode="numeric" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `ca.\u00a0${zones.max}` : 'optional'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
+			<label>Ruhepuls <UnitField label="Ruhepuls" unit="/min" mode="numeric" id="hr-rest" bind:value={form.prof.hr_rest} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_rest')} aria-invalid={!!form.shown('hr_rest')} placeholder="z.&nbsp;B. 60" />{#if form.shown('hr_rest')}<small class="perr">{form.err.hr_rest}</small>{/if}</label>
+			<label>Maximalpuls (HFmax) <UnitField label="Maximalpuls (HFmax)" unit="/min" mode="numeric" id="hr-max" bind:value={form.prof.hr_max} oninput={() => form.changed('hr')} onblur={() => form.blur('hr_max')} aria-invalid={!!form.shown('hr_max')} placeholder={zones && !form.prof.hr_max ? `ca.\u00a0${zones.max}` : 'z.\u00a0B. 185'} />{#if form.shown('hr_max')}<small class="perr">{form.err.hr_max}</small>{/if}</label>
 		</div>
 		<p class="save" aria-live="polite"><OkText text={form.from === 'hr' ? profileStateText(form.state) : ''} ok={form.state === 'gespeichert'} saved /></p>
 		{#if zones}
@@ -115,7 +116,8 @@
 	.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
 	/* Beschriftung, Feld, Fehler je in einer gemeinsamen Zeile: bricht eine Beschriftung um, bleiben die Felder auf einer Höhe */
 	.pgrid label { display: grid; grid-row: span 3; grid-template-rows: subgrid; font-size: var(--fs-sm); color: var(--muted-foreground); align-content: start; }
-	.pgrid input { width: 100%; text-align: center; font-weight: 600; color: var(--foreground); }
+	.pgrid input { width: 100%; font-weight: 600; color: var(--foreground); }
+	.pgrid input::placeholder { font-weight: 400; }
 	.wshow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-sm); color: var(--muted-foreground); }
 	.wshow b { color: var(--foreground); font-size: var(--fs-base); }
 	.wshow .tl-textbtn { margin-left: auto; }

@@ -143,7 +143,10 @@ export function applyPlanChanges(plan, changes, list = []) {
 				next = next.map((x) => (x === entry ? { ...planEntry(e.day, entry.time, r, !!e.to), ...(entry.once ? { once: entry.once } : {}), ...(entry.ahead ? { ahead: entry.ahead } : {}) } : x));
 			} else {
 				const [entry] = own(e.fromDay, e.routine);
-				next = [...next.filter((x) => x !== entry), planEntry(e.toDay, e.time, r, isOptional(entry))];
+				// Geplantes für kommende Wochen mitnehmen: Auslassen und Zeitbudget bleiben, verschobene Tage und `once`
+				// gehören zum alten Tag und entfallen (LOG2-10)
+				const ahead = (Array.isArray(entry.ahead) ? entry.ahead : []).map(({ day: _d, ...a }) => a).filter((a) => a.skip || a.budget);
+				next = [...next.filter((x) => x !== entry), { ...planEntry(e.toDay, e.time, r, isOptional(entry)), ...(ahead.length ? { ahead } : {}) }];
 			}
 		});
 		applied.push(ch.key);

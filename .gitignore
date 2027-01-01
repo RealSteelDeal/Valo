@@ -8,3 +8,4 @@ web/playwright-report/
 web/build-stats/
 .lighthouseci/
 web/.lighthouseci/
+web/tests/server/.data
