@@ -87,6 +87,39 @@ function accountRoute(db, req, url) {
 	return null;
 }
 /**
+ * E-Mail ändern wie backend/account/email.go: `db.mails` = verschickte Codes ({ to, code }), `db.emailTaken` = vergebene
+ * Adresse, `db.mailOff` = kein Versand. Der Code ist im Mock immer 246810.
+ */
+function emailRoute(db, req, url) {
+	if (!authOk(db, req)) return UNAUTH;
+	const bad = (field, code, message, status = 400) => ({ status, json: { status, message, data: { [field]: { code, message } } } });
+	const open = db.emailChange && new Date(db.emailChange.expires) > new Date() ? db.emailChange : null;
+	if (req.method() === 'GET') return { json: { email: open?.email || '', expires: open?.expires || '' } };
+	const b = JSON.parse(req.postData() || '{}');
+	if (/\/confirm/.test(url)) {
+		if (!open) return bad('code', 'email_code_gone', 'Der Code gilt nicht mehr – lass dir einen neuen schicken.');
+		if (b.code !== '246810') {
+			open.tries = (open.tries || 0) + 1;
+			if (open.tries < 5) return bad('code', 'email_code', 'Der Code stimmt nicht.');
+			db.emailChange = null;
+			return bad('code', 'email_code_gone', 'Der Code gilt nicht mehr – lass dir einen neuen schicken.');
+		}
+		db.emailChange = null;
+		db.user.email = open.email;
+		db.tokenVersion = (db.tokenVersion || 0) + 1;
+		return { json: { token: tokenFor(db.user.id, db.tokenVersion), record: db.user } };
+	}
+	const email = String(b.email || '').trim();
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('email', 'email_invalid', 'Bitte eine gültige E-Mail eingeben.');
+	if (email.toLowerCase() === db.user.email.toLowerCase()) return bad('email', 'email_same', 'Das ist schon deine E-Mail-Adresse.');
+	if (db.mailOff) return bad('mail', 'email_off', 'Der Server kann gerade keine Mails verschicken – gib dem Betreiber Bescheid.', 409);
+	if (b.password !== (db.password ?? 'x')) return bad('password', 'account_password', 'Das Passwort stimmt nicht.');
+	if (db.emailTaken?.toLowerCase() === email.toLowerCase()) return bad('email', 'email_taken', 'Mit dieser E-Mail gibt es schon ein Konto.');
+	db.emailChange = { email, expires: new Date(Date.now() + 15 * 60000).toISOString() };
+	db.mails = [...(db.mails || []), { to: email, code: '246810' }];
+	return { json: { email, expires: db.emailChange.expires } };
+}
+/**
  * Einladungen und Reset-Codes wie backend/account/invite.go und reset.go (Freunde F7). `db.inviteOpen` = Registrierung
  * offen (Vorgabe offen wie `RegistrationOpen` seit F8; `false` = zu), `db.inviter` = Eintrag in `inviters` (sonst Bestandskonto 5 mit
  * Reset, neues Konto 0), `db.invites` = Einladungen und Reset-Codes des Kontos (`code` im Klartext nur im Mock),
@@ -520,6 +553,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 			return route.fulfill(liveRoute(db, req, url));
 		}
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
+		if (/\/api\/account\/email/.test(url)) return route.fulfill(emailRoute(db, req, url));
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
 		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
 		if (/\/api\/invite(\/|$|\?)/.test(url)) return route.fulfill(inviteRoute(db, req, url));

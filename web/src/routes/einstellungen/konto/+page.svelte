@@ -8,12 +8,13 @@
 	import NetOnly from '$lib/NetOnly.svelte';
 	import OkText from '$lib/OkText.svelte';
 	import SettingLink from '$lib/SettingLink.svelte';
+	import EmailSheet from '$lib/EmailSheet.svelte';
 	import PasswordSheet from '$lib/PasswordSheet.svelte';
 	import PasskeySettings from '$lib/PasskeySettings.svelte';
 	import DeleteAccountSheet from '$lib/DeleteAccountSheet.svelte';
 	import { net } from '$lib/net.svelte.js';
+	import { endLogin, loadEmailChange, emailPending, EMAIL_RELOGIN_URL } from '$lib/accountApi';
 	import { passkeySupported } from '$lib/passkey';
-	import { loadAbout, emailChangeHref } from '$lib/privacy';
 	import { vaultStatus, vaultNote, refreshVaultStatus, onVaultChange } from '$lib/vaultSetup';
 	import { breakNotes } from '$lib/breakNotes';
 	import Trash from '@lucide/svelte/icons/trash';
@@ -28,9 +29,9 @@
 	let pwOpen = $state(false);
 	let pwMsg = $state('');
 	let delOpen = $state(false);
-	function passwordDone(r) {
+	async function passwordDone(r) {
 		pwOpen = false;
-		if (r === 'relogin') { pb.authStore.clear(); location.replace('/'); return; } // geändert, neue Anmeldung kam nicht zustande: Daten bleiben
+		if (r === 'relogin') { await endLogin(); location.replace('/'); return; } // geändert, neue Anmeldung kam nicht zustande: Daten bleiben
 		pwMsg = 'Passwort geändert. Andere Geräte werden abgemeldet.';
 	}
 	// Verschlüsselung: Symbol je Stand wie auf der Seite selbst (Korrektur B2, B41)
@@ -43,19 +44,26 @@
 	$effect(() => breakNotes.on(() => (notesLocal = breakNotes.localOnly())));
 	const vaultInfo = $derived(vaultNote(vaultSt, undefined, notesLocal));
 
-	// Kontakt des Betreibers für „E-Mail ändern“ (UX-Prüfung K13); ohne Angabe kein Verweis auf „Hilfe und Info“ (Sackgasse)
-	let contact = $state(null);
+	// E-Mail ändern (F9): offener Wechsel vom Server, falls die App beim Blick ins Postfach neu geladen hat
+	let mailOpen = $state(false);
+	let mailMsg = $state('');
+	let change = $state(null);
+	// abgelaufen: Hinweis von selbst weg
 	$effect(() => {
-		if (contact !== null || !online) return;
-		contact = '';
-		// ohne Antwort wieder offen: mit Netz fragt der Effekt noch einmal
-		loadAbout().then((a) => { contact = a ? (typeof a.operator?.contact === 'string' ? a.operator.contact.trim() : '') : (net.online ? '' : null); });
+		if (!change) return;
+		const t = setTimeout(() => (change = null), Math.max(0, new Date(change.expires).getTime() - Date.now()));
+		return () => clearTimeout(t);
 	});
-	const contactMail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact || ''));
+	async function emailDone(r) {
+		mailOpen = false;
+		if (r === 'relogin') { await endLogin(); location.replace(EMAIL_RELOGIN_URL); return; }
+		mailMsg = 'E-Mail geändert. Andere Geräte werden abgemeldet.';
+	}
 
 	onMount(() => {
 		if (!pb.authStore.isValid) { goto('/'); return; }
 		const un = pb.authStore.onChange(() => (email = pb.authStore.record?.email || ''));
+		loadEmailChange().then((p) => (change ??= p));
 		refreshVaultStatus().then(() => (vaultSt = vaultStatus()));
 		const unVault = onVaultChange(() => (vaultSt = vaultStatus()));
 		return () => { un(); unVault(); };
@@ -67,19 +75,16 @@
 
 	<h2 class="tl-group-label">Anmeldung</h2>
 	<div class="tl-acc" id="anmeldung">
-		<SettingLink title="E-Mail" value={email} data-email />
-		<SettingLink title="Passwort ändern" disabled={!online} aria-haspopup="dialog" onclick={() => { pwMsg = ''; pwOpen = true; }} />
+		<SettingLink title="E-Mail" value={email} disabled={!online} aria-haspopup="dialog" data-email onclick={() => { mailMsg = ''; pwMsg = ''; mailOpen = true; }} />
+		<SettingLink title="Passwort ändern" disabled={!online} aria-haspopup="dialog" onclick={() => { mailMsg = ''; pwMsg = ''; pwOpen = true; }} />
 	</div>
 	<div class="notes">
-		<NetOnly verb="Passwort ändern" />
+		<NetOnly verb="E-Mail und Passwort ändern" />
+		{#if mailMsg}<p class="mute" role="status"><OkText text={mailMsg} ok saved /></p>{/if}
 		{#if pwMsg}<p class="mute" role="status"><OkText text={pwMsg} ok saved /></p>{/if}
-		{#if contactMail}
-			<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber.</p>
-			<a class="tl-textbtn" href={emailChangeHref(contact, email)} data-mail-change>Änderung beim Betreiber anfragen</a>
-		{:else if contact}
-			<p class="mute">Die E-Mail-Adresse ändert vorerst der Betreiber. Kontakt: {contact}</p>
-		{:else}
-			<p class="mute">Die E-Mail-Adresse lässt sich hier noch nicht ändern.</p>
+		{#if online && !mailOpen && emailPending(change)}
+			<p class="mute">Code an {change.email} geschickt.</p>
+			<button type="button" class="tl-textbtn" data-email-resume onclick={() => (mailOpen = true)}>Code eingeben</button>
 		{/if}
 	</div>
 
@@ -100,11 +105,12 @@
 	</div>
 </main>
 
+<EmailSheet open={mailOpen} {online} pending={change} onpending={(p) => (change = p)} onclose={() => (mailOpen = false)} ondone={emailDone} />
 <PasswordSheet open={pwOpen} {online} onclose={() => (pwOpen = false)} ondone={passwordDone} />
 <DeleteAccountSheet open={delOpen} {online} onclose={() => (delOpen = false)} onexport={() => { delOpen = false; goto('/einstellungen/daten#export'); }} />
 
 <style>
 	.notes { display: grid; gap: 4px; justify-items: start; margin: 8px 0 0; font-size: var(--fs-md); }
-	.notes p { margin: 0; font-size: var(--fs-md); }
+	.notes p { margin: 0; overflow-wrap: anywhere; font-size: var(--fs-md); }
 	.del { margin-top: var(--section-gap); }
 </style>

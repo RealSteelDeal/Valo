@@ -181,7 +181,7 @@ Einstellungen → Konto → Anmeldung → „Passwort ändern“ (Unterseite, nu
 **Mit SMTP (F9, optional, später):**
 - „Passwort vergessen“ zeigt zusätzlich den Mail-Weg: „Mail ist unterwegs“, verrät nicht, ob das Konto existiert; Link gilt 30 min (PB-Standard 1800 s, nachgeprüft); „Erneut senden“ nach 60 s.
 - Eigene Seite `/passwort-neu#token=` (deutsch) statt der englischen PB-Seite.
-- Dazu: deutsche Mail-Vorlagen, `appName`, `appURL`, E-Mail-Wechsel (`request-email-change`).
+- Dazu: deutsche Mail-Vorlagen, `appName`, `appURL`, E-Mail-Wechsel. **Gebaut am 1. 1. 2027** mit Code statt Link über eigene Routen (`/api/account/email`), Protokoll `../protokoll/2027-01-01-email-aendern.md`; der Mail-Weg für das Passwort bleibt offen.
 
 ### 3.6 Einwilligung und Information im Onboarding
 
@@ -430,7 +430,8 @@ Hooks:
 | Login (`authWithPassword`) | PocketBase-Einstellung, Regel `*:auth` | 5 je 60 s und IP (G) |
 | `invite/check`, `invite/redeem`, `account/reset` | eigener Limiter im Speicher (Mechanik wie `hrimport.go:612ff`) | abgewiesene 10 je 10 min und IP; global 100 abgewiesene je Stunde; `account/reset` zusätzlich 5 Fehlversuche je gefundener E-Mail |
 | `account/exists` | eigener Limiter | 30 je 10 min und IP (G) |
-| `account/delete` | eigener Limiter | 5 Fehlversuche je Konto und 10 min |
+| `account/delete` | eigener Limiter | 5 Fehlversuche je Konto und 10 min, gemeinsam mit `account/email` |
+| `account/email` | eigener Limiter | 5 Codes je Konto und Stunde, 5 Versuche je Code |
 | `invite` (erzeugen) | eigener Limiter | 10 je Stunde und Konto |
 | `account/export` | eigener Limiter | 3 je Stunde und Konto |
 

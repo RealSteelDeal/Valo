@@ -4,6 +4,7 @@ Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entsch
 
 ## 1. 1. 2027
 
+- **E-Mail-Adresse selbst ändern.** Unter „Konto und Sicherheit“ auf „E-Mail“ tippen, neue Adresse und Passwort eingeben, dann den Code aus der Mail. Das Gerät bleibt angemeldet, andere werden abgemeldet, die bisherige Adresse bekommt eine Nachricht. Die Routen, die PocketBase selbst dafür mitbringt, sind gesperrt. Budget Skripte 905 → 910 kB, Stile 99 → 100 kB (gemessen 905,7 und 99,1). Protokoll [`2027-01-01-email-aendern.md`](docs/protokoll/2027-01-01-email-aendern.md).
 - **Eintippen und Öffnen der Einheit auf langsamen Geräten.** Änderte sich die Höhe der Seite unmittelbar vor dem Tippen in ein Feld, konnte sie noch einmal zurückspringen. Beim Öffnen einer Einheit steht der Startknopf sofort an seinem Platz statt kurz tiefer. Protokoll: [Kleines Paket](docs/protokoll/2026-12-31-kleines-paket.md), „Nachtrag“.
 
 ## 31. 12. 2026
