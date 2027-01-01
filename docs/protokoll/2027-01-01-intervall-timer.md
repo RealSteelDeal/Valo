@@ -7,10 +7,10 @@ Auftrag: Punkt 3 aus der Liste vom 1. 1. 2027, „Intervall-Timer: Belastung und
 | | Ansicht | Urteil |
 | --- | --- | --- |
 | A | Ring wie am Ausdauer-Timer | vertraut, aus der Entfernung schlechter lesbar |
-| B | ganzer Bildschirm, Belastung in Farbe | Empfehlung, gebaut: Das Handy liegt dabei am Boden |
+| B | ganzer Bildschirm, Belastung in Farbe | gewählt und gebaut: Das Handy liegt dabei am Boden |
 | C | nur im Ausdauer-Teil der Einheit | kein eigenes Werkzeug |
 
-Die Auswahl liegt Lukas als Karte mit Bildern vor. B ist gebaut, damit nichts wartet; A wäre nur eine andere Ansicht derselben Seite.
+Lukas hat am 1. 1. 2027 nach Bildern B gewählt.
 
 ## Umsetzung
 
