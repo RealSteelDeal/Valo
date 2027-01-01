@@ -324,9 +324,9 @@ test('Plan: Pause einlegen, Pause-Karte auf Start', async ({ page }, ti) => {
 	await expect(page.locator('.pause-card')).toBeVisible();
 	await S(page, ti, { id: 'start-pause', titel: 'Start – Noch n Tage Pause (Pause heute beenden)', art: 'Zustand', route: '/', quelle: START, ausloeser: 'Plan › Pause einlegen › Start' });
 	await page.locator('nav a[href="/plan"]').first().click();
-	await page.getByRole('button', { name: 'Pause einlegen' }).click();
-	await expect(dialog(page, 'Pause einlegen')).toBeVisible();
-	await S(page, ti, { id: 'plan-pause-laeuft', titel: 'Pause einlegen – Pause läuft (verlängern, beenden)', art: 'Sheet', route: '/plan', quelle: 'src/lib/PauseSheet.svelte', ausloeser: 'Plan › Pause einlegen (während Pause)' });
+	await page.getByRole('button', { name: 'Pause ändern' }).click();
+	await expect(dialog(page, 'Deine Pause')).toBeVisible();
+	await S(page, ti, { id: 'plan-pause-laeuft', titel: 'Deine Pause – Pause läuft (verlängern, beenden)', art: 'Sheet', route: '/plan', quelle: 'src/lib/PauseSheet.svelte', ausloeser: 'Plan › Pause ändern (während Pause)' });
 });
 
 test('Plan: Routinen-Menü ⋯, Umbenennen, Löschen-Rückfrage, Kürzer, Griffe', async ({ page }, ti) => {
@@ -525,7 +525,7 @@ test('Plan aktualisieren: Vorschläge, Warum, Ebene 2, Übernehmen mit Ergebnis'
 	await S(page, ti, { id: 'aktualisieren', titel: 'Plan aktualisieren – erster Blick (Vorschläge je Routine)', art: 'Seite', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'Plan › Plan aktualisieren' });
 	await full(page, ti, { id: 'aktualisieren-ganz', titel: 'Plan aktualisieren – ganze Seite (Woche, Ohne Vorschläge, Ebene 2)', art: 'Seite', route: '/plan/aktualisieren', quelle: UPD, ausloeser: 'Plan › Plan aktualisieren' });
 	await page.getByRole('button', { name: `Warum: ${LZ}` }).first().click();
-	await expect(dialog(page, LZ)).toBeVisible();
+	await expect(dialog(page, 'Warum dieser Vorschlag?')).toBeVisible();
 	await S(page, ti, { id: 'aktualisieren-warum', titel: 'Warum-Sheet eines Vorschlags (Nicht jetzt, Nicht mehr vorschlagen)', art: 'Sheet', route: '/plan/aktualisieren', quelle: 'src/lib/WhySheet.svelte', ausloeser: 'Vorschlag › Warum' });
 	await closeSheet(page);
 	for (const name of ['Plan-Check vorher/nachher', 'Sätze je Muskelgruppe: Jetzt | Mit Auswahl', 'Was die App ausgewertet hat']) {

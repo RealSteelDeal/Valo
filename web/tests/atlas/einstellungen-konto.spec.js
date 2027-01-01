@@ -526,10 +526,10 @@ test('Trainingsprofil: jede Frage aufgeklappt', async ({ page }, ti) => {
 				await S(page, ti, 'trainingsprofil-goal-warum', 'Trainingsprofil › Ziele › Info (Warum)', 'Popup', `${TR}#q-goal`, TQ, 'Ziele › Info-Knopf');
 				await info.click();
 			}
-			const w = nested(acc, 'Gewichten');
+			const w = nested(acc, 'Wie wichtig?');
 			await w.click();
 			await toView(w);
-			await S(page, ti, 'trainingsprofil-goal-gewichten', 'Trainingsprofil › Ziele › Gewichten', 'Akkordeon', `${TR}#q-goal`, TQ, 'Ziele › Gewichten');
+			await S(page, ti, 'trainingsprofil-goal-gewichten', 'Trainingsprofil › Ziele › Wie wichtig?', 'Akkordeon', `${TR}#q-goal`, TQ, 'Ziele › Wie wichtig?');
 		}
 		await acc.locator(':scope > summary').click();
 	}
@@ -1055,7 +1055,7 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await page.getByRole('button', { name: 'Gesundheit' }).click();
 	await page.getByRole('button', { name: 'Kraft' }).click().catch(() => {});
 	await openAll(main);
-	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, 'src/routes/willkommen/StepGoals.svelte', 'Deine Ziele › Akkordeons', true);
+	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Wie wichtig?, Etwas besonders trainieren?)', 'Akkordeon', R, 'src/routes/willkommen/StepGoals.svelte', 'Deine Ziele › Akkordeons', true);
 	await next();
 	await h1('Gesundheitsangaben');
 	await next('Einwilligen');

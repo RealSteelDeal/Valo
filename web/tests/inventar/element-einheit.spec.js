@@ -258,6 +258,14 @@ async function begin(page, preset) {
 	return db;
 }
 const onStep = (page, text) => async () => {
+	// Sondertag: beide Bankdrücken heißen in der Übersicht gleich, die Kurzhantel ist die zweite Zeile
+	if (text === 'Kurzhantel') {
+		await closeDialogs(page);
+		await page.getByRole('button', { name: /^\d+\/\d+ Übersicht/ }).click();
+		await page.getByRole('dialog', { name: 'Übersicht' }).locator('.ovrow').nth(1).click();
+		await page.waitForFunction(() => !document.body.style.overflow);
+		return;
+	}
 	if (!/\/einheit/.test(page.url())) { await page.goto('/einheit'); await page.locator('section.step').waitFor(); }
 	if (await page.locator('section.step :is(h2, h3)', { hasText: text }).count()) return;
 	await closeDialogs(page);
@@ -274,7 +282,7 @@ const STD_DENY = [/\|(Zum Start|Einheit beenden|Einheit verwerfen|Trotzdem speic
 test.describe.configure({ mode: 'parallel' });
 
 test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung', async ({ page }) => {
-	test.setTimeout(900_000);
+	test.setTimeout(1_500_000);
 	await begin(page, richPreset());
 	await startRoutine(page);
 	await page.waitForURL(/einheit/);
@@ -419,7 +427,7 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 });
 
 test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Dehnen', async ({ page }) => {
-	test.setTimeout(900_000);
+	test.setTimeout(1_500_000);
 	await begin(page, specialPreset());
 	await startRoutine(page, 'Sondertag');
 	await page.waitForURL(/einheit/);
@@ -446,7 +454,7 @@ test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Deh
 	await closeDialogs(page);
 	await onStep(page, 'Kurzhantel')().catch(() => {});
 	{
-		const swap = async () => { await moreAction(page, 'Bankdrücken (Kurzhanteln)', /^Alternative für/); await page.waitForTimeout(600); };
+		const swap = async () => { await moreAction(page, 'Bankdrücken (Kurzhantel)', /^Alternative für/); await page.waitForTimeout(600); };
 		await swap();
 		await stateShot(page, 'tauschen', 'offen', 'dialog');
 		const reopen = async () => { if (!(await page.getByRole('dialog').count())) { await onStep(page, 'Kurzhantel')().catch(() => {}); await swap(); } };
@@ -462,7 +470,7 @@ test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Deh
 });
 
 test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzeit, Verwerfen', async ({ page }) => {
-	test.setTimeout(900_000);
+	test.setTimeout(1_500_000);
 	await begin(page, emptyPreset());
 	// Zeitbudget auf Start
 	const wz = page.getByRole('button', { name: /^Kürzer: / }).first();

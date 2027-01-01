@@ -89,7 +89,8 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `pause-c3.spec.js` (1 Test): Wochenplanung neu (20. 12. 2026, ersetzt L-S07 Variante B „Letzte Woche“ mit Wartezeit): Das Pausen-Sheet schlägt
 - `pause-karte.spec.js` (7 Tests): Pausen-Karte auf Start und Pausenwoche im Verlauf (30./31. 12. 2026): Foto und gleiche Anfragen, Tage, nächster Termin, Info, Band, zwei Pausen hintereinander, letzter Tag, lange Pause bei 360 px
 - `pausengrund.spec.js` (2 Tests): Freiwilliger Pausengrund (Lukas 22. 12. 2026, Konzept docs/konzepte/wochenplan-pause.md 3.5): Chips im Pausen-Sheet nur
-- `routine-c3.spec.js` (5 Tests): Paket C3 im Routinen-Editor: L-S18 (nur gültige Werte im Kopf), L-S17 (Supersatz angleichen), L-N01 (Verlauf einer
+- `routine-c3.spec.js` (7 Tests): Paket C3 im Routinen-Editor: L-S18 (nur gültige Werte im Kopf), L-S17 (Supersatz angleichen), L-N01 (Verlauf einer
+  „Zurück sofort nach …“ (1. 1. 2027): „Zurück“ vor Beginn der Seitenbewegung zeigt den Editor, nicht die andere Seite.
 - `routine.spec.js` (15 Tests): Neue Routine aus „Aufbau“: Blöcke, Cardio, Übungen, Supersatz, Sortieren, Dehnen – gespeichert im Format 2
 - `routinenfilter.spec.js` (1 Test): Filter nach Routine: Knopf heißt wie die Wahl, Liste und Kalender zeigen nur deren Einheiten, „Zuletzt“
 - `session.spec.js` (10 Tests, seit 29. 12. 2026 mit Pause im Hintergrund, zwei Tabs, beschädigtem Verlauf im Speicher): Einheit erfassen, neu laden, speichern und hochladen

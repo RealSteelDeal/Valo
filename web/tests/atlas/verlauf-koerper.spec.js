@@ -438,7 +438,10 @@ test('Nachtragen: Schritt 1, Fehler, Schritt 2, Nicht gemacht, Routine ändern',
 	await shot(page, ti, { id: 'nachtragen-schritt-2', titel: 'Einheit nachtragen · Sätze', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Weiter' });
 	await shot(page, ti, { id: 'nachtragen-schritt-2-ganz', titel: 'Einheit nachtragen · Sätze (ganze Seite)', art: 'Seite', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/+page.svelte', ausloeser: 'Nachtragen › Weiter', full: true });
 	const first = page.locator('section.ex').first();
+	await first.locator('.extoggle').click();
 	await first.locator('input').first().fill('70');
+	await shot(page, ti, { id: 'nachtragen-uebung-offen', titel: 'Nachtragen · Übung aufgeklappt', art: 'Akkordeon', route: '/einheiten/bearbeiten?neu', quelle: 'src/routes/einheiten/bearbeiten/SetsEdit.svelte', ausloeser: 'Nachtragen › Sätze › Übung antippen' });
+	await page.locator('section.ex').nth(1).locator('.extoggle').click();
 	await page.locator('section.ex').nth(1).getByRole('button', { name: 'Nicht gemacht' }).click();
 	await expect(page.locator('[data-undo-toast]')).toBeVisible();
 	await shot(page, ti, { id: 'nachtragen-nicht-gemacht', titel: 'Übung nicht gemacht mit Rückgängig', art: 'Hinweis', route: '/einheiten/bearbeiten?neu', quelle: 'src/lib/UndoToast.svelte (bearbeiten:1183)', ausloeser: 'Nachtragen › Nicht gemacht' });
@@ -843,6 +846,7 @@ test('Gegenprüfung: Nachtragen – „wie geplant“ und „Einheit nachgetrage
 	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.locator('.routinesub')).toBeVisible();
+	await page.locator('section.ex .extoggle').first().click();
 	const wp = page.getByRole('button', { name: /^Wie geplant: / }).first();
 	await wp.scrollIntoViewIfNeeded();
 	await wp.click();
@@ -1014,6 +1018,7 @@ test('Nachtragen: „Einträge ohne Werte … Ansehen“', async ({ page }, ti) 
 	await page.getByLabel('Routine').selectOption({ label: 'Ganzkörper · Kraft' });
 	await page.getByLabel('Dauer (min)').fill('60');
 	await page.getByRole('button', { name: 'Weiter' }).click();
+	await page.locator('section.ex .extoggle').first().click();
 	await page.locator('section.ex').first().locator('input').first().fill('70');
 	const drop = page.locator('[data-dropped]');
 	await drop.scrollIntoViewIfNeeded();
