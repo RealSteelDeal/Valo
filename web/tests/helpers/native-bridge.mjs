@@ -26,7 +26,7 @@ const ANSWERS = {
 	'Health.isAvailable': { available: true },
 	'Health.requestAuthorization': { canWrite: true },
 	'Health.pulseAccess': { ask: false },
-	'Health.pulseByMinute': { bpm: [120, 130] },
+	'Health.pulseByMinute': { minutes: [{ minute: 2, bpm: 120 }, { minute: 14, bpm: 130 }] },
 	'HeartRate.scan': { devices: [] },
 	'HeartRate.status': { state: 'idle', recording: false, count: 0 },
 	'Place.status': { auth: 'whenInUse', precise: true },

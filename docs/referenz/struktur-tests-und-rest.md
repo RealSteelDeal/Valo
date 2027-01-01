@@ -108,7 +108,7 @@ Mechanisch ermittelt: Dateien, deren Name in `CLAUDE.md` und `docs/referenz/` ni
 - `web/tests/unit/suggest.test.js` (31 Tests): Planvorschlag, je 6 Einheiten der letzten 12 Wochen mit dem Standardplan
 - `web/tests/unit/tips.test.js` (34 Tests): Tipps, beginnend mit dem Zustand
 - `web/tests/e2e/edit.spec.js` (18 Tests): Einheit bearbeiten; Korrektur A13: Während die Seite offen ist, lädt die Outbox die Einheit hoch, Speichern ändert dann die Server-Einheit
-- `web/tests/e2e/health.spec.js` (2 Tests): Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird eingetragen; Browser ohne App: kein Health-Bereich
+- `web/tests/e2e/health.spec.js` (6 Tests): Health verbinden, Gewicht vorschlagen und übernehmen, Einheit wird eingetragen; Browser ohne App: kein Health-Bereich; Ø Puls einer Aktivität aus Health (1. 1. 2027): Erklärung vor dem Dialog, Wert im Feld, zu wenige Werte, ungültige und geänderte Zeit, Fehler, gleichzeitiges Tippen, kein Knopf ohne Verbindung
 - `web/tests/e2e/push.spec.js` (12 Tests): simuliert ein installiertes iPhone mit Push-Unterstützung (im Test läuft kein Service Worker)
 - `web/tests/helpers/native-bridge.mjs` (27. 12. 2026): ruft alle nativen Module über das echte Capacitor-Paket mit nachgestellter nativer Brücke auf, eigener Prozess aus `platform.test.js`; die Methoden liest es aus den Swift-Dateien, ein Aufruf ohne natives Gegenstück scheitert. `push.spec.js` prüft damit im Browser „Mitteilungen einschalten“
 - `web/tests/helpers/seed.js`: Testdaten aus den Migrationen (`FILES` in Reihenfolge; jede neue Migration, die Vorlagen oder Übungen ändert, dort eintragen, sonst scheitert `seedComplete.test.js`); `loadSeed({ before })` endet vor der genannten Migration (für Tests, die sie selbst ausführen)

@@ -117,8 +117,8 @@ test('Apple Health: ohne Schlüsseldaten und verschlüsselte Felder, auch wenn d
 test('Ø Puls aus Health: Mittel der Minuten, zu wenige Werte sind kein Durchschnitt, getrennt wird nichts gelesen', async () => {
 	fake();
 	const asked = [];
-	let bpm = [120, 131, 140];
-	Object.assign(globalThis.__tlHealth, { pulseAccess: async () => ({ ask: true }), pulseByMinute: async (q) => { asked.push(q); return { bpm }; } });
+	let minutes = [{ minute: 3, bpm: 120 }, { minute: 20, bpm: 131 }, { minute: 44, bpm: 140 }];
+	Object.assign(globalThis.__tlHealth, { pulseAccess: async () => ({ ask: true }), pulseByMinute: async (q) => { asked.push(q); return { minutes }; } });
 	const min = 60000;
 	assert.equal(await averagePulse(0, 45 * min), null, 'nicht verbunden');
 	assert.equal(asked.length, 0);
@@ -126,10 +126,12 @@ test('Ø Puls aus Health: Mittel der Minuten, zu wenige Werte sind kein Durchsch
 	assert.equal(await pulseNeedsConsent(), true);
 	assert.equal(await averagePulse(0, 45 * min), 130);
 	assert.deepEqual(asked, [{ start: 0, end: 45 * min }]);
-	assert.equal(await averagePulse(0, 46 * min), null, 'vierte Viertelstunde angefangen: drei Werte reichen nicht');
-	bpm = [0, 250, 130];
+	assert.equal(await averagePulse(0, 60 * min), null, 'letzte Viertelstunde ohne Wert');
+	minutes = [0, 1, 2, 3, 4].map((minute) => ({ minute, bpm: 150 }));
+	assert.equal(await averagePulse(0, 60 * min), null, 'fünf Werte, aber nur vom Anfang');
+	minutes = [{ minute: 1, bpm: 0 }, { minute: 2, bpm: 250 }, { minute: 9, bpm: 130 }];
 	assert.equal(await averagePulse(0, 15 * min), 130, 'unplausible Werte zählen nicht');
-	bpm = [];
+	minutes = [];
 	assert.equal(await averagePulse(0, 10 * min), null);
 	assert.equal(await averagePulse(10 * min, 10 * min), null);
 });

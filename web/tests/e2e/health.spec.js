@@ -72,7 +72,7 @@ async function openActivity(page, { ask = false, bpm = [], connected = true } = 
 		window.__tlPulse = [];
 		Object.assign(window.__tlHealth, {
 			pulseAccess: async () => ({ ask }),
-			pulseByMinute: async (q) => { window.__tlPulse.push(q); ask = false; return { bpm }; }
+			pulseByMinute: async (q) => { window.__tlPulse.push(q); ask = false; return { minutes: bpm.map((v, i) => ({ minute: i * 15, bpm: v })) }; }
 		});
 	}, [ask, bpm, connected]);
 	const db = await mockApi(page);
@@ -112,14 +112,37 @@ test('Ø Puls aus Health: ohne Werte bleibt das Feld, falsche Dauer fragt nicht,
 	await expect(page.getByLabel('Ø Puls (/min)')).toHaveValue('118');
 	await page.getByLabel('Dauer (min)').fill('');
 	await fromHealth(page).click();
-	await expect(page.getByText('Zuerst Startzeit und Dauer eintragen.')).toBeVisible();
+	await expect(page.getByText('Dauer prüfen: Ganze Minuten zwischen 1 und 600.')).toBeVisible();
 	expect(await page.evaluate(() => window.__tlPulse.length)).toBe(1);
-	await page.getByLabel('Dauer (min)').fill('30');
-	await page.evaluate(() => { window.__tlHealth.pulseByMinute = async () => ({ bpm: [101, 103] }); });
+	await page.getByLabel('Datum und Startzeit').fill('2026-12-02T11:30'); // folgt danach der Dauer nicht mehr
+	await page.getByLabel('Dauer (min)').fill('60');
 	await fromHealth(page).click();
+	await expect(page.getByText('Startzeit prüfen: Endet in der Zukunft.')).toBeVisible();
+	await page.getByLabel('Dauer (min)').fill('30');
+	await page.evaluate(() => { window.__tlHealth.pulseByMinute = async () => ({ minutes: [{ minute: 1, bpm: 101 }, { minute: 20, bpm: 103 }] }); });
+	await fromHealth(page).click();
+	await expect(page.getByText(/^Aus Health für /)).toBeVisible();
+	await page.getByLabel('Dauer (min)').fill('20');
+	await expect(page.getByText('Zeit geändert. Den Puls noch einmal holen.')).toBeVisible();
+	await expect(page.getByLabel('Ø Puls (/min)')).toHaveValue('102');
+	await page.getByLabel('Dauer (min)').fill('30');
 	await expect(page.getByText(/^Aus Health für /)).toBeVisible();
 	await page.getByLabel('Ø Puls (/min)').fill('110');
 	await expect(page.getByText(/^Aus Health für /)).toHaveCount(0);
+});
+
+test('Ø Puls aus Health: Fehler lässt Feld und Knopf bedienbar, inzwischen Getipptes bleibt', async ({ page }) => {
+	await openActivity(page);
+	await page.evaluate(() => { window.__tlHealth.pulseByMinute = async () => { throw new Error('Health ist gesperrt, solange das iPhone gesperrt ist'); }; });
+	await fromHealth(page).click();
+	await expect(page.getByText('Puls nicht geholt: Health ist gesperrt, solange das iPhone gesperrt ist')).toBeVisible();
+	await page.evaluate(() => { window.__tlHealth.pulseByMinute = () => new Promise((done) => { window.__done = () => done({ minutes: [{ minute: 1, bpm: 101 }, { minute: 20, bpm: 103 }] }); }); });
+	await fromHealth(page).click();
+	await expect(page.getByRole('button', { name: 'Wird geholt …' })).toBeVisible();
+	await page.getByLabel('Ø Puls (/min)').fill('118');
+	await page.evaluate(() => window.__done());
+	await expect(fromHealth(page)).toBeVisible();
+	await expect(page.getByLabel('Ø Puls (/min)')).toHaveValue('118');
 });
 
 test('Ø Puls aus Health: ohne Verbindung und in der Web-App kein Knopf', async ({ page }) => {

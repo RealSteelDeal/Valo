@@ -122,8 +122,8 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// { start, end (ms) } → { bpm: [Ø je Minute mit Messwert] }. Ob Lesen erlaubt ist, verrät iOS nicht: ohne Freigabe
-    /// kommt dieselbe leere Liste wie ohne Messwerte. Health mittelt je Minute selbst, auch über mehrere Quellen.
+    /// { start, end (ms) } → { minutes: [{ minute, bpm }] }, nur Minuten mit Messwert. Ob Lesen erlaubt ist, verrät iOS
+    /// nicht: ohne Freigabe fehlen die Werte anderer Quellen, als gäbe es keine. Health mittelt je Minute selbst, auch über mehrere Quellen.
     @objc func pulseByMinute(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { return call.reject("Health ist auf diesem Gerät nicht verfügbar") }
         guard let startMs = call.getDouble("start"), let endMs = call.getDouble("end"), endMs > startMs else {
@@ -142,10 +142,13 @@ public class HealthPlugin: CAPPlugin, CAPBridgedPlugin {
             )
             query.initialResultsHandler = { _, results, error in
                 guard let results = results else { return call.reject(Self.failText(error, "Puls aus Health nicht lesbar")) }
-                let bpm = results.statistics()
-                    .filter { $0.startDate >= start && $0.startDate < end }
-                    .compactMap { $0.averageQuantity()?.doubleValue(for: self.bpmUnit) }
-                call.resolve(["bpm": bpm])
+                var minutes: [[String: Any]] = []
+                for entry in results.statistics() where entry.startDate >= start && entry.startDate < end {
+                    guard let average = entry.averageQuantity() else { continue }
+                    let minute = Int((entry.startDate.timeIntervalSince(start) / 60).rounded())
+                    minutes.append(["minute": minute, "bpm": average.doubleValue(for: self.bpmUnit)])
+                }
+                call.resolve(["minutes": minutes])
             }
             self.store.execute(query)
         }

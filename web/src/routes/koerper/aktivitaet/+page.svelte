@@ -257,7 +257,7 @@
 				<label>Ø Puls (/min)
 					<input inputmode="numeric" bind:value={form.avg_hr} placeholder="optional" onblur={() => (hrLeft = true)} aria-invalid={showHr ? 'true' : undefined} aria-describedby={showHr ? 'aerr-hr' : undefined} />
 				</label>
-				{#if healthOn}<HealthPulse started={form.started} minutes={errors.started || errors.duration_min ? null : minutes} bind:value={form.avg_hr} />{/if}
+				{#if healthOn}<HealthPulse started={form.started} {minutes} timeError={errors.duration_min ? `Dauer prüfen: ${errors.duration_min}` : errors.started ? `Startzeit prüfen: ${errors.started}` : ''} bind:value={form.avg_hr} />{/if}
 			</div>
 			{#if showHr}<small class="err" id="aerr-hr">{errors.avg_hr}</small>{/if}
 

@@ -64,7 +64,7 @@ web/src/routes/einstellungen/training/ Trainingsprofil (ohne TabBar; E2, Verschl
 - **/einheit, Dehnen (L-E27):** Halte-Timer „30 s“ vor dem Haken (je Seite bzw. Runde, Ton und Haptik, nach der letzten Runde Haken gesetzt; Zeit groß im Panel `.rest` (`data-mode="hold"`, `hold-left`), dazwischen `turn` mit „Seite wechseln“ und „Seite 2 starten“; Start eines Haltens beendet eine laufende Pause und ein anderes Halten); nach dem ersten Haken eines Blocks „Rest weglassen“ statt „Heute weglassen“, danach „Rest heute weggelassen.“ mit „Doch machen“; weggelassene Items als „nicht gemacht“ in Planzeile und Übersicht (`live.s.omit`).
 - **/einheit, Kurzhantel (L-E06):** Volumen ×2 bei „kg je Hantel“, Scheibenrechner „Scheiben je Hantel“ mit „An jedem Ende“; Hinweis nach langer Pause „Nach n Wochen Pause: erst mit …“ (L-E38, nur Text).
 - **/verlauf:** Volumen-Verlauf einer Kurzhantel-Übung mit Info-Knopf „So wird das Volumen gerechnet“ und einmaligem Hinweis „Volumen zählt jetzt beide Hanteln.“ (`tl-vol-dumbbell`, Gerät).
-- **/koerper/aktivitaet (L-E40):** optionales Feld „Ø Puls (/min)“, Prüfung beim Verlassen; Liste „· Ø Puls 142“.
+- **/koerper/aktivitaet (L-E40):** optionales Feld „Ø Puls (/min)“, Prüfung beim Verlassen; Liste „· Ø Puls 142“. Seit 1. 1. 2027 in der iPhone-App mit verbundenem Health daneben „Aus Health holen“ (`HealthPulse.svelte`: nur auf Tipp, vor dem Dialog von iOS die `PermissionCard`, darunter „Aus Health für 11:15–12:00“, solange der Wert unverändert im Feld steht).
 - **Übungshilfe (seit 18. 12. 2026 „Anleitung“, alle Seiten):** Bildfolge spielt von selbst (L-E36), „Alle Bildnachweise“ als Link außerhalb der Einheit (L-E35).
 
 ## Stand C3 „Start und Plan“ (16. 12. 2026, Protokoll `docs/protokoll/2026-12-16-bedienung-c3.md`)
