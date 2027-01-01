@@ -4,7 +4,7 @@
 // Start: npx playwright test -c playwright.element.config.js tests/inventar/element-einheit.spec.js --project=iphone12 --reporter=line
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, moreAction, openPart, skipBlock, blockSkippable } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, openPart, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 const OUT = 'build-stats/element/einheit';
 const T0 = new Date('2026-12-14T15:55:00Z'); // Mo 16:55 Wien
@@ -450,11 +450,25 @@ test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Deh
 	await stateShot(page, 'einheit', 'dehnen');
 	await explore(page, { screen: 'einheit', state: 'dehnen', ensure: onStep(page, 'Dehn'), deny: [...STD_DENY, /Vorheriger Schritt/, /^button\|Danach|^button\|Noch offen/], max: 20 });
 	await stateShot(page, 'einheit', 'dehnen-letzter-schritt');
-	// Tauschen (Picker) eigens: Kurzhantel, noch ohne Satz
+	flush('B');
+});
+
+// Eigener Lauf: Tauschen gibt es nur, solange die Übung noch keinen Satz hat
+test('B2 Tauschen: Suche, Filter, Auswahl', async ({ page }) => {
+	test.setTimeout(900_000);
+	await begin(page, specialPreset());
+	await startRoutine(page, 'Sondertag');
+	await page.waitForURL(/einheit/);
+	await page.locator('section.step').waitFor();
 	await closeDialogs(page);
 	await onStep(page, 'Kurzhantel')().catch(() => {});
 	{
-		const swap = async () => { await moreAction(page, 'Bankdrücken (Kurzhantel)', /^Alternative für/); await page.waitForTimeout(600); };
+		// nach einem Tausch beim Durchtippen heißt die Übung anders, deshalb das Menü der Karte statt des Namens
+		const swap = async () => {
+			await page.locator('section.step').getByRole('button', { name: /: Mehr$|^Mehr zu / }).first().click();
+			await page.getByRole('dialog').getByRole('button', { name: /^Übung tauschen: / }).click();
+			await page.waitForTimeout(600);
+		};
 		await swap();
 		await stateShot(page, 'tauschen', 'offen', 'dialog');
 		const reopen = async () => { if (!(await page.getByRole('dialog').count())) { await onStep(page, 'Kurzhantel')().catch(() => {}); await swap(); } };
@@ -466,7 +480,7 @@ test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Deh
 		const first = page.getByRole('dialog').locator('button.tl-choice, li button').first();
 		if (await first.count()) { await first.click(); await page.waitForTimeout(600); await stateShot(page, 'einheit', 'getauscht'); }
 	}
-	flush('B');
+	flush('B2');
 });
 
 test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzeit, Verwerfen', async ({ page }) => {
