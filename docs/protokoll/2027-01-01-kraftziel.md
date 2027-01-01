@@ -29,8 +29,8 @@ Nicht geprüft: am iPhone und mit echten Daten von Lukas; WebKit prüft nur die 
 
 ## Gemeinsames Release
 
-PR 302 führt auch PR 298 (E-Mail ändern), 299 (Intervall-Timer), 300 (Import aus Strong oder Hevy) und 301 (Übungsbilder ohne Netz) zusammen. Geprüft am gemeinsamen Stand:
+PR 302 führt auch PR 298 (E-Mail ändern), 299 (Intervall-Timer), 300 (Import aus Strong oder Hevy), 301 (Übungsbilder ohne Netz) und 304 (Passwort per Mail) zusammen. Geprüft am gemeinsamen Stand:
 
 - Kraftziel und Import: Übernommene Einheiten mit altem Datum zählten fürs Ziel erst nach „Alte Einträge prüfen“, obwohl ihr Gewichtsbezug geklärt ist. Behoben, mit Test.
 - Datenschutz: eine Fassung 23 für das ganze Release. Die Prüfsumme ist neu gerechnet, weil mit PR 298 die vorbereitete Mail an den Betreiber wegfällt; der Text der Erklärung ist derselbe wie in PR 302 vorher.
-- Budget neu gemessen: Skripte 912,2 kB (Grenze 915), Stile 100,2 (101), Erstaufruf 387,8 (395).
+- Budget neu gemessen: Skripte 914,0 kB (Grenze 920), Stile 100,5 (101), Erstaufruf 383,5 (395).
