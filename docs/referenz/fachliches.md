@@ -98,3 +98,15 @@ Aus `CLAUDE.md` ausgelagert am 13. 12. 2026 (Prüfung B1), Inhalt 1 : 1. Neue Ei
 - Werkzeug auf Wunsch von Lukas, keine Trainingsempfehlung: HIIT bleibt im Planvorschlag ausgeschlossen (G, `ziele-steuerung.md`). Deshalb keine fertigen Programme wie „Tabata“, kein Hinweis darauf im Plan und keine Zählung zum Soll; wer die Zeit zählen will, erfasst sie als Ausdauer-Teil oder Aktivität.
 - Startwerte 30 s Belastung, 30 s Pause, 8 Runden, 10 s Vorlauf und die Grenzen sind von der App festgelegt (G).
 - „Belastung“ heißt hier der Abschnitt des Timers (Lukas’ Wort); bei Übungen und Einschränkungen bleibt es die Belastungsart.
+
+## Einheiten aus Strong oder Hevy (1. 1. 2027)
+
+Alles von der App festgelegt (G), wo nichts anderes steht.
+
+- Übernommene Einheiten zählen wie nachgetragene: Verlauf, Bestwerte, „Letztes Mal“, Auswertung. Meilensteine, die erst durch sie erreicht sind, gelten still als gefeiert.
+- Aufwärm-, Drop- und Versagenssätze behalten ihre Art, RPE wird zur Reserve (`rpe` wie in Valo). Sätze ohne Wiederholungen bzw. Sekunden oder über den Grenzen aus `LIMIT` bleiben weg und werden gezählt.
+- Langhantel gilt inklusive Stange; bei Kurzhanteln fragt die Vorschau „Je Hantel | Beide zusammen“ (Vorgabe je Hantel; Konzentrations-Curls und Trizepsstrecken über Kopf gelten als eine Hantel und bleiben).
+- Von selbst zugeordnet wird nur dieselbe Bewegung, und nur wenn die Werte passen (Übungen nach Zeit brauchen Sekunden). Verwandtes wie Chin-ups ist ein Vorschlag.
+- „Treadmill“ ohne nähere Angabe unter 7 km/h im Mittel gilt als Gehen, sonst als Laufen. Je Gerät und Einheit entsteht ein Ausdauer-Teil.
+- Steht zur selben Zeit schon eine Einheit in Valo, gewinnt sie. Über 10 h Dauer gilt als vergessener Timer: Die Einheit bleibt ohne Dauer.
+- Schulterwert und Anstrengung der Einheit bleiben leer; Notizen zu Übungen stehen mit ihrem Namen in der Notiz der Einheit.

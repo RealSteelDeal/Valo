@@ -50,6 +50,7 @@
 		oncreated = null, // eigene Übung angelegt/geändert: Aufrufer lädt den Katalog neu (Promise)
 		initial = [], // Modus select: Vorauswahl (Keys)
 		title = '', // eigener Titel (Modus select)
+		newName = '', // Name für „Eigene Übung anlegen“ ohne Suchtext (Import: Name in der Datei)
 		confirmLabel = null, // Modus select: (n) => „Übernehmen (n)“
 		gearProfile = null, // { equipment, gear } aus einem offenen Formular (Trainingsprofil) statt des gespeicherten Stands
 		home = null, // in der Einheit (L-E39): Schalter „Heute ohne Studio“ (bool), null = kein Schalter
@@ -165,7 +166,7 @@
 	}
 	function newExercise() {
 		formStep = 1;
-		editing = { exercise: null, name: query.trim(), kind: kind || startKind || 'kraft' };
+		editing = { exercise: null, name: query.trim() || newName, kind: kind || startKind || 'kraft' };
 	}
 	async function saved(rec) {
 		const isNew = !editing?.exercise;

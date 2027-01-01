@@ -25,11 +25,11 @@ const kgText = (kg) => `${numDe(kg)} kg`;
 /**
  * Einträge einer Übung vor `before`, neueste zuerst: [{ id, pending, started, day, text, kgs }]. `text` fasst die Gewichte
  * der Arbeitssätze zusammen („32 kg · 30 kg“), ohne Arbeitssatz die aller Sätze. `day` nennt das Jahr nur, wenn es
- * nicht das von `now` ist.
+ * nicht das von `now` ist. Aus Strong oder Hevy Übernommenes (`imported`) fehlt: Dort ist der Bezug beim Übernehmen gefragt.
  */
 export function reviewRows(entries, key, before = REVIEW_BEFORE, now = new Date()) {
 	return (entries || [])
-		.filter((e) => +serverDate(e.started) < before && (e.sets || []).some((s) => s.key === key))
+		.filter((e) => !e.imported && +serverDate(e.started) < before && (e.sets || []).some((s) => s.key === key))
 		.sort((a, b) => serverDate(b.started) - serverDate(a.started))
 		.map((e) => {
 			const sets = e.sets.filter((s) => s.key === key);

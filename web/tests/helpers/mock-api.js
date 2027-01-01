@@ -653,9 +653,12 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 					out.push({ status: r.method === 'DELETE' ? 204 : 200, body: {} });
 					continue;
 				}
-				if (r.method === 'DELETE') db[col] = db[col].filter((x) => x.id !== id);
+				if (r.method === 'DELETE') {
+					db[col] = db[col].filter((x) => x.id !== id);
+					if (col === 'sessions') for (const child of ['set_logs', 'cardio_logs']) db[child] = db[child].filter((x) => x.session !== id);
+				}
 				else if (r.method === 'PATCH') Object.assign(db[col].find((x) => x.id === id), r.body);
-				else db[col].push({ ...r.body, id: `${col}_new_${db[col].length}` });
+				else db[col].push({ ...r.body, id: r.body?.id || `${col}_new_${db[col].length}` });
 				out.push({ status: r.method === 'DELETE' ? 204 : 200, body: {} });
 			}
 			return route.fulfill({ json: out });

@@ -14,6 +14,7 @@ import { briskExtra, isBriskActivity } from './brisk.js';
 import { weekStreak } from './records.js';
 import { readOutbox, readUploaded, recentUploads } from './outbox.js';
 import { weekStart, serverDate } from './dates.js';
+import { isImported } from './importMark.js';
 
 export { weekStart };
 
@@ -84,6 +85,8 @@ let fresh = { at: -Infinity, wall: 0, user: null };
 // die Wanduhr kann springen. Frisch nur, wenn beide es sagen. Ohne Netz nie (die Seite zeigt dann „Kein Netz“).
 const isFresh = (maxAge) => clock() - fresh.at < maxAge && Date.now() - fresh.wall >= 0 && Date.now() - fresh.wall < maxAge;
 let running = null;
+/** Sätze ohne leere Felder ablegen: Ein langer Verlauf (z. B. aus Strong übernommen) braucht so rund 40 % weniger Platz; `setRow` ergänzt sie. */
+const slim = (rows) => rows.map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v)));
 /** Wie lange Start, Verlauf und Pausen-Sheet den zuletzt geladenen Stand ohne neuen Abruf nehmen (G). */
 export const STATS_FRESH_MS = 30000;
 
@@ -105,7 +108,7 @@ async function fetchStatsData() {
 		// „Frisch“ nur, wenn der Stand auch im Speicher liegt (voll oder gesperrt: sonst käme beim nächsten Mal ein alter)
 		// und alle vier Abrufe gelangen. Beginn des Abrufs zählt: Was währenddessen geschrieben wurde, kennt er vielleicht nicht.
 		let stored = false;
-		try { localStorage.setItem(KEY, JSON.stringify(data)); stored = true; } catch { /* voll oder gesperrt */ }
+		try { localStorage.setItem(KEY, JSON.stringify({ ...data, sets: slim(sets) })); stored = true; } catch { /* voll oder gesperrt */ }
 		if (stored && Array.isArray(fetched)) fresh = { at: started, wall: Date.parse(at), user: data.user };
 		return { ...data, offline: false };
 	} catch {
@@ -195,6 +198,8 @@ export function buildEntries(data, outbox, catalog) {
 			prepKnown: Array.isArray(s.prep_done),
 			planTrace: readPlanTrace(s.plan_trace),
 			pending: false,
+			// aus Strong bzw. Hevy übernommen: der Gewichtsbezug ist beim Übernehmen gefragt (loadRefReview.js)
+			...(isImported(s.client_id) ? { imported: true } : {}),
 			sets: (setsBy[s.id] || []).sort((a, b) => a.set_no - b.set_no),
 			cardio: cardioBy[s.id] || []
 		}));

@@ -408,6 +408,27 @@ function overlayLocal(last, startedOf) {
 	return last;
 }
 
+/**
+ * Vorwerte aus dem ganzen Auswertungsstand neu aufbauen (nach „Einheiten übernehmen“ und dem Zurücknehmen): `loadLastValues`
+ * holt nur die neuesten 400 Sätze; ein langer übernommener Verlauf fiele dort heraus, und Gelöschtes bliebe stehen.
+ */
+export function rebuildLastValues({ sessions, sets }, exercises) {
+	const keyOf = new Map(exercises.map((e) => [e.id, e.key]));
+	const started = new Map(sessions.map((s) => [s.id, timeOf(s.started)]));
+	const last = {}, startedOf = {}, from = {};
+	for (const l of sets) {
+		const key = keyOf.get(l.exercise);
+		const t = started.get(l.session);
+		if (!key || t === undefined || isWarmup(l)) continue;
+		if (startedOf[key] === undefined || t > startedOf[key]) { startedOf[key] = t; from[key] = l.session; last[key] = []; }
+		if (from[key] === l.session) last[key].push(lastRow(l));
+	}
+	for (const k in last) last[k].sort((a, b) => a.set_no - b.set_no);
+	overlayLocal(last, startedOf);
+	write(LAST_KEY, last);
+	return last;
+}
+
 /** Sätze der letzten Einheit pro Übung (für Vorwerte), ohne Aufwärmsätze. */
 export async function loadLastValues() {
 	try {

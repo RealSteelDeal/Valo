@@ -12,9 +12,9 @@ export const RELOAD_KEY = 'tl-update-reload';
 
 /**
  * Seiten mit Eingaben, die ein Neuladen verlieren würde (Einheit, Bearbeiten/Nachtragen, Routineneditor,
- * Trainingsprofil, Auswahl in „Plan aktualisieren“): dort nie neu laden, auch ohne erkennbare Änderung (G).
+ * Trainingsprofil, „Einheiten übernehmen“, Auswahl in „Plan aktualisieren“): dort nie neu laden, auch ohne erkennbare Änderung (G).
  */
-export const GUARDED_PATHS = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/intervall', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit', '/willkommen', '/registrieren'];
+export const GUARDED_PATHS = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/intervall', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit', '/einstellungen/daten/import', '/willkommen', '/registrieren'];
 
 const norm = (path) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 export const guardedPath = (path) => GUARDED_PATHS.includes(norm(path || '/'));
