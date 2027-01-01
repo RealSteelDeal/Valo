@@ -62,7 +62,7 @@ test('Stufe 1: „nur verschlüsselt“ nur mit „eingerichtet“, Trainings un
 test('Entwurf, Fassung, Pflichtangaben', () => {
 	assert.equal(POLICY_VERSION, CONSENT_POLICY);
 	assert.match(POLICY_DATE, /^\d{4}-\d{2}-\d{2}$/);
-	assert.equal(fmtDate(POLICY_DATE), '25.12.2026');
+	assert.equal(fmtDate(POLICY_DATE), '1.1.2027');
 	assert.match(DRAFT_NOTE, /Fachperson/);
 	assert.match(DRAFT_NOTE, /ohne Rechtsberatung/);
 	assert.ok(page.includes('DRAFT_NOTE') && page.includes('POLICY_VERSION'));
@@ -585,7 +585,7 @@ test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben au
 	assert.match(cat('Trainingsprofil'), /deine Notizen zu Übungen und deine Tipp-Einstellungen/); // users.ex_notes, users.tips
 	assert.ok(RECIPIENTS.some((r) => /^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/.test(r)));
 	const go = readFileSync(new URL('../../../backend/account/account.go', import.meta.url), 'utf8');
-	assert.match(go, /const PolicyVersion = 22\b/);
+	assert.match(go, /const PolicyVersion = 23\b/);
 	// Der Server entfernt die Passkeys wirklich (sonst verspräche der Text mehr als gebaut)
 	const reset = readFileSync(new URL('../../../backend/account/reset.go', import.meta.url), 'utf8');
 	assert.match(reset, /FindRecordsByFilter\("passkeys", "user = \{:u\}"/);
@@ -593,8 +593,7 @@ test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben au
 });
 
 test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple, verschlüsselt; nicht mehr „nur auf dem Gerät“', () => {
-	assert.equal(POLICY_VERSION, 22);
-	assert.equal(POLICY_DATE, '2026-12-25');
+	assert.ok(POLICY_VERSION >= 22);
 	const ch = POLICY_CHANGES[22].join(' ');
 	assert.match(ch, /Apple sieht nur einen neutralen Ersatztext, den Zeitpunkt und die Größe/);
 	assert.match(ch, /löscht die App Adresse und Schlüssel am Server/);
@@ -613,4 +612,18 @@ test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple,
 	const apns = readFileSync(new URL('../../../backend/push/apns.go', import.meta.url), 'utf8');
 	assert.match(apns, /deviceOnly = map\[string\]bool\{"rest": true, "timer": true, "upload": true, "weigh": true\}/);
 	assert.match(apns, /"alert":\s+map\[string\]string\{"title": apnsFallback\.Title, "body": apnsFallback\.Body\}/);
+});
+
+test('Fassung 23 (1. 1. 2027, Ø Puls aus Health): nur auf Tipp, nur die Zeit der Aktivität, nur der Durchschnitt am Konto', () => {
+	assert.equal(POLICY_VERSION, 23);
+	assert.equal(POLICY_DATE, '2027-01-01');
+	const ch = POLICY_CHANGES[23].join(' ');
+	assert.match(ch, /nur, wenn du auf „Aus Health holen“ tippst, und nur für die Zeit der Aktivität/);
+	assert.match(ch, /Die einzelnen Werte bleiben auf deinem iPhone.*der Durchschnitt .*unverschlüsselt am Server/);
+	assert.match(DATA_CATEGORIES.find((c) => c.title === 'Körper und Puls').text, /für eine sonstige Aktivität aus Apple Health holst/);
+	assert.ok(RECIPIENTS.some((r) => /^Puls aus Apple Health kommt nur, wenn du ihn selbst holst/.test(r)));
+	assert.ok(!RECIPIENTS.some((r) => /nur über einen Kurzbefehl/.test(r)));
+	// Die App hält sich daran: Der Knopf heißt so, und nach der Minutenliste bleibt nur der Mittelwert
+	assert.match(readFileSync(new URL('../../src/routes/koerper/aktivitaet/HealthPulse.svelte', import.meta.url), 'utf8'), /'Aus Health holen'/);
+	assert.doesNotMatch(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8'), /console\.|pb\.|fetch\(/);
 });
