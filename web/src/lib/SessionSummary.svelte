@@ -59,9 +59,16 @@
 	// Cardio-Bestwerte je Gerät stehen in derselben Karte (gleiche Dämpfung); Teilen und Meilensteine zählen sie nicht
 	const records = [...(sum?.records?.filter((r) => r.type !== 'first') ?? []), ...(sum?.cardioRecords ?? []).map((r) => ({ ...r, name: `${r.name} · ${METRICS[r.metric] ? metricTitle(r.metric, r.device) : ''}` }))];
 	const firsts = sum?.records?.filter((r) => r.type === 'first') ?? [];
-	// Bestwerte als eine Zeile (S1): Namen kurz im Teaser, Werte aufgeklappt; ein einzelner Bestwert steht gleich offen
-	const recordsTeaser = records.map((r) => r.name).join(' · ');
-	let recsOpen = $state(records.length === 1);
+	// Geschaffte Kraftziele stehen in derselben Karte vor den Bestwerten, je Übung eine Zeile (Lukas 1. 1. 2027)
+	const goals = sum?.goals ?? [];
+	const wins = [...goals.map((g) => ({ ...g, rec: records.find((r) => r.key === g.key) })), ...records.filter((r) => !goals.some((g) => g.key === r.key)).map((r) => ({ key: r.key, name: r.name, rec: r }))];
+	const recordsTitle = records.length === 1 ? 'Neuer Bestwert' : `${records.length} neue Bestwerte`;
+	const goalsTitle = goals.length === 1 ? 'Ziel geschafft' : `${goals.length} Ziele geschafft`;
+	// Ist jeder Bestwert der einer Ziel-Übung, nennt der Titel nur das Ziel; der Bestwert steht in ihrer Zeile
+	const winsTitle = !goals.length ? recordsTitle : wins.length === goals.length ? goalsTitle : `${goalsTitle}, ${records.length === 1 ? 'neuer Bestwert' : recordsTitle}`;
+	// Als eine Zeile (S1): Namen kurz im Teaser, Werte aufgeklappt; eine einzelne Übung steht gleich offen
+	const winsTeaser = wins.map((w) => w.name).join(' · ');
+	let recsOpen = $state(wins.length === 1);
 	let moreOpen = $state(false);
 	const fmt = (v) => Math.round(v).toLocaleString('de-AT');
 	const date = sum ? serverDate(sum.started).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -165,11 +172,11 @@
 	const reached = show ? sum?.week || null : null;
 	const reachedFeier = !!reached && !sum?.calm;
 	let weekIco = $state();
-	const avoided = avoidedKeys(records.map((r) => r.key), cachedCatalog().exercises);
+	const avoided = avoidedKeys(wins.map((w) => w.key), cachedCatalog().exercises);
 	// Gold je Zeile: eine Meiden-Übung steht schlicht in derselben Karte, ihr Bestwert wird nicht mitgefeiert
-	const golden = goldKeys(records, avoided, { show, calm: !!sum?.calm });
+	const golden = goldKeys(wins, avoided, { show, calm: !!sum?.calm });
 	const gold = golden.size > 0;
-	const allGold = gold && golden.size === records.length;
+	const allGold = gold && golden.size === wins.length;
 	// Cardio-Rückmeldung (9. 12. 2026): „wieder geschafft“ bzw. „besser als zuletzt“ je Gerät und ein Anstoß fürs
 	// nächste Mal. Nur bei „Erfolge zeigen“; gedämpft (J3) ohne Anstoß zu mehr und ohne Lob-Farbe.
 	const cardioFb = show ? (sum?.cardioFeedback ?? []).map((f) => ({ ...f, nudge: sum?.calm && f.state !== 'less' ? null : f.nudge })) : [];
@@ -199,7 +206,7 @@
 	let checkEl = $state();
 
 	// Trainer bei „Einheit fertig“ (Wording-Konzept, Regeln 2, 3, 14): Überschrift und Satz aus dem Vorrat nach Lage, nur
-	// mit Feier (lively). Steht „Woche geschafft“ oder ein Meilenstein mit Feier auf dem Bildschirm, spricht dieser, die
+	// mit Feier (lively). Steht „Woche geschafft“, ein geschafftes Ziel oder ein Meilenstein mit Feier auf dem Bildschirm, spricht dieser, die
 	// Kopfzeile bleibt sachlich; ein Bestwert geht allem vor (ohne Satz für ihn, etwa ohne Gewicht, ebenfalls sachlich). Gedämpft bzw. Schalter aus: „Einheit gespeichert“.
 	const vf = sum?.voice;
 	const topRec = records.find((r) => golden.has(r.key) && (r.type === 'kg' || r.type === 'reps') && r.kg > 0);
@@ -253,6 +260,7 @@
 		return onOutbox((items) => (outbox = items));
 	});
 	import Check from '@lucide/svelte/icons/check';
+	import Target from '@lucide/svelte/icons/target';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import CloudCheck from '@lucide/svelte/icons/cloud-check';
 	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
@@ -288,12 +296,17 @@
 			{#if sum.zone2}<div><span class="k">Ausdauer</span><b><span use:countUp={count(Math.round(sum.zone2), 0, fmt)}>{fmt(sum.zone2)}</span><small>&nbsp;min</small></b></div>{/if}
 		</section>
 		</div><div class="tl-col">
-		{#if records.length}
+		{#if wins.length}
 			<div class="recwrap" class:gold={allGold} bind:this={recsEl} data-gold={gold ? '' : undefined}>
-				<Disclosure class="card recs-acc" variant="teaser" title={records.length === 1 ? 'Neuer Bestwert' : `${records.length} neue Bestwerte`} icon={Trophy} teaser={recordsTeaser} bind:open={recsOpen}>
+				<Disclosure class="card recs-acc" variant="teaser" title={winsTitle} icon={goals.length ? Target : Trophy} teaser={winsTeaser} bind:open={recsOpen}>
 					<ul class="reclist">
-						{#each records as r (r.key)}
-							<li data-gold={golden.has(r.key) ? '' : undefined}><b>{#if gold && !allGold && golden.has(r.key)}<Trophy class="rti" aria-hidden="true" />{/if}{r.name}</b><span>{recordCompare(r)}</span></li>
+						{#each wins as w (w.key)}
+							{@const WinIcon = w.text ? Target : Trophy}
+							<li data-gold={golden.has(w.key) ? '' : undefined}>
+								<b>{#if gold && !allGold && golden.has(w.key)}<WinIcon class="rti" aria-hidden="true" />{/if}{w.name}</b>
+								{#if w.text}<span data-goal-done>Ziel {w.text} geschafft</span>{/if}
+								{#if w.rec}<span>{w.text ? 'Bestwert: ' : ''}{recordCompare(w.rec)}</span>{/if}
+							</li>
 						{/each}
 					</ul>
 				</Disclosure>

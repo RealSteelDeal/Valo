@@ -38,6 +38,8 @@
 	import { writeSession } from '$lib/health';
 	import { findRecords, prevBestDate } from '$lib/records';
 	import { saveSummary } from '$lib/summary';
+	import { liftGoals } from '$lib/liftGoals';
+	import { goalsDoneBy } from '$lib/liftGoal';
 	import { nextPhotoTurn, photoDevice } from '$lib/photoTurn';
 	import { tipsState, shoulderRise } from '$lib/tips';
 	import { asksShoulder } from '$lib/coach';
@@ -287,6 +289,8 @@
 				// Dieselben Eingaben wie Verlauf und Apple Health: gespeicherte Art und Vorbereitungs-Haken (GEGEN-05)
 				kcal: sessionEnergy({ kind: entry.session.kind, duration_min: entry.session.duration_min, prep_done: entry.session.prep_done, cardio }, profile),
 				records: findRecords(sets, before.flatMap((e) => e.sets), tracking).map((r) => ({ ...r, name: exByKey[r.key]?.name || r.key, prevDate: prevBestDate(r, before), tracking: tracking(r.key) })),
+				// Kraftziel: nur mit bekanntem Verlauf, sonst könnte es längst geschafft sein
+				...(cache.at && Object.keys(liftGoals.get()).length ? { goals: goalsDoneBy(liftGoals.get(), buildEntries(cache, [...known, entry], catalog), catalog.exercises, s.startedAt) } : {}),
 				cardioRecords: findCardioRecords(partsOf(cardio, s.startedAt), cardioParts(before)).slice(0, 3),
 				cardioFeedback: cardioFeedback(partsOf(cardio, s.startedAt, plan.kind), cardioParts(before), { quiet: nudgeQuiet() || Number(entry.session.shoulder) >= 4 }),
 				...(plan.budget ? { budget: { minutes: plan.budget.to, from: plan.budget.from, wanted: plan.budget.minutes, ...(plan.budget.learned ? { learned: true } : {}) } } : {}),

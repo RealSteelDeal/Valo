@@ -174,6 +174,14 @@ export function goalRows(goals, entries, exercises, checked = readChecked()) {
 		.sort((a, b) => !!a.doneAt - !!b.doneAt || (a.doneAt ? b.doneAt - a.doneAt : b.pct - a.pct) || a.name.localeCompare(b.name, 'de'));
 }
 
+/**
+ * Ziele, die genau diese Einheit geschafft hat (Zusammenfassung, Lukas 1. 1. 2027): `entries` samt der Einheit, `started`
+ * = ihr Start. War ein Ziel schon früher geschafft, zählt es nicht noch einmal. → [{ key, name, text }]
+ */
+export const goalsDoneBy = (goals, entries, exercises, started) => goalRows(goals, entries, exercises)
+	.filter((r) => r.doneAt && +r.doneAt === +serverDate(started))
+	.map((r) => ({ key: r.key, name: r.name, text: goalText(r.goal, r.tracking) }));
+
 /** Stand einer Zeile: „62,5 von 80 kg“, ohne Satz mit genug Wdh „Ziel 80 kg × 8“, Gegengewicht „30 kg, Ziel 10 kg“. */
 export function rowText(r) {
 	if (r.best == null) return `Ziel ${goalText(r.goal, r.tracking)}`;

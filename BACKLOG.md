@@ -206,7 +206,7 @@ Offene Arbeit und Ideen, Stand 28. 12. 2026. Erledigtes steht im [Changelog](CHA
 - [x] **Stockfotos von Menschen** (18. 12. 2026, Protokoll `docs/protokoll/2026-12-18-stockfotos.md`): Anmelden, Willkommen, Heute-Karte (wöchentlich, je Art und Geschlecht), Verlauf ohne Einheit, Routinen im Plan. Neue Seiten und Umbauten prüfen die Regel „wo genug Platz ist“ (`pruefkatalog.md` D7).
 - [ ] **Stockfotos am iPhone ansehen:** Heute-Karte in Studio hell/dunkel und Puls/Klar, Ladezeit der Fotos auf schlechtem Netz, Wechsel nach jeder gespeicherten Einheit (Heute-Karte, Schritt 1, Zusammenfassung zeigen dasselbe Foto).
 - [x] **Kraftziel je Übung** (1. 1. 2027, Lukas „1 B, 2 A, 3 B“, Protokoll `docs/protokoll/2027-01-01-kraftziel.md`): Ziel unter „Bestwerte“, Karte „Deine Ziele“ im Verlauf.
-- [ ] **Kraftziel: Moment beim Schaffen** (1. 1. 2027, Idee): Die Zusammenfassung nach der Einheit nennt ein geschafftes Ziel noch nicht, man sieht es an der Übung und im Verlauf.
+- [x] **Kraftziel: Moment beim Schaffen** (1. 1. 2027, Lukas „ja“): Die Zusammenfassung nach der Einheit meldet „Ziel geschafft“ in der Karte mit den Bestwerten.
 
 ## Später bzw. optional
 
