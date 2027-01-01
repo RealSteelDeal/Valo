@@ -81,6 +81,15 @@ func EmailCodeMail(code string, minutes int, appURL string) core.EmailTemplate {
 			note(fmt.Sprintf("Er gilt %d\u00a0Minuten. Hast du das nicht angefordert, kannst du diese Mail ignorieren.", minutes))), appURL)
 }
 
+// ResetCodeMail geht an das Konto, wenn jemand beim Anmelden „Passwort vergessen?“ nutzt (backend/account/reset_mail.go).
+func ResetCodeMail(code string, minutes int, appURL string) core.EmailTemplate {
+	return withURL(mail("🔑 "+appName+": Code für dein neues Passwort", fmt.Sprintf("Dein Code gilt %d\u00a0Minuten.", minutes),
+		`<p>Hallo,</p><p>mit diesem Code setzt du ein neues Passwort für `+appName+`:</p>`+
+			`<p style="margin:20px 0;font-size:28px;font-weight:700;letter-spacing:0.12em;font-family:ui-monospace,Menlo,Consolas,monospace">`+code+`</p>`+
+			`<p>Ist das Feld für den Code nicht mehr offen, tippe beim Anmelden auf „Passwort vergessen?“ und dann auf „Ich habe schon einen Code“.</p>`+
+			note(fmt.Sprintf("Er gilt %d\u00a0Minuten. Hast du das nicht angefordert, kannst du diese Mail ignorieren. Dein Passwort bleibt dann, wie es ist.", minutes))), appURL)
+}
+
 // EmailChangedMail geht nach dem Wechsel an die bisherige Adresse; die neue steht nicht darin.
 func EmailChangedMail(appURL string) core.EmailTemplate {
 	return withURL(mail("✉️ "+appName+": E-Mail-Adresse geändert", "Warst du das nicht, antworte auf diese Mail.",

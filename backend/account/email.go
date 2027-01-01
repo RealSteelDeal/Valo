@@ -42,13 +42,24 @@ const (
 	msgEmailSend    = "Die Mail ließ sich nicht verschicken – Adresse prüfen und noch einmal versuchen."
 )
 
-// blockBuiltinEmailChange sperrt die Routen, die PocketBase selbst für den Wechsel mitbringt: Dort ließen sich ohne
+// blockBuiltinMailRoutes sperrt die Mail-Routen, die PocketBase selbst mitbringt. E-Mail ändern: Dort ließen sich ohne
 // Passwort fremde Adressen abfragen und mit dem Token aus der Mail Passwörter ohne Grenze probieren, und die bisherige
-// Adresse erführe nichts davon. Vor der Route statt als Hook, weil PocketBase die Adresse schon vor dem Hook prüft.
-func blockBuiltinEmailChange(e *core.RequestEvent) error {
-	p := strings.TrimRight(e.Request.URL.Path, "/")
-	if strings.HasPrefix(p, "/api/collections/") && (strings.HasSuffix(p, "/request-email-change") || strings.HasSuffix(p, "/confirm-email-change")) {
+// Adresse erführe nichts davon. Passwort zurücksetzen und Adresse bestätigen: Die Links führen auf englische Seiten des
+// Dashboards, und jeder könnte an fremde Konten Mails auslösen; beides bleibt nur den Superusern, die sonst keinen Weg
+// zurück ins Dashboard hätten. Vor der Route statt als Hook, weil PocketBase das Konto schon vor dem Hook sucht.
+func (s *Service) blockBuiltinMailRoutes(e *core.RequestEvent) error {
+	rest, ok := strings.CutPrefix(strings.TrimRight(e.Request.URL.Path, "/"), "/api/collections/")
+	if !ok {
+		return e.Next()
+	}
+	col, action, _ := strings.Cut(rest, "/")
+	switch action {
+	case "request-email-change", "confirm-email-change":
 		return e.NotFoundError("", nil)
+	case "request-password-reset", "confirm-password-reset", "request-verification", "confirm-verification":
+		if c, err := s.app.FindCachedCollectionByNameOrId(col); err != nil || c.Name != core.CollectionNameSuperusers {
+			return e.NotFoundError("", nil)
+		}
 	}
 	return e.Next()
 }

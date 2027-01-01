@@ -12,8 +12,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// Passwort vergessen ohne Mail (docs/konzepte/freunde.md 3.5, 5.2, 5.3, D11; Schnitt F7): POST /api/account/reset
-// { email, code, password } setzt mit einem Reset-Code des Einladenden ein neues Passwort, macht damit alle Anmeldungen
+// Passwort vergessen (docs/konzepte/freunde.md 3.5, 5.2, 5.3, D11; Schnitt F7): POST /api/account/reset
+// { email, code, password } setzt mit einem Reset-Code des Einladenden oder aus der Mail (reset_mail.go) ein neues Passwort, macht damit alle Anmeldungen
 // des Kontos ungültig (neuer tokenKey) und antwortet wie die Anmeldung, damit die App direkt angemeldet ist.
 // Raten: Jede Anfrage belegt vor der Prüfung einen Platz je IP (10 in 10 min) und im globalen Deckel (100 je Stunde);
 // nur eine erfolgreiche gibt ihn zurück. Ein falscher Code für eine gefundene E-Mail zählt zusätzlich je Konto; nach 5
@@ -23,7 +23,7 @@ import (
 
 const (
 	msgResetCode    = "Code oder E-Mail stimmt nicht."
-	msgResetExpired = "Der Code ist abgelaufen – frag nach einem neuen."
+	msgResetExpired = "Der Code ist abgelaufen – fordere einen neuen an."
 	passwordMin     = 10 // wie die Migration *_users_auth_hardening.js (D13)
 	// Wie PocketBase: höchstens 71 Zeichen (Runen); bcrypt nimmt zusätzlich höchstens 72 Bytes, Umlaute zählen dabei
 	// doppelt (Korrektur A23: vorher 71 Bytes mit dem Text „Höchstens 71 Zeichen.“).
@@ -76,10 +76,11 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return e.InternalServerError("", err)
 	}
 	code, valid := normalizeCode(in.Code)
+	hash := codeHash(pepper, code)
 	var inv *core.Record
 	if valid {
 		list, err := s.app.FindRecordsByFilter("invites", "kind = 'reset' && code_hash = {:h} && target = {:t}", "", 1, 0,
-			dbx.Params{"h": codeHash(pepper, code), "t": target})
+			dbx.Params{"h": hash, "t": target})
 		if err != nil {
 			return e.InternalServerError("", err)
 		}
@@ -93,6 +94,12 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 	state := ""
 	if inv != nil {
 		state = codeState(inv, now)
+	}
+	var mail resetMail
+	byMail := false
+	if inv == nil && valid {
+		mail, state = s.takeResetMail(user, hash, now)
+		byMail = state == "open"
 	}
 	if state != "open" {
 		// Falscher Code für ein vorhandenes Konto: nach 5 verfallen dessen offene Reset-Codes (5.2)
@@ -110,16 +117,25 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 
 	removed := 0
 	err = s.app.RunInTransaction(func(tx core.App) error {
-		r, err := tx.FindRecordById("invites", inv.Id)
-		if err != nil {
-			return err
-		}
-		if codeState(r, now) != "open" { // gleichzeitig eingelöst
-			return errCodeUsed
+		var r *core.Record
+		if !byMail {
+			var err error
+			if r, err = tx.FindRecordById("invites", inv.Id); err != nil {
+				return err
+			}
+			if codeState(r, now) != "open" { // gleichzeitig eingelöst
+				return errCodeUsed
+			}
 		}
 		u, err := tx.FindRecordById("users", user.Id)
 		if err != nil {
 			return err
+		}
+		if byMail {
+			if u.TokenKey() != mail.tokenKey { // Passwort oder E-Mail währenddessen geändert
+				return errCodeUsed
+			}
+			u.SetVerified(true) // der Code kam an dieser Adresse an
 		}
 		u.SetPassword(in.Password) // neuer tokenKey: alle bisherigen Anmeldungen ungültig
 		// Nur ein Prüffehler am Passwort ist ein Eingabefehler; alles andere (Datenbank, andere Felder) endet als 500
@@ -132,10 +148,12 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		if err := tx.Save(u); err != nil {
 			return err
 		}
-		r.Set("used_at", pbTime(now))
-		r.Set("used_by", u.Id)
-		if err := tx.Save(r); err != nil {
-			return err
+		if r != nil {
+			r.Set("used_at", pbTime(now))
+			r.Set("used_by", u.Id)
+			if err := tx.Save(r); err != nil {
+				return err
+			}
 		}
 		user = u
 		if removed, err = removePasskeys(tx, u.Id); err != nil {
@@ -143,6 +161,9 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		}
 		return revokeOpenResets(tx, u.Id, "", now)
 	})
+	if byMail && err != nil && !errors.Is(err, errCodeUsed) {
+		s.putResetMail(user.Id, mail)
+	}
 	switch {
 	case errors.Is(err, errCodeUsed):
 		return badField(e, "code", "reset_code", msgResetCode)
@@ -154,15 +175,14 @@ func (s *Service) handleAccountReset(e *core.RequestEvent) error {
 		return e.InternalServerError("Das Passwort konnte nicht gesetzt werden.", err)
 	}
 	ok = true
-	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id, "passkeys", removed)
+	s.app.Logger().Info("account: Passwort mit Reset-Code gesetzt", "id", user.Id, "per_mail", byMail, "passkeys", removed)
 	e.Response.Header().Set("Cache-Control", "no-store")
 	return apis.RecordAuthResponse(e, user, "", map[string]any{"passkeys_removed": removed})
 }
 
 // removePasskeys löscht die Passkeys eines Kontos (Prüfung Server 23. 12. 2026, N5): Wer das Passwort zurücksetzt,
 // hat die Kontrolle über die Anmeldung womöglich verloren; ein fremder Passkey bliebe sonst gültig. Gilt für den Code
-// des Einladenden (hier) und für den Link aus der Mail (`registerPasskeyReset`); „Passwort ändern“ mit dem alten
-// Passwort lässt sie stehen. Das Sheet „Passwort vergessen?“ sagt es vorher, die Antwort nennt die Anzahl.
+// des Einladenden und den aus der Mail; „Passwort ändern“ mit dem alten Passwort lässt sie stehen. Das Sheet „Passwort vergessen?“ sagt es vorher, die Antwort nennt die Anzahl.
 func removePasskeys(app core.App, userID string) (int, error) {
 	keys, err := app.FindRecordsByFilter("passkeys", "user = {:u}", "", 0, 0, dbx.Params{"u": userID})
 	if err != nil {
@@ -176,26 +196,9 @@ func removePasskeys(app core.App, userID string) (int, error) {
 	return len(keys), nil
 }
 
-// registerPasskeyReset: Auch das Zurücksetzen über den Link aus der Mail (PocketBase `confirm-password-reset`, möglich
-// seit SMTP eingetragen ist) entfernt die Passkeys, nachdem das neue Passwort gespeichert ist.
+// registerPasskeyReset: Setzt der Betreiber das Passwort im Dashboard (Superuser), fallen die Passkeys ebenso weg. Ändert
+// das Konto sein Passwort selbst mit dem alten, bleiben sie.
 func registerPasskeyReset(app core.App) {
-	app.OnRecordConfirmPasswordResetRequest("users").BindFunc(func(e *core.RecordConfirmPasswordResetRequestEvent) error {
-		if err := e.Next(); err != nil {
-			return err
-		}
-		if e.Record == nil {
-			return nil
-		}
-		n, err := removePasskeys(e.App, e.Record.Id)
-		if err != nil {
-			e.App.Logger().Error("account: Passkeys nach dem Zurücksetzen per Mail nicht entfernt", "id", e.Record.Id, "error", err)
-			return nil
-		}
-		e.App.Logger().Info("account: Passwort per Mail zurückgesetzt", "id", e.Record.Id, "passkeys", n)
-		return nil
-	})
-	// Setzt der Betreiber das Passwort im Dashboard (Superuser), gilt dasselbe. Ändert das Konto sein Passwort selbst mit
-	// dem alten, bleiben die Passkeys.
 	app.OnRecordUpdateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
 		changed := e.HasSuperuserAuth() && e.Record.GetString("password:hash") != e.Record.Original().GetString("password:hash")
 		if err := e.Next(); err != nil || !changed {

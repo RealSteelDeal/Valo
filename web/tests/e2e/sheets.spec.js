@@ -173,7 +173,8 @@ test.describe('Hauptaktion fest unten', () => {
 			};
 			await page.goto('/');
 			await page.getByRole('button', { name: 'Passwort vergessen?' }).click();
-			const fs = sheet(page, 'Passwort vergessen?');
+			await sheet(page, 'Passwort vergessen?').getByRole('button', { name: 'Ich habe schon einen Code' }).click();
+			const fs = sheet(page, 'Neues Passwort');
 			await fs.getByRole('button', { name: 'Passwort setzen' }).click(); // Feldfehler machen das Formular höher
 			await expect(fs.locator('[aria-invalid="true"]').first()).toBeVisible();
 			await inView(fs, 'Passwort setzen');
