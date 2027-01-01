@@ -12,7 +12,7 @@ import { CONSENT_TEXTS, POLICY_VERSION } from '../../src/lib/consent.js';
 // ohne anderen Sinn → den Wert der laufenden Fassung ersetzen und im Protokoll nennen.
 const WORDING = {
 	22: 'b8c883541a98df8c',
-	23: '2da214d5d9e2409d'
+	23: 'dd6d1910fc990e6a'
 };
 
 const plain = (x) => (typeof x === 'function' ? String(x) : x);

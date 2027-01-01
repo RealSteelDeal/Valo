@@ -12,7 +12,7 @@ Auftrag (Lukas, 1. 1. 2027): „Starte mit allen 4“, davon Punkt 1. Nach Skizz
 
 - Gespeichert wird nur das Ziel (`users.lift_goals`). Start, Stand und Tag rechnet die App aus den Einheiten; wird eine Einheit korrigiert oder gelöscht, stimmt das Ziel von selbst wieder.
 - Unterstützte Übungen zählen nach unten (weniger Gegengewicht), Eigengewicht nur nach Wdh, Zeit-Übungen nach Sekunden.
-- Bei Kurzhantel- und Langhantel-Übungen mit Einträgen von vor dem 17. 12. 2026 zählen diese erst nach „Alte Einträge prüfen“, weil unklar ist, worauf sich das Gewicht bezog.
+- Bei Kurzhantel- und Langhantel-Übungen mit Einträgen von vor dem 17. 12. 2026 zählen diese erst nach „Alte Einträge prüfen“, weil unklar ist, worauf sich das Gewicht bezog. Aus Strong oder Hevy Übernommenes zählt sofort, dort fragt schon die Vorschau danach.
 - Gold richtet sich nach denselben Regeln wie bei Bestwerten. Bei Übungen unter „Meiden“ lädt die App zu keinem Ziel ein; ein schon gesetztes bleibt sichtbar.
 - Keine Angabe, bis wann das Ziel erreicht ist: dafür fehlt eine geprüfte Quelle.
 - Datenschutz-Fassung 23: Die Ziele sind neue Daten am Konto, die Liste „Was gespeichert wird“ nennt sie. Jedes Konto bestätigt beim nächsten Start einmal die neue Fassung.
@@ -26,3 +26,11 @@ Unabhängige Gegenprüfung des ganzen Diffs: 12 Funde (1 hoch, 3 mittel, 8 niedr
 Folgenprüfung: Die Dauerregel „gleiche Übung, neues Objekt“ schützt jetzt auch Reiter und Notiz der Übungsseite. Nach „Alles stimmt“ rechnet auch „Kraft · von Anfang bis heute“ sofort neu. Ausgeblendet wird der Hinweis „Ziel entfernt“ mit dem Schließen der Übung, damit er keine Leiste der Seite darunter verdeckt.
 
 Nicht geprüft: am iPhone und mit echten Daten von Lukas; WebKit prüft nur die CI.
+
+## Gemeinsames Release
+
+PR 302 führt auch PR 298 (E-Mail ändern), 299 (Intervall-Timer), 300 (Import aus Strong oder Hevy) und 301 (Übungsbilder ohne Netz) zusammen. Geprüft am gemeinsamen Stand:
+
+- Kraftziel und Import: Übernommene Einheiten mit altem Datum zählten fürs Ziel erst nach „Alte Einträge prüfen“, obwohl ihr Gewichtsbezug geklärt ist. Behoben, mit Test.
+- Datenschutz: eine Fassung 23 für das ganze Release. Die Prüfsumme ist neu gerechnet, weil mit PR 298 die vorbereitete Mail an den Betreiber wegfällt; der Text der Erklärung ist derselbe wie in PR 302 vorher.
+- Budget neu gemessen: Skripte 912,2 kB (Grenze 915), Stile 100,2 (101), Erstaufruf 387,8 (395).

@@ -148,6 +148,10 @@ test('Alte Gewichte mit ungeklärtem Bezug zählen erst nach „Alte Einträge p
 	const since = goalSince(entries, ex);
 	assert.ok(since > 0);
 	assert.equal(goalState({ kg: 30, reps: 8 }, entries, 'bp', 'weight_reps', { since }).best, 20);
+	// aus Strong oder Hevy: Bezug beim Übernehmen geklärt, zählt trotz altem Datum
+	const imported = e('2026-11-10', [[25, 8]], { imported: true });
+	assert.equal(goalState({ kg: 30, reps: 8 }, [...entries, imported], 'bp', 'weight_reps', { since }).best, 25);
+	assert.deepEqual(bestSetOf([...entries, imported], 'bp', 'weight_reps', { since }), { kg: 25, reps: 8 });
 	assert.equal(goalSince(entries, BENCH), 0);
 	markChecked('bp');
 	assert.equal(goalSince(entries, ex), 0);

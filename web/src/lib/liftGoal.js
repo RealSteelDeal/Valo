@@ -57,7 +57,7 @@ export function goalState(goal, entries, key, tracking, { since = 0 } = {}) {
 	let first = null;
 	let best = null;
 	let doneAt = null;
-	const list = (entries || []).map((e) => ({ e, at: +serverDate(e.started) })).filter((x) => x.at >= since).sort((a, b) => a.at - b.at);
+	const list = (entries || []).map((e) => ({ e, at: +serverDate(e.started) })).filter((x) => x.e.imported || x.at >= since).sort((a, b) => a.at - b.at);
 	for (const { e, at } of list) {
 		let top = null;
 		for (const s of e.sets || []) {
@@ -114,7 +114,7 @@ export function bestSetOf(entries, key, tracking, { since = 0 } = {}) {
 	const size = (s) => (tracking === 'time' ? [Number(s.seconds), 0] : tracking === 'bodyweight' ? [s.reps, 0] : [(tracking === 'assisted' ? -1 : 1) * (Number(s.kg) || 0), s.reps]);
 	let top = null;
 	for (const e of entries || []) {
-		if (!(+serverDate(e.started) >= since)) continue;
+		if (!e.imported && !(+serverDate(e.started) >= since)) continue;
 		for (const s of e.sets || []) {
 			if (s.key !== key || valueOf(s, tracking, 1) == null) continue;
 			const [a, b] = size(s);
