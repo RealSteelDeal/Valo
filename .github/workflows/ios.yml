@@ -5,10 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: 'Mac-Rechner (macos-26-intel nehmen, wenn für macos-26 keiner frei ist; baut langsamer)'
+        description: 'Mac-Rechner (Capacitor 9 verlangt Xcode 27, das gibt es nur auf Apple-Silicon-Rechnern)'
         type: choice
-        options: [macos-26, macos-26-intel]
-        default: macos-26
+        options: [xcode-27]
+        default: xcode-27
       nur_bauen:
         description: 'Nur übersetzen (Swift-Prüfungen und Simulator), ohne Signatur: legt im Apple-Konto nichts an'
         type: boolean
