@@ -38,7 +38,7 @@ export function inviteLink(code, origin = isNative() ? SERVER : globalThis.locat
 /** Text zum Teilen; ohne Namen der App und ohne Daten des Kontos. */
 export function shareText(kind, code, expires) {
 	if (kind === 'reset') {
-		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App beim Anmelden auf „Passwort vergessen?“ tippen.`;
+		return `Dein Code zum Zurücksetzen des Passworts: ${formatCode(code)} (gültig bis ${fmtClock(expires)}, einmal verwendbar). In der App beim Anmelden auf „Passwort vergessen?“ und dann auf „Ich habe schon einen Code“ tippen.`;
 	}
 	return `Einladung: Mit diesem Code legst du dein eigenes Konto an – ${inviteLink(code)} (Code ${formatCode(code)}, gültig bis ${fmtDay(expires)}, einmal verwendbar).`;
 }
@@ -123,7 +123,7 @@ export function resetError(e) {
 	if (e?.status === 429) return { field: null, text: e?.response?.message || 'Zu viele Versuche – in 10 Minuten noch einmal versuchen.' };
 	const data = e?.response?.data || {};
 	if (data.password) return { field: 'password', text: data.password.message || 'Mindestens 10 Zeichen.' };
-	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – frag nach einem neuen.' };
+	if (data.code?.code === 'reset_expired') return { field: 'code', text: 'Der Code ist abgelaufen – fordere einen neuen an.' };
 	if (data.code) return { field: 'code', text: 'Code oder E-Mail stimmt nicht.' };
 	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }

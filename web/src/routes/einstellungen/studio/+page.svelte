@@ -39,9 +39,9 @@
 
 	<h2 class="tl-group-label">Ton</h2>
 	<div class="card tl-set tl-set--list">
-		<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Nur, solange die Einheit offen ist. Der Stummschalter am iPhone schaltet ihn aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
+		<SettingRow title="Ton bei Pausen- und Timer-Ende" help="Nur, solange die Einheit oder der Intervall-Timer offen ist. Der Stummschalter am iPhone schaltet ihn aus." checked={soundOn} onchange={(e) => toggleSound(e.currentTarget.checked)} />
 		<SettingRow title="Vorwarnung 3 Sekunden vorher" help="Ein kurzer, tieferer Ton kurz vor dem Ende." checked={warnOn} disabled={!soundOn} onchange={(e) => toggleWarn(e.currentTarget.checked)} />
-		{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, etwa über Kopfhörer." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
+		{#if canSpeak}<SettingRow title="Ansage am Pausenende" help="Sagt die nächste Übung an, im Intervall-Timer Runde und Pause, etwa über Kopfhörer." checked={speechOn} onchange={(e) => toggleSpeech(e.currentTarget.checked)} />{/if}
 	</div>
 
 	<StudioExtras ontoast={(text, undo) => toast.show(text, undo)} />

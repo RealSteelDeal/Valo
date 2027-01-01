@@ -1,6 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetRoutines, presetSessions } from '../helpers/mock-api.js';
 import { routineFingerprint } from '../../src/lib/plantrace.js';
+import { allMediaUrls } from '../../src/lib/mediaWarm.js';
 import { MEDIA_BY_KEY, MEDIA_ITEMS, mediaUrl } from '../../src/lib/media.js';
 
 // Vorschläge 1–3 (23. 12. 2026): Bilder der Routine von heute vorab, „Kraft · von Anfang bis heute“, gelernte Dauer.
@@ -34,14 +35,78 @@ test.describe('Bereit fürs Studio', () => {
 		await controlled(page);
 		const want = MEDIA_ITEMS[MEDIA_BY_KEY.bp.dir].frames.map((f) => mediaUrl(f).split('?')[0]); // ganze Folge der Beinpresse
 		await expect.poll(async () => { const have = await cached(page); return want.filter((f) => !have.includes(f)); }, { timeout: 15000 }).toEqual([]);
-		const paths = await cached(page);
 		await expect(page.locator('[data-hint="media_missing"]')).toHaveCount(0);
-		// nur die Routine von heute, nicht der ganze Katalog (132 Übungen)
-		expect(paths.length).toBeLessThan(80);
 		await context.setOffline(true);
 		const ok = await page.evaluate(async () => (await fetch((await (await caches.open('media')).keys())[0].url)).ok);
 		expect(ok).toBe(true);
 		await context.setOffline(false);
+	});
+
+	// Ganzer Katalog (1. 1. 2027): Tauschen, freie Einheit und Katalog zeigen auch ohne Empfang Bilder
+	test('Start holt danach alle übrigen Übungsbilder; ohne Netz zeigt der Katalog eine Übung außerhalb des Plans', async ({ page, context }) => {
+		test.slow();
+		await page.clock.setFixedTime(MONDAY);
+		await mockApi(page, { preset: monday() });
+		const order = [];
+		context.on('request', (r) => { const u = new URL(r.url()); if (u.pathname.startsWith('/media/')) order.push(u.pathname); });
+		await login(page);
+		await controlled(page);
+		const all = allMediaUrls().map((u) => u.split('?')[0]);
+		await expect.poll(async () => { const have = new Set(await cached(page)); return all.filter((f) => !have.has(f)).length; }, { timeout: 60000 }).toBe(0);
+		// die ganze Routine von heute vor dem ersten Bild, das nur im Katalog steht
+		const today = MEDIA_ITEMS[MEDIA_BY_KEY.bp.dir].frames.map((f) => order.indexOf(mediaUrl(f).split('?')[0]));
+		const other = order.indexOf(all.at(-1));
+		expect(Math.min(...today)).toBeGreaterThanOrEqual(0);
+		expect(Math.max(...today), 'die Routine von heute kommt zuerst').toBeLessThan(other);
+		// Seite einmal mit Netz öffnen (Mock-API), dann das Netz weg
+		await page.goto('/plan/uebungen');
+		await context.setOffline(true);
+		await page.getByRole('searchbox').fill('glute bridge');
+		await page.getByText('Hüftheben am Boden (Glute Bridge)').first().click();
+		await expect(page.getByRole('dialog').getByRole('img', { name: /Strichzeichnung/ }).first()).toBeVisible();
+		await expect(page.getByText('Bild noch nicht geladen')).toHaveCount(0);
+		await context.setOffline(false);
+	});
+
+	test('Abgemeldet lädt die Startseite (Anmelden) keine Übungsbilder', async ({ page }) => {
+		await mockApi(page);
+		await page.goto('/');
+		await controlled(page);
+		await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
+		await page.waitForTimeout(2500); // länger als der Anlauf von Start (1,5 s)
+		expect(await cached(page)).toEqual([]);
+	});
+
+	test('Läuft eine Einheit, lädt Start den übrigen Katalog nicht', async ({ page }) => {
+		await page.clock.setFixedTime(MONDAY);
+		await mockApi(page, { preset: monday() });
+		// Die letzten Bilder des Katalogs warten, bis die Einheit läuft
+		const all = allMediaUrls().map((u) => u.split('?')[0]);
+		const late = new Set(all.slice(-60));
+		let asked = 0;
+		let release;
+		const started = new Promise((r) => (release = r));
+		await page.context().route((url) => late.has(url.pathname), async (route) => { asked++; await started; await route.fallback(); });
+		await login(page);
+		await controlled(page);
+		await expect.poll(() => asked, { timeout: 15000 }).toBeGreaterThan(0);
+		await page.getByRole('button', { name: /^Starten: / }).first().click();
+		await expect(page).toHaveURL(/\/einheit/);
+		release();
+		await page.waitForTimeout(3000); // die Einheit holt ihre eigenen Bilder nach 1,5 s
+		const have = await cached(page);
+		expect(all.filter((p) => !have.includes(p)).length, 'der Rest des Katalogs bleibt liegen').toBeGreaterThan(20);
+	});
+
+	test('Im Datensparmodus lädt Start nichts von selbst', async ({ page }) => {
+		await page.clock.setFixedTime(MONDAY);
+		await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } }));
+		await mockApi(page, { preset: monday() });
+		await login(page);
+		await controlled(page);
+		await expect(page.locator('[data-hint="media_missing"]')).toBeVisible({ timeout: 15000 });
+		await page.waitForTimeout(1500);
+		expect((await cached(page)).length).toBeLessThan(10); // höchstens, was Start selbst zeigt
 	});
 
 	test('Fehlen Bilder nach dem Versuch, sagt Start es mit „Jetzt laden“; danach ist die Zeile weg', async ({ page, context }) => {

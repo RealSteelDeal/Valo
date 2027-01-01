@@ -1,5 +1,5 @@
-// Öffentliche Angaben des Servers (/api/about) und Stand der App. Getrennt von privacy.js, weil das Melde-Sheet und
-// „Passwort vergessen?“ im Erstaufruf stecken; sonst lüden sie die ganze Datenschutzerklärung mit.
+// Öffentliche Angaben des Servers (/api/about) und Stand der App. Getrennt von privacy.js, weil das Melde-Sheet
+// im Erstaufruf steckt; sonst lüde es die ganze Datenschutzerklärung mit.
 import { pb } from './pb.js';
 
 export const PENDING = 'Angaben folgen';

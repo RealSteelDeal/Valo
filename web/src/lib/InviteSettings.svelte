@@ -115,7 +115,7 @@
 					</li>
 				{/each}
 			</ul>
-			{#if rows.some((r) => r.canReset)}<p class="mute">Passwort vergessen? Erzeuge bei der Person einen Code. Er gilt 30 Minuten und nur einmal; eingegeben wird er beim Anmelden unter „Passwort vergessen?“.</p>{/if}
+			{#if rows.some((r) => r.canReset)}<p class="mute">Kommt jemand weder ins Konto noch an die E-Mail, erzeuge bei der Person einen Code. Er gilt 30 Minuten und nur einmal; eingegeben wird er beim Anmelden unter „Passwort vergessen?“, „Ich habe schon einen Code“.</p>{/if}
 		{:else if list.quota > 0}
 			<p class="mute">Noch keine Einladungen.</p>
 		{/if}

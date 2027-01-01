@@ -423,7 +423,7 @@ test('F4 Konto löschen und Passwort ändern ohne Netz: gesperrt mit Grund, „E
 	const konto = await openSetting(page, 'anmeldung', { goto: false });
 	await expect(konto).toContainText('Konto löschen geht nur mit Netz.');
 	await expect(konto.getByRole('button', { name: 'Konto löschen' })).toBeDisabled();
-	await expect(konto).toContainText('Passwort ändern geht nur mit Netz.');
+	await expect(konto).toContainText('E-Mail und Passwort ändern geht nur mit Netz.');
 	await expect(konto.getByRole('button', { name: 'Passwort ändern' })).toBeDisabled();
 	await page.context().setOffline(false);
 	await expect(konto.getByRole('button', { name: 'Konto löschen' })).toBeEnabled();

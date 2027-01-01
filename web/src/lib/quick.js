@@ -1,5 +1,5 @@
 // Schnellzugriff der Startseite (Variante C, Entscheidung 7. 12. 2026): höchstens drei Zeilen aus Messwerten
-// (Gewicht, Taille, Körperfett, eigene aus „Körper“), „Andere Routine starten“ und „Aktivität eintragen“.
+// (Gewicht, Taille, Körperfett, eigene aus „Körper“), „Andere Routine starten“, „Aktivität eintragen“ und „Intervall-Timer“.
 // Gespeichert nur auf dem Gerät als Kontodaten `tl-quick` (ein Kontowechsel leert es), nie am Server.
 
 import { MEASURE } from './body.js';
@@ -12,8 +12,8 @@ export const QUICK_DEFAULT = ['kg', 'routine'];
 const STD = ['kg', 'waist', 'fat'];
 
 /**
- * Wählbare Zeilen in fester Reihenfolge: Gewicht, Taille, Körperfett, aktive eigene Messwerte, Routine, Aktivität.
- * Messwerte: `{ key, kind: 'measure', label, unit, min, max, own }`; sonst `{ key, kind: 'routine'|'activity', label, hint }`.
+ * Wählbare Zeilen in fester Reihenfolge: Gewicht, Taille, Körperfett, aktive eigene Messwerte, Routine, Aktivität, Intervall-Timer.
+ * Messwerte: `{ key, kind: 'measure', label, unit, min, max, own }`; sonst `{ key, kind: 'routine'|'activity'|'interval', label, hint }`.
  */
 export function quickOptions(more = null) {
 	const std = STD.map((k) => ({ key: k, kind: 'measure', label: MEASURE[k].label, unit: MEASURE[k].unit, min: MEASURE[k].min, max: MEASURE[k].max, own: false }));
@@ -22,7 +22,8 @@ export function quickOptions(more = null) {
 		...std,
 		...own,
 		{ key: 'routine', kind: 'routine', label: 'Andere Routine starten', hint: 'Einheit außerhalb deines Wochenplans' },
-		{ key: 'activity', kind: 'activity', label: 'Aktivität eintragen', hint: 'Spaziergang, Radtour, Schwimmen\u00a0…' }
+		{ key: 'activity', kind: 'activity', label: 'Aktivität eintragen', hint: 'Spaziergang, Radtour, Schwimmen\u00a0…' },
+		{ key: 'interval', kind: 'interval', label: 'Intervall-Timer', hint: 'Belastung und Pause im Wechsel' }
 	];
 }
 

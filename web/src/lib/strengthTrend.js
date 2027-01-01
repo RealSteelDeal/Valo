@@ -98,15 +98,16 @@ export function strengthJourney(entries, exercises, { now = Date.now(), damped =
 			const assisted = trackingOf(ex) === 'assisted';
 			const b = bestSet(e, key, assisted);
 			if (!b) continue;
-			const row = byKey.get(key) || { key, name: ex.name, unit: loadUnit(ex, trackingOf(ex)), assisted, review: !checked?.[key] && REVIEW_REFS.includes(loadRefOf(ex, trackingOf(ex))), n: 0, firstAt: Infinity, first: null, now: null };
+			const row = byKey.get(key) || { key, name: ex.name, unit: loadUnit(ex, trackingOf(ex)), assisted, review: !checked?.[key] && REVIEW_REFS.includes(loadRefOf(ex, trackingOf(ex))), n: 0, firstAt: Infinity, oldAt: Infinity, first: null, now: null };
 			row.n++;
+			if (!e.imported) row.oldAt = Math.min(row.oldAt, t);
 			if (t < row.firstAt) { row.firstAt = t; row.first = b; }
 			if (t >= from && (!row.now || compare(b, row.now, assisted) > 0)) row.now = b;
 			byKey.set(key, row);
 		}
 	}
 	const rows = [...byKey.values()]
-		.filter((r) => r.now && r.firstAt < from && !(r.review && r.firstAt < REVIEW_BEFORE))
+		.filter((r) => r.now && r.firstAt < from && !(r.review && r.oldAt < REVIEW_BEFORE))
 		.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'de'))
 		.slice(0, max)
 		.map((r) => {

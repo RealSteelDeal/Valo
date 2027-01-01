@@ -338,17 +338,18 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 23: Änderungsliste nennt den Ø Puls aus Health; Server-Mitteilungen über Apple, ergänzte Angaben, Mailversand, laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 24: Änderungsliste nennt den Ø Puls aus Health; Kraftziele, Apples Push-Dienst, ergänzte Angaben, Mailversand, laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
-	// Die Seite zeigt die Liste der Fassung 23 (1. 1. 2027); die älteren Fassungen 2–22
+	// Die Seite zeigt die Liste der Fassung 24 (1. 1. 2027); die älteren Fassungen 2–23
 	// (u. a. Fotos, Verschlüsselung, Erfolge, „sonstige Aktivitäten“, Monatsaufgabe, Passkeys, laufende Einheit) prüft consentText.test.js
-	await page.getByText('Neu in Fassung 23').click();
+	await page.getByText('Neu in Fassung 24').click();
 	const list = page.getByTestId('policy-changes');
 	await expect(list).toContainText('Bei einer sonstigen Aktivität kannst du den Ø Puls aus Apple Health holen');
 	await expect(page.getByText(/^Puls aus Apple Health kommt nur, wenn du ihn selbst holst/)).toBeVisible();
 	await expect(page.getByText(/In der iPhone-App stellt Apples Push-Dienst Erinnerungen und den Wochenrückblick zu/)).toBeVisible();
 	await expect(page.getByText(/dein Soll je Woche und ab wann welches galt; welche Scheiben du hast/)).toBeVisible();
+	await expect(page.getByText(/deine Ziele je Übung \(Gewicht, Wiederholungen oder Sekunden\)/)).toBeVisible();
 	await expect(page.getByText(/^Der Mail-Dienst des Betreibers stellt als Auftragsverarbeiter E-Mails des Servers zu/)).toBeVisible();
 	await expect(page.getByText(/Andere Konten sehen sie nicht\./).first()).toBeVisible();
 	await expect(page.getByText(/→/)).toHaveCount(0); // keine Pfeilketten mehr im Text (Wortliste)

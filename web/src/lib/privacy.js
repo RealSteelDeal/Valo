@@ -34,10 +34,11 @@
 // Fassung 22 (25. 12. 2026, Server-Mitteilungen in der iPhone-App): Apples Push-Dienst als Empfänger, Inhalt vom Server
 // für das Gerät verschlüsselt (backend/push/apns.go, apnsPush.js); am Abo liegen Geräteadresse bei Apple und Schlüssel
 // des Geräts; a1/a2/b1 bleiben wortgleich.
-// Fassung 23 (1. 1. 2027, Ø Puls aus Health): Die iPhone-App liest auf Tipp den Puls für die Zeit einer sonstigen Aktivität
+// Fassung 23 (1. 1. 2027, Kraftziel je Übung): `users.lift_goals` unter „Trainings“; a1/a2/b1 bleiben wortgleich.
+// Fassung 24 (1. 1. 2027, Ø Puls aus Health): Die iPhone-App liest auf Tipp den Puls für die Zeit einer sonstigen Aktivität
 // und trägt nur den Durchschnitt ein (health.js); a1/a2/b1 bleiben wortgleich.
 import { POLICY_VERSION } from './consent.js';
-import { PENDING, contactMailOf } from './about.js';
+import { PENDING } from './about.js';
 
 export { POLICY_VERSION };
 export { PENDING, appBuild, loadAbout, contactMailOf } from './about.js';
@@ -138,6 +139,9 @@ export const POLICY_CHANGES = {
 		'Passkeys gehen jetzt auch in der iPhone-App; gespeichert wird dasselbe wie bisher.'
 	],
 	23: [
+		'Neu: Kraftziele. Setzt du dir an einer Übung ein Ziel, liegt es an deinem Konto (je Übung Gewicht und Wiederholungen bzw. Sekunden), damit alle deine Geräte es zeigen. Es gehört zu den Trainings. Wie nah du dran bist, rechnet die App auf deinem Gerät aus deinen Einheiten.'
+	],
+	24: [
 		'Neu in der iPhone-App: Bei einer sonstigen Aktivität kannst du den Ø Puls aus Apple Health holen, statt ihn einzutippen. Die App liest dafür den Puls nur, wenn du auf „Aus Health holen“ tippst, und nur für die Zeit der Aktivität. Die einzelnen Werte bleiben auf deinem iPhone. Speicherst du die Aktivität, liegt der Durchschnitt wie ein selbst eingetragener unverschlüsselt am Server an deinem Konto.'
 	]
 };
@@ -235,7 +239,7 @@ export const REVOKE_B = 'Widerrufen kannst du jederzeit in den Einstellungen unt
 /** Was gespeichert wird und wofür (Art. 13 Abs. 1 lit. c); Kategorien wie die Einwilligungen A/B (consent.js). */
 export const DATA_CATEGORIES = [
 	{ title: 'Konto', text: 'E-Mail-Adresse, Passwort (nur als Hash gespeichert, nicht lesbar), optional ein Name, Zeitpunkt der Anlage; bei einem eingeladenen Konto, wer eingeladen hat und wann die Einladung angenommen wurde; je Passkey ein öffentlicher Schlüssel, eine Kennung, ein Name und wann er zuletzt benutzt wurde; welche Schritte der Einrichtung du schon gesehen hast; wenn du selbst einlädst: wie viele Einladungen du vergeben darfst und je Code seine Art, sein Ablauf, ob er verwendet oder widerrufen wurde und bei einem Code zum Zurücksetzen, für welches Konto er gilt (den Code selbst nur als Hash), sowie ob du solche Codes erzeugen darfst; mit eingerichteter Verschlüsselung dein Schlüssel in verpackter Form, die nur deine Passphrase oder dein Wiederherstellungscode öffnet.', why: 'Anmelden, dein Konto von anderen trennen und dein Passwort zurücksetzen können.' },
-	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz, Beginn und Ende sowie die Gerätewerte eines Ausdauer-Teils (etwa Tempo, Steigung, Watt, Strecke); Routinen, Wochenplan, eigene Übungen; dein Soll je Woche und ab wann welches galt; welche Scheiben du hast und in welchen Schritten du je Übung steigerst; sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen (Beginn und Ende, je Woche die ausgesetzten Termine) und ihr freiwilliger Grund (Krank, Urlaub, Viel los oder Anderes); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde; dazu die Kennungen von bis zu 40 früheren Einheiten, beendet oder durch eine neue ersetzt (eine Kennung enthält meist den Startzeitpunkt), damit kein Gerät eine schon beendete wieder aufnimmt.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
+	{ title: 'Trainings', text: 'Einheiten mit Sätzen, Gewichten, Wiederholungen, Ausdauer-Minuten, Anstrengung, Schulterwert und Notiz, Beginn und Ende sowie die Gerätewerte eines Ausdauer-Teils (etwa Tempo, Steigung, Watt, Strecke); Routinen, Wochenplan, eigene Übungen; dein Soll je Woche und ab wann welches galt; welche Scheiben du hast und in welchen Schritten du je Übung steigerst; deine Ziele je Übung (Gewicht, Wiederholungen oder Sekunden); sonstige Aktivitäten (Bewegung außerhalb deines Wochenplans); Pausen (Beginn und Ende, je Woche die ausgesetzten Termine) und ihr freiwilliger Grund (Krank, Urlaub, Viel los oder Anderes); welche Meilensteine dir schon gezeigt wurden (Kennung und Datum); ob dir Erfolge gezeigt werden (an/aus); wann du „Dein Jahr“ zuletzt geöffnet hast (nur Datum); welche Monatsaufgabe du gewählt hast und ob sie gefeiert wurde; die laufende Einheit, solange sie läuft, mit der Art des Geräts, auf dem zuletzt eingetragen wurde; nach dem Ende bis zum nächsten Ende, auf welcher Art von Gerät und wann sie endete und ob sie gespeichert oder verworfen wurde; dazu die Kennungen von bis zu 40 früheren Einheiten, beendet oder durch eine neue ersetzt (eine Kennung enthält meist den Startzeitpunkt), damit kein Gerät eine schon beendete wieder aufnimmt.', why: 'Erfassen, Auswertung, Wochen-Soll, Planvorschläge und Tipps; eine laufende Einheit auf einem anderen Gerät fortsetzen.' },
 	{ title: 'Körper und Puls', text: 'Körperprofil (Geschlecht, Geburtsjahr, Gewicht, Größe, Ruhepuls, Zielgewicht), Körperdaten je Tag, eigene Messwerte mit Namen und Einheit, Startpunkt der Zwischenziele, Puls einer Einheit vom Gurt oder aus Apple Health, Ø Puls, den du je Ausdauer-Teil oder bei einer sonstigen Aktivität selbst einträgst oder für eine sonstige Aktivität aus Apple Health holst; für den Puls aus Apple Health ein Schlüssel für den Kurzbefehl (am Server nur als Hash, mit Kennung und letzter Benutzung) und je Import Zeitraum, Anzahl der Werte und Quelle.', why: 'Verlauf, Kalorien als Bereich, Ausdauer-Puls.' },
 	{ title: 'Fortschrittsfotos', text: 'Fotos, die du selbst aufnimmst, mit Datum und Ansicht (vorne, Seite, hinten). Die App verkleinert sie auf deinem Gerät und entfernt Standort- und Kameradaten, bevor sie hochgeladen werden. Am Server ruft sie nur dein Konto ab.', why: 'Deine Veränderung über die Zeit vergleichen. Die App wertet die Fotos nicht aus.' },
 	{ title: 'Trainingsprofil', text: 'Erfahrung, Ziele, Geräte, Vorlieben, Einschränkungen und die Angabe zur ärztlichen Klärung; dazu deine Notizen zu Übungen und deine Tipp-Einstellungen.', why: 'Planvorschläge, Plan-Check und Hinweise; Übungen mit gemiedener Belastung fallen aus Vorschlägen.' },
@@ -330,17 +334,6 @@ export const fmtDate = (iso) => {
 	const [y, m, d] = String(iso).split('-').map(Number);
 	return `${d}.${m}.${y}`;
 };
-
-/**
- * E-Mail-Adresse ändern, solange es kein SMTP gibt (L-N03): vorbereitete Mail an den Betreiber mit Betreff
- * „E-Mail-Adresse ändern“. Im Text nur die bisherige Adresse, keine weiteren Kontodaten. '' ohne Mail-Kontakt.
- */
-export function emailChangeHref(contact, email) {
-	const to = contactMailOf(contact);
-	if (!to) return '';
-	const body = `Hallo,\n\nbitte ändere die E-Mail-Adresse meines Valo-Kontos.\nBisherige Adresse: ${email || ''}\nNeue Adresse: \n`;
-	return `mailto:${to}?subject=${encodeURIComponent('E-Mail-Adresse ändern')}&body=${encodeURIComponent(body)}`;
-}
 
 /** Datenschutz in den Einstellungen (L-Z20): beschreibt den Schalter an Ort und Stelle. */
 export const REVOKE_HERE = 'Ausschalten widerruft. Deine Einschränkungen und ärztlichen Klärungen werden dann gelöscht.';

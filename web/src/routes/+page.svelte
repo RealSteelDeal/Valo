@@ -624,7 +624,7 @@
 	const todayDurWhy = $derived(durationWhy(todayDur));
 	let durOpen = $state(false);
 
-	// Bereit fürs Studio (Lukas 23. 12. 2026): Bilder der Routine von heute (danach der übrigen im Wochenplan) vorab in den Bilder-Cache, sobald sie
+	// Bereit fürs Studio (Lukas 23. 12. 2026): Bilder der Routine von heute (danach der übrigen im Wochenplan und des Katalogs) vorab in den Bilder-Cache, sobald sie
 	// feststeht und Netz da ist. Nur mit aktivem Service Worker (er merkt sich die Antworten), nie in der iPhone-App
 	// (Bilder im Bundle). Die Zeile im Hinweisplatz steht nur, solange danach noch Bilder fehlen.
 	let mediaHint = $state(null); // { title } | null
@@ -650,6 +650,15 @@
 			// andere startet, hat die Bilder auch ohne Empfang. Ohne Hinweiszeile, nie im Datensparmodus.
 			const rest = [...new Set(plan.map((e) => routineFor(e, shown)))].filter((r) => r && r.id !== todayRoutine?.id);
 			if (rest.length && net.online && !m.saveData() && run === warmRun) await m.warmMedia([...new Set(rest.flatMap(urlsOf))]);
+			// Zuletzt alle übrigen Übungsbilder (1. 1. 2027), auch nach dem Verlassen von Start; eine laufende Einheit hat Vorrang am Netz
+			// (nur angemeldet: Diese Seite zeigt auch die Anmeldung, dort lüde sonst jeder Besucher den Katalog)
+			const free = () => pb.authStore.isValid && net.online && !live.s;
+			if (!free() || m.saveData() || run !== warmRun) return;
+			await m.warmCatalog({ go: free });
+			if (left && todayRoutine && run === warmRun) {
+				left = (await m.missingMedia(urlsOf(todayRoutine))).length; // Aussetzer von vorhin sind damit oft nachgeholt
+				if (run === warmRun) mediaHint = left ? { title: m.missingTitle(left) } : null;
+			}
 		} catch {
 			// Modul nicht ladbar (kein Netz, neuer Stand): der Hinweis bleibt, wie er ist; der nächste Lauf versucht es wieder
 		}
