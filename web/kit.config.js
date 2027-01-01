@@ -10,7 +10,23 @@ export const inlineHashes = (html) =>
 	[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`);
 const APP_HASHES = inlineHashes(readFileSync(new URL('./src/app.html', import.meta.url), 'utf8'));
 
+// Kurze Klassen für die Stile der Komponenten (`v-k3f9` statt `svelte-1crlpjj`): stehen tausendfach in Skripten und Stilen.
+// Aus dem Pfad abgeleitet, damit Server- und Browser-Bau dieselbe Klasse ergeben; gleiche Kürzel bekommen eine Stelle mehr.
+const shortHash = (() => {
+	const taken = new Map();
+	return ({ filename }) => {
+		const file = String(filename).replace(/\\/g, '/').replace(/^.*\/(src|node_modules)\//, '$1/');
+		const full = BigInt(`0x${createHash('sha256').update(file).digest('hex')}`).toString(36);
+		for (let n = 4; ; n++) {
+			const id = full.slice(0, n);
+			if (!taken.has(id)) taken.set(id, file);
+			if (taken.get(id) === file) return `v-${id}`;
+		}
+	};
+})();
+
 export default {
+	compilerOptions: { cssHash: shortHash },
 	adapter: adapter(),
 	serviceWorker: { register: true },
 	// PocketBase liefert für unbekannte Pfade die Start-index.html aus (SPA-Fallback).
