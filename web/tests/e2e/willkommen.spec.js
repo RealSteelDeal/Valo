@@ -374,7 +374,7 @@ test('Bestandskonto noch nie gefragt: „Deine Daten“ einmal, freiwillig, ohne
 	// ohne Sperre: Hochladen und Schreiben gehen weiter (alte App des Betreibers, D10)
 	await bar.getByRole('button', { name: 'Nicht jetzt' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect.poll(() => db.user.onboarding?.privacy).toBe(24); // aktuelle Fassung (seit 1. 1. 2027: Ø Puls aus Health)
+	await expect.poll(() => db.user.onboarding?.privacy).toBe(24); // aktuelle Fassung (seit 1. 1. 2027: Ø Puls aus Health, Kalender beim Planen)
 	expect(db.consent).toEqual([]);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

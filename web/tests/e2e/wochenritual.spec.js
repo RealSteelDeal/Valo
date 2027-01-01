@@ -31,7 +31,8 @@ test('Woche planen: verschieben, Wenig Zeit, Woche festlegen speichert nur diese
 	await rows.first().click();
 	const sheet = page.getByRole('dialog', { name: 'Termin verschieben' });
 	await expect(sheet.getByRole('radio')).toHaveCount(7);
-	await expect(sheet.getByRole('radio').first()).toBeDisabled(); // hier geplant
+	await expect(sheet.getByRole('radio').first()).toBeDisabled();
+	await expect(sheet.getByRole('radio').first()).toContainText('hier geplant');
 	const pick = sheet.locator('[data-pick]');
 	await pick.click();
 	if (SHOTS) await page.screenshot({ path: `${SHOTS}/ritual-verschieben.png` });

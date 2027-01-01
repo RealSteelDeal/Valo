@@ -635,3 +635,17 @@ test('Fassung 24 (1. 1. 2027, Ø Puls aus Health): nur auf Tipp, nur die Zeit de
 	assert.match(readFileSync(new URL('../../src/routes/koerper/aktivitaet/HealthPulse.svelte', import.meta.url), 'utf8'), /'Aus Health holen'/);
 	assert.doesNotMatch(readFileSync(new URL('../../src/lib/health.js', import.meta.url), 'utf8'), /console\.|pb\.|fetch\(/);
 });
+
+test('Fassung 24 (1. 1. 2027): Kalender beim Planen nur als belegte Zeiten, nichts am Server', () => {
+	assert.equal(POLICY_VERSION, 24);
+	assert.equal(POLICY_DATE, '2027-01-01');
+	assert.match(POLICY_CHANGES[24].join(' '), /Titel, Orte und andere Teilnehmer deiner Termine verwendet sie nicht.*schickt sie nicht an den Server/);
+	const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+	// Das Modul gibt nur Beginn und Ende heraus; die Seite schickt, speichert und protokolliert die Zeiten nicht
+	const swift = read('../../ios/App/App/CalendarPlugin.swift');
+	assert.doesNotMatch(swift, /\.(title|notes|location|url|structuredLocation|organizer)\b|print\(|NSLog|os_log/);
+	assert.deepEqual([...swift.matchAll(/"(\w+)": \w+\.timeIntervalSince1970/g)].map((m) => m[1]), ['start', 'end']);
+	assert.doesNotMatch(read('../../src/lib/calendar.js'), /pb\.js|userField|fetch\(|console\./);
+	assert.equal([...read('../../src/lib/calendar.js').matchAll(/setItem\(/g)].length, 1, 'nur der Schalter');
+	for (const f of ['localNotify.js', 'push.js', 'notifyText.js', 'stats.js', 'report.js']) assert.doesNotMatch(read(`../../src/lib/${f}`), /calendar\.js|__tlCalendar/, f);
+});

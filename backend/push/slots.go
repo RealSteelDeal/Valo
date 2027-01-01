@@ -89,8 +89,8 @@ func weekPlan(plan []PlanDay, monday time.Time) [7][]PlanDay {
 	for i := range out {
 		date := monday.AddDate(0, 0, i)
 		for _, p := range plan {
-			if wd, ok := p.DayIn(date); ok && wd == int(date.Weekday()) {
-				out[i] = append(out[i], p)
+			if t, ok := p.TermOn(date); ok {
+				out[i] = append(out[i], t)
 			}
 		}
 		sort.SliceStable(out[i], func(a, b int) bool { return out[i][a].Time < out[i][b].Time })

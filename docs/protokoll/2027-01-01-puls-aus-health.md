@@ -20,7 +20,7 @@ Auftrag (Lukas, 1. 1. 2027): „Ja bitte alle 5 bauen“, hier Punkt 4 „Puls a
 
 ## Datenschutztext
 
-Lukas hatte am 31. 12. 2026 festgelegt, den Text erst nach der fachlichen Prüfung zu ändern. Der bisherige Satz „Puls aus Apple Health kommt nur über einen Kurzbefehl“ stimmt mit dieser Funktion aber nicht mehr. Fassung 24 ändert deshalb nur die betroffenen Sätze. Lukas hat das am 1. 1. 2027 freigegeben (Karte, „Ja, nur die betroffenen Sätze“); der übrige Text wartet weiter auf die fachliche Prüfung. Fassung 23 gehört den Kraftzielen (PR 302).
+Lukas hatte am 31. 12. 2026 festgelegt, den Text erst nach der fachlichen Prüfung zu ändern. Der bisherige Satz „Puls aus Apple Health kommt nur über einen Kurzbefehl“ stimmt mit dieser Funktion aber nicht mehr. Fassung 24 ändert deshalb nur die betroffenen Sätze. Lukas hat das am 1. 1. 2027 freigegeben (Karte, „Ja, nur die betroffenen Sätze“); der übrige Text wartet weiter auf die fachliche Prüfung. Fassung 23 gehört den Kraftzielen (PR 302). Im selben Release kommt in Fassung 24 ein zweiter Punkt dazu, der Kalender beim Planen (PR 307).
 
 ## Folgenprüfung
 

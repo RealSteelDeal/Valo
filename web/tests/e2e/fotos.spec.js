@@ -338,7 +338,7 @@ test('Neues Konto ohne Verschlüsselung (seit F-E4): Link-Zeile und Seite mit Hi
 	expect(db.photoPosts || 0).toBe(0);
 });
 
-test('Datenschutz Fassung 24: Änderungsliste nennt den Ø Puls aus Health; Kraftziele, Apples Push-Dienst, ergänzte Angaben, Mailversand, laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
+test('Datenschutz Fassung 24: Änderungsliste nennt den Ø Puls aus Health und den Kalender; Kraftziele, Apples Push-Dienst, ergänzte Angaben, Mailversand, laufende Einheit, Passkeys, Cloudflare, Monatsaufgabe, Erfolge, Meilensteine, Verschlüsselung und Fotos stehen weiter im Text', async ({ page }) => {
 	await mockApi(page);
 	await page.goto('/datenschutz');
 	// Die Seite zeigt die Liste der Fassung 24 (1. 1. 2027); die älteren Fassungen 2–23
@@ -347,6 +347,8 @@ test('Datenschutz Fassung 24: Änderungsliste nennt den Ø Puls aus Health; Kraf
 	const list = page.getByTestId('policy-changes');
 	await expect(list).toContainText('Bei einer sonstigen Aktivität kannst du den Ø Puls aus Apple Health holen');
 	await expect(page.getByText(/^Puls aus Apple Health kommt nur, wenn du ihn selbst holst/)).toBeVisible();
+	await expect(list).toContainText('Kalender beim Planen.');
+	await expect(list).toContainText('speichert sie nicht und schickt sie nicht an den Server');
 	await expect(page.getByText(/In der iPhone-App stellt Apples Push-Dienst Erinnerungen und den Wochenrückblick zu/)).toBeVisible();
 	await expect(page.getByText(/dein Soll je Woche und ab wann welches galt; welche Scheiben du hast/)).toBeVisible();
 	await expect(page.getByText(/deine Ziele je Übung \(Gewicht, Wiederholungen oder Sekunden\)/)).toBeVisible();

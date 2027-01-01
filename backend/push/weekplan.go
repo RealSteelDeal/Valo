@@ -362,8 +362,8 @@ func firstDue(plan []PlanDay, day time.Time) (PlanDay, bool) {
 	var best PlanDay
 	found := false
 	for _, p := range plan {
-		if d, ok := p.DayIn(day); ok && d == int(day.Weekday()) && !p.Optional && (!found || p.Time < best.Time) {
-			best, found = p, true
+		if t, ok := p.TermOn(day); ok && !t.Optional && (!found || t.Time < best.Time) {
+			best, found = t, true
 		}
 	}
 	return best, found

@@ -77,6 +77,8 @@ export const STORAGE = [
 	{ key: 'tl-vault', store: 'idb', scope: 'konto', purpose: 'Schlüssel für deine geschützten Angaben zu Körper und Gesundheit, nicht auslesbar.', until: ACCOUNT_GONE },
 	{ key: 'tl-studio', store: 'local', scope: 'konto', purpose: 'Studio-Erkennung: Schalter und der gemerkte Ort deines Studios (auf etwa 11\u00a0m gerundet, mit Genauigkeit und Datum). Nur auf diesem Gerät, nie am Server; dein aktueller Standort wird nicht gespeichert.', until: 'bei „Ort vergessen“; sonst ' + ACCOUNT_GONE },
 	{ key: 'tl-studio-later', store: 'local', scope: 'konto', purpose: 'Merkt den Tag, an dem du den Hinweis „Im Studio?“ mit „Nicht jetzt“ geschlossen hast.', until: ACCOUNT_GONE },
+	{ key: 'tl-usual-time', store: 'local', scope: 'konto', purpose: 'Merkt, bei welchem Wochentag du die übliche Uhrzeit mit „So lassen“ abgelehnt hast (Tag, Art und Uhrzeiten), damit die App nicht wieder fragt.', until: ACCOUNT_GONE },
+	{ key: 'tl-calendar', store: 'local', scope: 'konto', purpose: 'Schalter „Kalender einbeziehen“ in der iPhone-App. Die belegten Zeiten selbst speichert die App nicht.', until: ACCOUNT_GONE },
 	{ key: 'tl-local-week', store: 'local', scope: 'konto', purpose: 'Zahlen der laufenden Woche für den Wochenrückblick in der iPhone-App.', until: ACCOUNT_GONE },
 
 	{ key: 'tl-hr-device', store: 'local', scope: 'geraet', purpose: 'Gekoppelter Pulsgurt (Kennung und Name).', until: DEVICE_STAYS },

@@ -239,3 +239,37 @@ func TestPlanRemindDayAndPauseEnd(t *testing.T) {
 	}
 	_ = review
 }
+
+// Uhrzeit nur für eine Woche (`ahead[].time`, 1. 1. 2027; planOn in schedule.js): Termin und Erinnerung nehmen sie, ein
+// falscher Typ macht nur diese Änderung ungültig.
+func TestPlanAheadTime(t *testing.T) {
+	s := ParseSettings([]byte(`{"plan":[{"day":1,"time":"16:00","kind":"kraft","ahead":[{"week":"2027-01-04","time":"17:45"},{"week":"2027-01-11","day":2,"time":"18:00"},{"week":"2027-01-18","time":5},{"week":"2027-01-25","skip":true,"time":"18:00"},{"week":"2027-02-01","time":"25:00"}]}]}`))
+	if len(s.Plan) != 1 || len(s.Plan[0].Ahead) != 3 {
+		t.Fatalf("ahead: %+v", s.Plan)
+	}
+	p := s.Plan[0]
+	for _, c := range []struct {
+		date string
+		ok   bool
+		time string
+	}{
+		{"2027-01-04", true, "17:45"}, {"2027-01-05", false, ""}, {"2027-01-11", false, ""}, {"2027-01-12", true, "18:00"},
+		{"2027-01-18", true, "16:00"}, {"2027-01-25", false, ""}, {"2027-02-01", true, "16:00"}, {"2027-02-08", true, "16:00"},
+	} {
+		d, _ := time.ParseInLocation("2006-01-02", c.date, vienna)
+		got, ok := p.TermOn(d)
+		if ok != c.ok || (ok && got.Time != c.time) {
+			t.Errorf("%s: %v %q, erwartet %v %q", c.date, ok, got.Time, c.ok, c.time)
+		}
+	}
+	if p.Time != "16:00" {
+		t.Error("der Plan selbst bleibt")
+	}
+	monday, _ := time.ParseInLocation("2006-01-02", "2027-01-04", vienna)
+	if w := weekPlan(s.Plan, monday); len(w[0]) != 1 || w[0][0].Time != "17:45" {
+		t.Errorf("weekPlan: %+v", w)
+	}
+	if f, ok := firstDue(s.Plan, monday); !ok || f.Time != "17:45" {
+		t.Errorf("firstDue: %+v", f)
+	}
+}

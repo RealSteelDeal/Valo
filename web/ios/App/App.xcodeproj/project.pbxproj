@@ -27,6 +27,7 @@
 		A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000110 /* PasskeyFormat.swift */; };
 		A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000112 /* PasskeyPlugin.swift */; };
 		A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000114 /* PlacePlugin.swift */; };
+		A1B2C3D40000000000000121 /* CalendarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000120 /* CalendarPlugin.swift */; };
 		A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000116 /* WidgetPlugin.swift */; };
 		A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */; };
 		B1B2C3D40000000000000011 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000001 /* AppGroup.swift */; };
@@ -76,6 +77,7 @@
 		A1B2C3D40000000000000110 /* PasskeyFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyFormat.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000112 /* PasskeyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000114 /* PlacePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000120 /* CalendarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000116 /* WidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000001 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
@@ -196,6 +198,7 @@
 				A1B2C3D40000000000000110 /* PasskeyFormat.swift */,
 				A1B2C3D40000000000000112 /* PasskeyPlugin.swift */,
 				A1B2C3D40000000000000114 /* PlacePlugin.swift */,
+				A1B2C3D40000000000000120 /* CalendarPlugin.swift */,
 				A1B2C3D40000000000000116 /* WidgetPlugin.swift */,
 				A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -403,6 +406,7 @@
 				A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */,
 				A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */,
 				A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */,
+				A1B2C3D40000000000000121 /* CalendarPlugin.swift in Sources */,
 				A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */,
 				A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */,
 				B1B2C3D40000000000000011 /* AppGroup.swift in Sources */,
