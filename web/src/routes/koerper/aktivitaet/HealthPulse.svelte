@@ -55,11 +55,11 @@
 
 <button type="button" class="get" bind:this={button} aria-disabled={busy} onclick={() => !busy && ask()}>{busy ? 'Wird geholt …' : 'Aus Health holen'}</button>
 {#if explain}
-	<div class="wide"><PermissionCard icon={Activity} title="Puls aus Health lesen" text="Beim ersten Mal fragt iOS, ob {NATIVE_APP_NAME} die Herzfrequenz lesen darf. Gelesen wird nur die Zeit dieser Aktivität, gespeichert nur der Durchschnitt." onproceed={proceed} onlater={closeCard} /></div>
+	<div class="hprow"><PermissionCard icon={Activity} title="Puls aus Health lesen" text="Beim ersten Mal fragt iOS, ob {NATIVE_APP_NAME} die Herzfrequenz lesen darf. Gelesen wird nur die Zeit dieser Aktivität, gespeichert nur der Durchschnitt." onproceed={proceed} onlater={closeCard} /></div>
 {/if}
-{#if problem}<Message class="wide" text={problem} />{:else if filled && filled.value === value}<Message class="wide" text={filled.text} />{/if}
+{#if problem}<Message class="hprow" text={problem} />{:else if filled && filled.value === value}<Message class="hprow" text={filled.text} />{/if}
 
 <style>
 	.get { align-self: end; min-height: var(--control-h); padding-inline: 8px; }
-	.wide, :global(.tl-msg.wide) { grid-column: 1 / -1; }
+	.hprow, :global(.tl-msg.hprow) { grid-column: 1 / -1; }
 </style>
