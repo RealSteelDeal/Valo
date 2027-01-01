@@ -403,6 +403,10 @@ jobs:
           # E-Mail ändern (1. 1. 2027): eigene Route nur angemeldet, die von PocketBase gesperrt
           MAIL_ANON=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/account/email -H "$J" -d '{}')
           MAIL_PB=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/collections/users/request-email-change -H "Authorization: $UTOKEN" -H "$J" -d '{"newEmail":"smoke-neu@example.com"}')
+          # Passwort per Mail (1. 1. 2027): ohne SMTP 409; die Link-Route von PocketBase nur noch für Superuser
+          RESET_MAIL=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/account/reset/mail -H "$J" -d '{"email":"smoke-neu@example.com"}')
+          RESET_PB=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/collections/users/request-password-reset -H "$J" -d '{"email":"smoke-neu@example.com"}')
+          RESET_SU=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/collections/_superusers/request-password-reset -H "$J" -d '{"email":"smoke-neu@example.com"}')
           KEY_FOREIGN=$(curl -s -X POST $B/api/collections/exercises/records -H "Authorization: $UTOKEN" -H "$J" -d "{\"user\":\"$ID\",\"key\":\"zukunft_global\",\"name\":\"Smoke\",\"kind\":\"kraft\"}" | jq -r '.data.key.code // .status')
           # Vorlagen wie in den Testdaten (web/tests/helpers/seed.js, Code-Review TEST-02): Namen und Ausdauer-Minuten der
           # ersten Phase; ändert eine Migration sie, schlägt hier und in seedComplete.test.js etwas an
@@ -418,6 +422,8 @@ jobs:
           curl -fs --compressed "$B$CHUNK" | cmp -s - <(curl -fs "$B$CHUNK") && GZ_SAME=1 || GZ_SAME=0
           echo "email=$MAIL_ANON/$MAIL_PB"
           test "$MAIL_ANON/$MAIL_PB" = 401/404
+          echo "reset_mail=$RESET_MAIL/$RESET_PB/$RESET_SU"
+          test "$RESET_MAIL/$RESET_PB/$RESET_SU" = 409/404/204
           echo "ohne_a=$NOA_PUSH/$NOA_PASSKEY/$NOA_NAME batch=$BATCH_BIG push_intern=$PUSH_INTERN push_known=$PUSH_KNOWN key=$KEY_FOREIGN vorlagen=$TPL gzip=$GZ_JS/$GZ_HTML/${GZ_FONT:-ohne} chunk=$CHUNK ($GZ_OK Bytes entpackt)"
           test "$TPL" = "gk=Ganzkörper · Kraft/30|mi=Ausdauer/"
           test "$GZ_JS" = gzip

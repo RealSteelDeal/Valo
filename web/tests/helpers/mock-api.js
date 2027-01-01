@@ -246,6 +246,25 @@ function registerRoute(db, req, url) {
 	return { json: { token: tokenFor('u4', 0), record: db.user } };
 }
 
+/**
+ * POST /api/account/reset/mail wie backend/account/reset_mail.go: gleiche Antwort mit und ohne Konto; `db.mails` =
+ * verschickte Codes, `db.mailOff` = kein Versand. Der erste Code ist 2345-MAPA, der nächste 2345-MAPB usw.
+ */
+function resetMailRoute(db, req) {
+	const email = String(JSON.parse(req.postData() || '{}').email || '').trim();
+	const bad = (status, field, code, message) => ({ status, json: { status, message, data: field ? { [field]: { code, message } } : {} } });
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad(400, 'email', 'email_invalid', 'Bitte eine gültige E-Mail eingeben.');
+	if (db.mailOff) return bad(409, 'mail', 'email_off', 'Der Server kann gerade keine Mails verschicken – gib dem Betreiber Bescheid.');
+	db.resetMailCalls = (db.resetMailCalls || 0) + 1;
+	if (db.resetMailCalls > 5) return bad(429, '', '', 'Zu viele Codes – in einer Stunde noch einmal versuchen.');
+	if (!db.deleted && email.toLowerCase() === db.user.email.toLowerCase()) {
+		const code = `2345MAP${'ABCDE'[db.resetMailCalls - 1]}`;
+		db.resetCodes = [...(db.resetCodes || []), { mail: true, code, expires: new Date(Date.now() + 30 * 60000).toISOString() }];
+		db.mails = [...(db.mails || []), { to: db.user.email, code }];
+	}
+	return { json: { minutes: 30 } };
+}
+
 /** POST /api/account/reset wie backend/account/reset.go: gleicher Fehler für unbekannte E-Mail und falschen Code. */
 function resetRoute(db, req) {
 	const b = JSON.parse(req.postData() || '{}');
@@ -256,7 +275,7 @@ function resetRoute(db, req) {
 	const okMail = !db.deleted && String(b.email || '').trim().toLowerCase() === db.user.email.toLowerCase();
 	const r = okMail ? (db.resetCodes || []).find((x) => x.code === code) : null;
 	if (!r || r.used || r.revoked) return bad('code', 'reset_code', 'Code oder E-Mail stimmt nicht.');
-	if (new Date(r.expires) <= new Date()) return bad('code', 'reset_expired', 'Der Code ist abgelaufen – frag nach einem neuen.');
+	if (new Date(r.expires) <= new Date()) return bad('code', 'reset_expired', 'Der Code ist abgelaufen – fordere einen neuen an.');
 	r.used = true;
 	db.password = b.password;
 	db.tokenVersion = (db.tokenVersion || 0) + 1;
@@ -554,6 +573,7 @@ export async function mockApi(page, { offline = () => false, failWrites = () => 
 		}
 		if (/\/api\/account\/(exists|delete|export)/.test(url)) return route.fulfill(accountRoute(db, req, url));
 		if (/\/api\/account\/email/.test(url)) return route.fulfill(emailRoute(db, req, url));
+		if (/\/api\/account\/reset\/mail/.test(url)) return route.fulfill(resetMailRoute(db, req));
 		if (/\/api\/account\/reset/.test(url)) return route.fulfill(resetRoute(db, req));
 		if (/\/api\/invite\/(check|redeem)/.test(url)) return route.fulfill(registerRoute(db, req, url));
 		if (/\/api\/invite(\/|$|\?)/.test(url)) return route.fulfill(inviteRoute(db, req, url));

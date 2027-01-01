@@ -126,7 +126,7 @@ export async function signInWithPasskey({ client = helperClient(), ...opts } = {
 }
 
 /**
- * Passwort mit einem Code des Einladenden neu setzen (Freunde-Paket F7, Konzept 3.5): `POST /api/account/reset`
+ * Passwort mit einem Code aus der Mail oder des Einladenden neu setzen (Freunde-Paket F7/F9, Konzept 3.5): `POST /api/account/reset`
  * antwortet wie die Anmeldung; danach dieselbe Entscheidung über die lokalen Daten wie `signIn` (D24), damit ein
  * Gerät mit Wartendem eines anderen Kontos nichts beim zurückgesetzten Konto ablegt. Das Passwort ist am Server schon
  * gesetzt, auch wenn die Seite danach „Abbrechen“ wählt. Fehler werfen wie `pb.send` (Texte über `resetError` in invite.js).
@@ -135,6 +135,9 @@ export async function resetPassword({ email, code, password }, { client = helper
 	const auth = await client.send('/api/account/reset', { method: 'POST', body: { email: String(email || '').trim(), code, password } });
 	return decideAuth(auth, opts);
 }
+
+/** Code zum Zurücksetzen an die E-Mail des Kontos (F9). Die Antwort sagt nie, ob es das Konto gibt; Fehler über `emailError`. */
+export const requestResetMail = (email, client = pb) => client.send('/api/account/reset/mail', { method: 'POST', body: { email: String(email || '').trim() } });
 
 /**
  * Vor der Registrierung (Freunde F8, Konzept 3.2 Schritt 0, D24): Warten auf dem Gerät noch Daten eines anderen Kontos,

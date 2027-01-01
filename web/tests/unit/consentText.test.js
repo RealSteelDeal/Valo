@@ -589,7 +589,8 @@ test('Fassung 21 (24. 12. 2026): „Was gespeichert wird“ nennt die Angaben au
 	// Der Server entfernt die Passkeys wirklich (sonst verspräche der Text mehr als gebaut)
 	const reset = readFileSync(new URL('../../../backend/account/reset.go', import.meta.url), 'utf8');
 	assert.match(reset, /FindRecordsByFilter\("passkeys", "user = \{:u\}"/);
-	assert.match(reset, /OnRecordConfirmPasswordResetRequest\("users"\)/); // auch der Link aus der Mail
+	// Der Link von PocketBase, der sie stehen ließe, ist gesperrt; der Code aus der Mail geht über dieselbe Route
+	assert.match(readFileSync(new URL('../../../backend/account/email.go', import.meta.url), 'utf8'), /"confirm-password-reset"/);
 });
 
 test('Fassung 22 (25. 12. 2026): Server-Mitteilungen der iPhone-App über Apple, verschlüsselt; nicht mehr „nur auf dem Gerät“', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pb } from '../../src/lib/pb.js';
-import { resetPassword, registerAccount, registerPrecheck } from '../../src/lib/accountApi.js';
+import { resetPassword, requestResetMail, emailError, registerAccount, registerPrecheck } from '../../src/lib/accountApi.js';
 import { readRegDraft, writeRegDraft, clearRegDraft, REG_DRAFT } from '../../src/lib/regDraft.js';
 import { deviceOwner } from '../../src/lib/account.js';
 import {
@@ -98,7 +98,7 @@ test('Fehlertexte: Codes des Servers, Limit, offline', () => {
 	assert.match(inviteError(err(404, { user: { code: 'reset_target' } })), /eingeladen/);
 	assert.match(inviteError(err(429, {}, 'Zu viele Codes – in einer Stunde noch einmal versuchen.')), /Zu viele/);
 	assert.deepEqual(resetError(err(400, { code: { code: 'reset_code' } })), { field: 'code', text: 'Code oder E-Mail stimmt nicht.' });
-	assert.equal(resetError(err(400, { code: { code: 'reset_expired' } })).text, 'Der Code ist abgelaufen – frag nach einem neuen.');
+	assert.equal(resetError(err(400, { code: { code: 'reset_expired' } })).text, 'Der Code ist abgelaufen – fordere einen neuen an.');
 	assert.equal(resetError(err(400, { password: { code: 'reset_password', message: 'Mindestens 10 Zeichen.' } })).field, 'password');
 	assert.equal(resetError(err(0)).field, null);
 	assert.equal(resetError(err(429)).field, null);
@@ -111,6 +111,14 @@ test('resetError: abgerissene 2xx-Antwort heißt gespeichert, nicht „keine Ver
 	assert.match(RESET_SAVED, /schon gespeichert/);
 	const lost500 = Object.assign(new Error(''), { status: 0, response: { status: 0, data: {} }, originalError: { bodyLost: true, status: 500 } });
 	assert.equal(resetError(lost500).saved, undefined);
+});
+
+test('requestResetMail: Adresse ohne Leerraum, Fehler am Feld bzw. Text des Servers', async () => {
+	const calls = [];
+	await requestResetMail(' f@example.at ', { send: async (path, o) => { calls.push([path, o.method, o.body]); return { minutes: 30 }; } });
+	assert.deepEqual(calls, [['/api/account/reset/mail', 'POST', { email: 'f@example.at' }]]);
+	assert.equal(emailError(err(400, { email: { code: 'email_invalid', message: 'Bitte eine gültige E-Mail eingeben.' } })).field, 'email');
+	assert.match(emailError(err(409, { mail: { code: 'email_off', message: 'Der Server kann gerade keine Mails verschicken' } })).text, /keine Mails/);
 });
 
 test('resetPassword: Anmeldung erst mit commit(), Rückfrage bei Wartendem eines anderen Kontos (D24)', async () => {

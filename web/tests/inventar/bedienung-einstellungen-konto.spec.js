@@ -474,8 +474,9 @@ test('A2 Anmelden, Fehler, Passwort vergessen', async ({ page }) => {
 		await w.tap(page.getByRole('button', { name: 'Passwort vergessen?' }), '„Passwort vergessen?“');
 		w.screen('Sheet Passwort vergessen');
 		await w.snap('01-sheet', { full: true });
-		const fs = page.getByRole('dialog', { name: 'Passwort vergessen?' });
-		await w.fill(fs.getByLabel('Code'), '2345-abcd', 'Code');
+		await w.tap(page.getByRole('button', { name: 'Code schicken' }), '„Code schicken“');
+		const fs = page.getByRole('dialog', { name: 'Neues Passwort' });
+		await w.fill(fs.getByLabel('Code'), '2345-MAPA', 'Code');
 		await w.fill(fs.getByLabel('Neues Passwort'), 'neues-passwort-1', 'Neues Passwort');
 		await w.tap(fs.getByRole('button', { name: 'Passwort setzen' }), '„Passwort setzen“', { wait: 2000 });
 		await w.snap('02-danach');

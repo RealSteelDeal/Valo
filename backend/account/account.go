@@ -3,7 +3,7 @@
 // (/api/account/delete, /api/account/exists) mit Lösch-Liste in pb_data/tl_private, seit F7 Einladungs- und Reset-Codes
 // (/api/invite*, /api/account/reset) mit Code-Pepper in pb_data/tl_private. Die Registrierung (Einlösen eines
 // Einladungscodes, F8) läuft über /api/invite/redeem: users.createRule bleibt null. Seit 1. 1. 2027 ändert ein Konto
-// seine E-Mail-Adresse selbst (/api/account/email, email.go).
+// seine E-Mail-Adresse selbst (/api/account/email, email.go) und bekommt einen Reset-Code auch per Mail (reset_mail.go).
 //
 // Datenschutz: Antworten und Logs enthalten keine E-Mail-Adressen, Codes oder Inhalte, nur Anzahlen und IDs.
 // Das Paket liest am Konto nie Trainingsprofil, Körperdaten oder Tipps.
@@ -43,18 +43,21 @@ type Service struct {
 	publicDir string
 	offsite   *offsite.Service
 
-	consentHits *limit.Limiter
-	deleteFails *limit.Limiter
-	existsHits  *limit.Limiter
-	exportHits  *limit.Limiter
-	countHits   *limit.Limiter
-	inviteHits  *limit.Limiter // Codes erzeugen je Konto
-	codeFails   *limit.Limiter // abgewiesene Code-Prüfungen je IP
-	codeGlobal  *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
-	resetFails  *limit.Limiter // falsche Reset-Codes je gefundenem Konto
-	takenHits   *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
-	emailHits   *limit.Limiter // Codes für eine neue E-Mail je Konto
-	capWarned   *limit.Limiter // eine Log-Warnung je Stunde und Weg, wenn der Deckel erreicht ist
+	consentHits   *limit.Limiter
+	deleteFails   *limit.Limiter
+	existsHits    *limit.Limiter
+	exportHits    *limit.Limiter
+	countHits     *limit.Limiter
+	inviteHits    *limit.Limiter // Codes erzeugen je Konto
+	codeFails     *limit.Limiter // abgewiesene Code-Prüfungen je IP
+	codeGlobal    *limit.Limiter // abgewiesene Code-Prüfungen insgesamt (Deckel gegen verteiltes Raten)
+	resetFails    *limit.Limiter // falsche Reset-Codes je gefundenem Konto
+	takenHits     *limit.Limiter // „E-Mail schon vergeben“ je Einladungscode
+	emailHits     *limit.Limiter // Codes für eine neue E-Mail je Konto
+	resetMailIP   *limit.Limiter // Reset-Codes per Mail: je IP,
+	resetMailHits *limit.Limiter // je Adresse (auch ohne Konto)
+	resetMailAll  *limit.Limiter // und insgesamt
+	capWarned     *limit.Limiter // eine Log-Warnung je Stunde und Weg, wenn der Deckel erreicht ist
 
 	// Open: Einladungen dürfen erzeugt werden (Registrierung offen). Vorgabe RegistrationOpen; Tests setzen es selbst.
 	Open bool
@@ -64,6 +67,10 @@ type Service struct {
 	MailOn       func() bool
 	emailMu      sync.Mutex
 	emailChanges map[string]emailChange
+
+	// Passwort vergessen mit Code per Mail (reset_mail.go): offene Codes je Konto
+	resetMailMu sync.Mutex
+	resetMails  map[string][]resetMail
 
 	pepperMu sync.Mutex
 	pepper   []byte
@@ -98,6 +105,11 @@ func New(app core.App, cfg Config) *Service {
 		emailHits:   limit.New(emailSendLimit, time.Hour),
 		Open:        RegistrationOpen,
 
+		resetMailIP:   limit.New(resetMailIPLimit, time.Hour),
+		resetMailHits: limit.New(resetMailLimit, time.Hour),
+		resetMailAll:  limit.New(resetMailGlobalLimit, time.Hour),
+		resetMails:    map[string][]resetMail{},
+
 		emailChanges: map[string]emailChange{},
 	}
 	s.Send = s.sendMail
@@ -119,7 +131,7 @@ func Register(app core.App, cfg Config) *Service {
 }
 
 func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
-	r.BindFunc(blockBuiltinEmailChange)
+	r.BindFunc(s.blockBuiltinMailRoutes)
 	r.GET("/api/about", s.handleAbout)
 	g := r.Group("/api/account")
 	g.GET("/consent", s.handleConsentGet).Bind(apis.RequireAuth("users"))
@@ -128,6 +140,7 @@ func (s *Service) Bind(r *router.Router[*core.RequestEvent]) {
 	g.POST("/delete", s.handleDelete).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	g.GET("/exists", s.handleExists)
 	g.POST("/reset", s.handleAccountReset).Bind(apis.BodyLimit(4096))
+	g.POST("/reset/mail", s.handleResetMail).Bind(apis.BodyLimit(4096))
 	g.GET("/email", s.handleEmailGet).Bind(apis.RequireAuth("users"))
 	g.POST("/email", s.handleEmailRequest).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))
 	g.POST("/email/confirm", s.handleEmailConfirm).Bind(apis.RequireAuth("users"), apis.BodyLimit(4096))

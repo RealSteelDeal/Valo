@@ -11,7 +11,6 @@
 	import { expiredTitle } from '$lib/account';
 	import { passkeySupported, passkeyError } from '$lib/passkey';
 	import KeyRound from '@lucide/svelte/icons/key-round';
-	import ForgotSheet from '$lib/ForgotSheet.svelte';
 	import { markIfNewDevice } from '$lib/deviceSetup';
 	import { loadConsent, readConsent, consentGate } from '$lib/consent';
 	import { loginGate } from '$lib/loginGate.svelte.js';
@@ -110,6 +109,14 @@
 	}
 	// „Passwort vergessen?“ (F7): Das neue Passwort gilt schon am Server; danach wie nach „Anmelden“.
 	let forgotOpen = $state(false);
+	// Erst beim ersten Öffnen laden (Erstaufruf, Bundle-Budget); ohne Netz kommt es aus dem Service Worker
+	let ForgotSheet = $state(null);
+	function openForgot() {
+		resetNote = '';
+		error = '';
+		if (ForgotSheet) { forgotOpen = true; return; }
+		import('$lib/ForgotSheet.svelte').then((m) => { ForgotSheet = m.default; forgotOpen = true; }, () => { error = 'Das hat nicht geladen. Mit Netz noch einmal versuchen.'; });
+	}
 	let resetNote = $state(emailChangeUnsure() || new URLSearchParams(location.search).get('konto') === 'email' ? EMAIL_RELOGIN : '');
 	async function afterReset(res) {
 		forgotOpen = false;
@@ -151,7 +158,7 @@
 			{#if canPasskey}<button type="button" class="secondary passkey" disabled={signing} onclick={passkeyLogin}><KeyRound aria-hidden="true" />Mit Passkey anmelden</button>{/if}
 			{#if error}<p role="alert" class="err">{error}</p>{/if}
 			{#if resetNote}<p role="status" class="mute"><OkText text={resetNote} ok={resetNote !== EMAIL_RELOGIN} /></p>{/if}
-			<button type="button" class="tl-textbtn forgot" onclick={() => { resetNote = ''; forgotOpen = true; }}>Passwort vergessen?</button>
+			<button type="button" class="tl-textbtn forgot" onclick={openForgot}>Passwort vergessen?</button>
 		</form>
 		<!-- Registrierung nur mit Einladungscode (Freunde F8, Konzept 3.3) -->
 		<div class="invite-note">
@@ -161,7 +168,7 @@
 		<nav class="legal" aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/ueber">Hilfe und Info</a></nav>
 	</div>
 <ConfirmSheet open={!!switchAsk} title={OTHER_DATA_ASK.title} text={OTHER_DATA_ASK.text} confirmLabel={OTHER_DATA_ASK.label} onconfirm={discardAndLogin} onclose={cancelSwitch} />
-<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />
+{#if ForgotSheet}<ForgotSheet open={forgotOpen} {email} {online} onclose={() => (forgotOpen = false)} ondone={afterReset} onsaved={resetSaved} />{/if}
 
 <style>
 	.login-wrap { min-height: 70dvh; display: grid; align-content: center; gap: 8px; max-width: 420px; margin: 0 auto; }
