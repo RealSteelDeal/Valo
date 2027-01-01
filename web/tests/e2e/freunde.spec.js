@@ -31,16 +31,16 @@ test('Mock wie Server: Protokoll nur über die Route, Einwilligung A nicht wider
 
 	for (const c of ['consent_log', 'invites', 'inviters']) expect((await call(`/api/collections/${c}/records`)).status).toBe(403);
 	const about = await call('/api/about');
-	expect(about.json).toMatchObject({ operator_ok: false, policy: 23, ip_header: true, host_backup_days: null });
+	expect(about.json).toMatchObject({ operator_ok: false, policy: 24, ip_header: true, host_backup_days: null });
 
 	expect((await call('/api/account/consent')).json.a).toMatchObject({ given: true, text: 'a2', source: 'register' });
-	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a2', policy: 23, source: 'settings' })).status).toBe(400);
-	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 23, source: 'onboarding' });
+	expect((await call('/api/account/consent', 'POST', { kind: 'a', given: false, text: 'a2', policy: 24, source: 'settings' })).status).toBe(400);
+	const b = await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 24, source: 'onboarding' });
 	expect(b.json.b).toMatchObject({ given: true, text: 'b1' });
-	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 23, source: 'settings' });
+	await call('/api/account/consent', 'POST', { kind: 'b', given: true, text: 'b1', policy: 24, source: 'settings' });
 	// Fassung 21 seit dem 24. 12. 2026 („Was gespeichert wird“ vollständig, Passkeys beim Zurücksetzen), 20 = Abgleich (zwei Klarstellungen), 19 = Pausengrund, 18 = Wochenplanung und Pause, 17 = Ø Puls bei Aktivitäten, 16 = Klarstellung „Wo“, 15 = verständlichere Texte (POLICY_VERSION in consent.js; 14 = laufende Einheit, 13 = Passkeys, 12 = Sicherung außerhalb, 11 = Melden, 10 = Monatsaufgabe, 9 = F8, 8 = ein Topf, 7 = EF-4,
-	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4; 22 = Server-Mitteilungen der iPhone-App; seit 1. 1. 2027 Fassung 23, Kraftziele): 0 und 24 ungültig, 22 veraltet
-	for (const [policy, code] of [[0, 'consent_policy'], [24, 'consent_policy'], [22, 'consent_policy_outdated']]) {
+	// 6 = EF-3, 5 = EF-2, 4 = EF-1, 3 = F-E4; 22 = Server-Mitteilungen der iPhone-App; 23 = Kraftziele; seit 1. 1. 2027 Fassung 24, Ø Puls aus Health und Kalender beim Planen): 0 und 25 ungültig, 23 veraltet
+	for (const [policy, code] of [[0, 'consent_policy'], [25, 'consent_policy'], [23, 'consent_policy_outdated']]) {
 		const r = await call('/api/account/consent', 'POST', { kind: 'b', given: false, text: 'b1', policy, source: 'settings' });
 		expect(r.status).toBe(400);
 		expect(r.json.data.policy.code).toBe(code);

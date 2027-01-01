@@ -139,8 +139,8 @@ func (s *Service) catchUp(user *core.Record, set Settings, local time.Time) erro
 			continue
 		}
 		for _, p := range set.Plan {
-			if wd, ok := p.DayIn(date); ok && wd == int(date.Weekday()) {
-				days[i].Planned = append(days[i].Planned, p)
+			if t, ok := p.TermOn(date); ok {
+				days[i].Planned = append(days[i].Planned, t)
 			}
 		}
 	}

@@ -175,6 +175,29 @@ test('Speicher voll beim Speichern: Puls zeichnet weiter auf, gestoppt erst nach
 	expect(await calls(page, 'stop')).toBe(1);
 });
 
+// „Speichern“ liest zuerst den Puls: Wer währenddessen „Zurück“ tippt, bekäme sonst eine wieder offene Einheit, die
+// gleich darauf mit den alten Werten abgelegt und verworfen wird
+test('Während „Speichern“ noch den Puls liest, ist „Zurück“ gesperrt', async ({ page }) => {
+	await fakeBelt(page, { paired: true });
+	const db = await mockApi(page);
+	await login(page);
+	await startRoutine(page);
+	await expect(page.locator('.bar .hrv')).toHaveText('120');
+	await endTraining(page);
+	await page.evaluate(() => {
+		const hr = window.__tlHeartRate;
+		const read = hr.getSamples;
+		hr.getSamples = async () => { await new Promise((ok) => (window.__tlRead = ok)); return read(); };
+	});
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	const back = page.getByRole('button', { name: 'Zurück zur Einheit' });
+	await expect(back).toBeDisabled();
+	await page.evaluate(() => window.__tlRead());
+	await expect(page.locator('main.done h1')).toBeVisible();
+	await expect.poll(() => db.sessions.length).toBe(1);
+	expect(db.sessions[0]).toMatchObject({ hr_avg: 120 });
+});
+
 test('Ohne gekoppelten Gurt: keine Pulsanzeige, keine Pulsfelder', async ({ page }) => {
 	await fakeBelt(page);
 	const db = await mockApi(page);

@@ -1,5 +1,5 @@
 import { weekSlots, moveChoices } from './today.js';
-import { AHEAD_MAX, withAhead, aheadFor, budgetFor, mondayKey, routineFor } from './schedule.js';
+import { AHEAD_MAX, withAhead, withOnce, changeFor, budgetFor, mondayKey, routineFor } from './schedule.js';
 import { holidayOn } from './holidays.js';
 import { BUDGET_CHOICES } from './budget.js';
 import { weekdayDay } from './progressField.js';
@@ -28,29 +28,38 @@ export function weekTitle(monday, kw) {
 /** Tage der Woche ab `monday` (Termin-Modell ohne Einheiten, die Woche liegt vor uns). */
 export const ritualDays = ({ plan = [], list = [], monday, paused = () => false }) => weekSlots({ plan, list, now: monday, paused });
 
-/** Änderung dieser Woche am Eintrag `entry` um `patch` ergänzen ({ day } | { skip } | { budget }, null-Werte = weg). */
+/** Änderung dieser Woche am Eintrag `entry` um `patch` ergänzen ({ day } | { time } | { skip } | { budget }, null-Werte = weg). */
 export function patchWeek(plan, entry, monday, patch, now = new Date()) {
 	const week = mondayKey(monday);
 	entry = sourceOf(plan, entry);
 	if (!entry) return plan;
-	const cur = { ...(aheadFor(entry, week) || {}), ...(budgetFor(entry, week) ? { budget: budgetFor(entry, week) } : {}) };
+	const cur = { ...(changeFor(entry, week) || {}), ...(budgetFor(entry, week) ? { budget: budgetFor(entry, week) } : {}) };
 	const next = { ...cur, ...patch };
 	if ('day' in patch) delete next.skip;
+	// eine Uhrzeit gilt für den Tag, an dem sie gewählt wurde
+	if (('day' in patch || 'skip' in patch) && !patch.time) delete next.time;
 	if ('skip' in patch) delete next.day;
 	for (const k of Object.keys(next)) if (next[k] == null || next[k] === false) delete next[k];
+	// `once` gälte sonst weiter vor der neuen Änderung
+	if (entry.once?.week === week) {
+		const i = plan.indexOf(entry);
+		plan = withOnce(plan, entry, week, null);
+		entry = plan[i];
+	}
 	return withAhead(plan, entry, week, Object.keys(next).length ? next : null, now);
 }
 
 /**
  * Entwurf auf einen frischeren Plan setzen (rein): Der Server antwortete erst nach der ersten Änderung. Vom Entwurf
- * gelten nur die Änderungen für einzelne Wochen (`ahead` je Woche, `once`) an Terminen, die es dort noch gibt, sonst `fresh`.
+ * gelten nur die Änderungen für einzelne Wochen (`ahead` je Woche, `once`) und neue Uhrzeiten („Immer 17:30“) an
+ * Terminen, die es dort noch gibt, sonst `fresh`. Der Entwurf hat immer dieselben Einträge in derselben Reihenfolge wie `saved`.
  */
 export function rebaseDraft(saved, draft, fresh) {
 	const id = (e) => `${e.day}|${e.time}|${e.kind}|${e.routine || ''}`;
 	const same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
 	const weekOf = (e, w) => e?.ahead?.find((a) => a.week === w);
 	const old = new Map(saved.map((e) => [id(e), e]));
-	const mine = new Map(draft.map((e) => [id(e), e]));
+	const mine = new Map(saved.map((e, i) => [id(e), draft[i]]));
 	return fresh.map((e) => {
 		const d = mine.get(id(e));
 		if (!d) return e;
@@ -59,7 +68,7 @@ export function rebaseDraft(saved, draft, fresh) {
 		const weeks = [...new Set([...(e.ahead || []), ...(d.ahead || [])].map((a) => a.week))].sort();
 		const ahead = weeks.map((w) => (same(weekOf(d, w), weekOf(o, w)) ? weekOf(e, w) : weekOf(d, w))).filter(Boolean).slice(0, AHEAD_MAX);
 		const once = same(d.once, o?.once) ? e.once : d.once;
-		return { ...rest, ...(ahead.length ? { ahead } : {}), ...(once ? { once } : {}) };
+		return { ...rest, time: d.time, ...(ahead.length ? { ahead } : {}), ...(once ? { once } : {}) };
 	});
 }
 
@@ -96,14 +105,24 @@ export function ritualRows({ plan = [], list = [], monday, paused = () => false,
 				paused: d.paused,
 				holiday,
 				suggest: pick,
+				timeFrom: s.entry.timeFrom || '',
 				movedFrom: s.entry.movedFrom != null ? DAY_LONG[s.entry.movedFrom] : '',
 				close: s.kind === 'kraft' && !s.bonus && !d.paused && kraftDays.has(d.i - 1) ? DAY_LONG[days[d.i - 1].date.getDay()] : ''
 			});
 		}
 	}
-	const skipped = plan.filter((e) => e && aheadFor(e, week)?.skip).map((e) => ({ entry: e, routine: routineFor(e, list), label: `${DAY_LONG[e.day]} · ${e.time}`, kind: routineFor(e, list)?.kind || e.kind }));
+	const skipped = plan.filter((e) => e && changeFor(e, week)?.skip).map((e) => ({ entry: e, routine: routineFor(e, list), label: `${DAY_LONG[e.day]} · ${e.time}`, kind: routineFor(e, list)?.kind || e.kind }));
 	return { days, rows, skipped };
 }
+
+/** Uhrzeit des Eintrags für immer ändern („Immer 17:30“), nicht nur in dieser Woche. */
+export function setTime(plan, entry, time) {
+	const src = sourceOf(plan, entry);
+	return plan.map((e) => (e === src ? { ...e, time } : e));
+}
+
+/** „Nur diese Woche, sonst Montag um 16:00“; '' ohne Änderung. */
+export const onlyWeek = (r) => (r.movedFrom || r.timeFrom ? `Nur diese Woche, sonst ${[r.movedFrom, r.timeFrom].filter(Boolean).join(' um ')}` : '');
 
 /** Zeitbudget für „Wenig Zeit“: die gewählte Dauer, wenn sie unter der Schätzung liegt, sonst keins. */
 export const shortBudget = (est, choice) => (choice < est ? choice : null);

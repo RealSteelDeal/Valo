@@ -46,7 +46,7 @@ Die Vorschauseiten (`vorschlaege.html`, Filmstreifen, Gamification-Vorschau, Vor
   - **C, Feiern:** Einheit gespeichert, Wochenziel, Meilenstein, Serie
 - **Abgrenzung zur Gamification:** *Ob* und *wann* gefeiert wird (Schalter „Erfolge zeigen“, keine Feier bei Schmerz, „Woche geschafft“, Bestwert-Moment), entscheidet der Gamification-Vorschlag (Gruppen B, D, F, J, K in `../gamification/vorschau.html`). Dieses Konzept legt nur fest, *wie* es sich bewegt.
 - **Aufwand:** Jede Stufe ist ein eigener PR ohne neue Abhängigkeiten (nur CSS, `svelte/transition`, `svelte/motion`, Web Animations API), ohne Datenänderung und ohne Server.
-- **Technische Grenze:** Die iPhone-App läuft ab iOS 15. View Transitions (Safari 18), `@starting-style` (17.5) und CSS `linear()` (17.2) gibt es dort erst später. Alles wird deshalb als Verbesserung gebaut: Ohne Unterstützung bleibt der heutige sofortige Wechsel.
+- **Technische Grenze:** Die Web-App läuft ab iOS 15, die iPhone-App seit 1. 1. 2027 ab iOS 16. View Transitions (Safari 18), `@starting-style` (17.5) und CSS `linear()` (17.2) gibt es dort erst später. Alles wird deshalb als Verbesserung gebaut: Ohne Unterstützung bleibt der heutige sofortige Wechsel.
 - **Zu entscheiden sind 43 Gruppen, A0 bis F6:** A0–C4 in Abschnitt 5, D1–D7 in Abschnitt 10, D8–D16, E1–E9 und F1–F6 in Abschnitt 11 (C4 läuft nur zusammen mit C2). Dazu sechs Ja/Nein-Fragen (Abschnitt 8); eine Frage zählt nur, wenn eine gewählte Variante sie braucht. Die Empfehlungen sind in der Vorschauseite orange umrandet.
 
 ---

@@ -1563,15 +1563,18 @@
 		scrollTo({ top: 0 });
 	}
 
+	// Während „Speichern“ noch den Puls liest, liefe das Ablegen sonst mit eingefrorenen Werten der abgebauten Ansicht zu Ende
 	function resumeTraining() {
+		menu = null;
+		if (saving) return;
 		s.ended = null;
 		if (!s.clock.since) toggleClock();
 		persist();
-		menu = null;
 	}
 
 	function discard() {
 		menu = null;
+		if (saving) return;
 		cancelPush(`${s.startedAt}|`, true);
 		cancelPush(uploadRef(s.startedAt));
 		if (s.hr) hrm.stopRecording().catch(() => {});
@@ -2592,7 +2595,7 @@
 								</div>
 								{/if}
 								{#if isSets}
-									<p class="plan">{planLine(it)}{#if flag}{' '}<!-- Meiden/Klären als Symbol neben der Planzeile (ruhige Karte 18. 12. 2026), voller Text in der Blase (Nie verstecken: die Markierung bleibt sichtbar) --><button class="tl-flag tl-flag--{flag.tone} exflag" aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</button>{/if}</p>
+									<p class="plan">{planLine(it)}{#if flag}{' '}<!-- Meiden/Klären als Symbol neben der Planzeile (ruhige Karte 18. 12. 2026), voller Text in der Blase (Nie verstecken: die Markierung bleibt sichtbar) --><button class="tl-flag exflag" class:tl-flag--avoid={flag.tone === 'avoid'} class:tl-flag--ask={flag.tone !== 'avoid'} aria-expanded={!!flagOpen[it.id]} aria-controls={flagOpen[it.id] ? `flag-${it.id}` : undefined} aria-label={flag.tone === 'avoid' ? flag.text : `Klären – ${flag.text}`} title={flag.title} onclick={() => (flagOpen[it.id] = !flagOpen[it.id])}>{#if flag.tone === 'avoid'}<ShieldExclamationPoint aria-hidden="true" />{:else}<ShieldQuestionMark aria-hidden="true" />{/if}</button>{/if}</p>
 									<!-- mit nächstem Schritt: tauschen, solange noch kein Satz erfasst ist (UX-Prüfung E24) -->
 									{#if flag && flagOpen[it.id]}<div class="tl-bubble flagbub" id="flag-{it.id}"><p>{flag.tone === 'avoid' ? `${flag.text}: steht in deinem Trainingsprofil.` : flag.title}</p>{#if !setsOf(it).length}<button class="tl-textbtn" onclick={() => { flagOpen[it.id] = false; openSwap(it); }}>Alternative wählen</button>{/if}</div>{/if}
 								{:else if it.type === 'check' && (it.hold || it.reps)}
@@ -2956,8 +2959,6 @@
 	.rowtxt:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
 	.omit { color: var(--muted-foreground); font-weight: 600; }
 	.box[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-ink); }
-	.add { min-height: 44px; border-style: dashed; background: transparent; gap: 6px; }
-	.add :global(svg) { width: 18px; height: 18px; flex: none; }
 	.flagbub { display: grid; gap: 4px; }
 	.flagbub p { margin: 0; }
 	.skip { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 4px; padding: 8px 8px 8px 12px; border: 1px dashed var(--border); border-radius: var(--radius-control); font-size: var(--fs-md); color: var(--muted-foreground); }
@@ -2978,7 +2979,6 @@
 	main.finmain { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 	:global(html:has(main.finmain)) { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.stepnav .nav:not(:disabled):active { transform: scale(0.98); }
-	.discard { background: transparent; color: var(--muted-foreground); }
 
 
 	.rest {

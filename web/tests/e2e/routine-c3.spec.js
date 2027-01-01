@@ -65,6 +65,27 @@ test('Letztes Mal und Bestwert im Sheet; „Dein Verlauf“ und zurück ohne ver
 	await expect(l.getByRole('link', { name: /Dein Verlauf/ })).toHaveCount(0);
 });
 
+test('Zurück sofort nach „Dein Verlauf“: Der Editor steht da, nicht die andere Seite', async ({ page }) => {
+	// Die Bewegung des Seitenwechsels beginnt spät (langsames Gerät); „Zurück“ kommt davor
+	await page.addInitScript(() => {
+		const real = document.startViewTransition?.bind(document);
+		if (real) document.startViewTransition = (run) => real(async () => { await new Promise((r) => setTimeout(r, 600)); await run(); });
+	});
+	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions([{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) } });
+	await login(page);
+	await page.goto('/verlauf');
+	await expect(page.locator('main')).toBeVisible();
+	await page.goto('/plan/routine?id=own_gk');
+	await page.getByLabel('Name der Routine').fill('Kraft umgebaut');
+	await row(page, 'Beinpresse').click();
+	await sheet(page, 'Beinpresse').getByRole('link', { name: 'Dein Verlauf: Beinpresse' }).click();
+	await page.waitForURL(/\/verlauf\?tab=uebung&u=bp$/, { waitUntil: 'commit' });
+	await page.evaluate(() => history.back());
+	await expect(page).toHaveURL(/\/plan\/routine\?id=own_gk&weiter$/);
+	await page.waitForTimeout(1200); // auch nach dem späten Ende des ersten Wechsels
+	await expect(page.getByLabel('Name der Routine')).toHaveValue('Kraft umgebaut');
+});
+
 test('Katalog: gemeinsame Übungsseite mit Anleitung, Verlauf und Bestwerten', async ({ page }) => {
 	await mockApi(page, { preset: { ...presetRoutines(), ...presetSessions([{ started: '2026-12-12T09:00:00Z', sets: [{ key: 'bp', kg: 60, reps: 12 }] }]) } });
 	await login(page);

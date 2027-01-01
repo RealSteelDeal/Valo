@@ -13,7 +13,7 @@ const plan = [
 	{ day: 3, time: '08:00', kind: 'ausdauer', optional: false },
 	{ day: 5, time: '16:00', kind: 'kraft', routine: 'own_gk' }
 ];
-const consent = (text) => [{ kind: 'a', given: true, text, policy: 23, source: 'policy', at: '2026-12-22T08:00:00Z' }];
+const consent = (text) => [{ kind: 'a', given: true, text, policy: 24, source: 'policy', at: '2026-12-22T08:00:00Z' }];
 const RITUAL = 'src/routes/plan/woche/+page.svelte';
 const PAUSE = 'src/lib/PauseSheet.svelte';
 

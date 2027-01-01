@@ -66,7 +66,8 @@ const nested = (acc, text) => acc.locator('details > summary', { hasText: text }
 
 test('Anmelden: Seite, Fehler, Passwort vergessen', async ({ page }, ti) => {
 	await clock(page);
-	await mockApi(page);
+	const db = await mockApi(page);
+	db.about = { ...db.about, operator: { ...db.about.operator, contact: 'kontakt@example.org' } };
 	await page.goto('/');
 	await page.locator('input[type=email]').waitFor();
 	await S(page, ti, 'anmelden', 'Anmelden', 'Seite', '/', 'src/routes/+page.svelte', 'App öffnen ohne Anmeldung');
@@ -529,10 +530,10 @@ test('Trainingsprofil: jede Frage aufgeklappt', async ({ page }, ti) => {
 				await S(page, ti, 'trainingsprofil-goal-warum', 'Trainingsprofil › Ziele › Info (Warum)', 'Popup', `${TR}#q-goal`, TQ, 'Ziele › Info-Knopf');
 				await info.click();
 			}
-			const w = nested(acc, 'Gewichten');
+			const w = nested(acc, 'Wie wichtig?');
 			await w.click();
 			await toView(w);
-			await S(page, ti, 'trainingsprofil-goal-gewichten', 'Trainingsprofil › Ziele › Gewichten', 'Akkordeon', `${TR}#q-goal`, TQ, 'Ziele › Gewichten');
+			await S(page, ti, 'trainingsprofil-goal-gewichten', 'Trainingsprofil › Ziele › Wie wichtig?', 'Akkordeon', `${TR}#q-goal`, TQ, 'Ziele › Wie wichtig?');
 		}
 		await acc.locator(':scope > summary').click();
 	}
@@ -1059,7 +1060,7 @@ test('Gegenprüfung: Willkommen – Warum je Frage, Akkordeons, Dein Plan', asyn
 	await page.getByRole('button', { name: 'Gesundheit' }).click();
 	await page.getByRole('button', { name: 'Kraft' }).click().catch(() => {});
 	await openAll(main);
-	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Gewichten, Etwas besonders trainieren?)', 'Akkordeon', R, 'src/routes/willkommen/StepGoals.svelte', 'Deine Ziele › Akkordeons', true);
+	await S(page, ti, 'willkommen-ziele-mehr', 'Deine Ziele: Akkordeons aufgeklappt (Wie wichtig?, Etwas besonders trainieren?)', 'Akkordeon', R, 'src/routes/willkommen/StepGoals.svelte', 'Deine Ziele › Akkordeons', true);
 	await next();
 	await h1('Gesundheitsangaben');
 	await next('Einwilligen');
@@ -1317,6 +1318,29 @@ test('Einstellungen (iPhone-App): Pulsgurt gekoppelt, Ruhepuls messen, Apple Hea
 	await expect(health.getByRole('button', { name: 'Gewicht übernehmen' })).toBeVisible();
 	await toView(health);
 	await S(page, ti, 'einstellungen-health-verbunden', 'Apple Health verbunden mit Gewicht zum Übernehmen', 'Zustand', '/einstellungen/puls', 'src/routes/einstellungen/puls/+page.svelte', 'Pulsgurt und Health › Mit Health verbinden');
+});
+
+test('Einstellungen (iPhone-App): Erklärung vor Bluetooth und vor Mitteilungen', async ({ page }, ti) => {
+	await fakeNative(page);
+	await page.addInitScript(() => {
+		localStorage.removeItem('tl-hr-device');
+		window.Capacitor = {
+			isNativePlatform: () => true,
+			getPlatform: () => 'ios',
+			PluginHeaders: [{ name: 'LocalNotifications', methods: ['checkPermissions', 'requestPermissions', 'schedule', 'getPending', 'cancel'].map((name) => ({ name, rtype: 'promise' })).concat({ name: 'addListener', rtype: 'callback' }) }],
+			nativePromise: async (_plugin, method) => ({ checkPermissions: { display: 'prompt' }, getPending: { notifications: [] } })[method] || {},
+			nativeCallback: () => 'id'
+		};
+	});
+	await settings(page);
+	let acc = await openSet(page, 'puls');
+	await acc.getByRole('button', { name: 'Pulsgurt koppeln' }).click();
+	await expect(acc.getByRole('group', { name: 'Pulsgurt koppeln' })).toBeVisible();
+	await S(page, ti, 'einstellungen-pulsgurt-erklaerung', 'Pulsgurt: Erklärung vor der Frage nach Bluetooth', 'Hinweis', '/einstellungen/puls', 'src/lib/PermissionCard.svelte', 'iPhone-App › Pulsgurt und Health › Pulsgurt koppeln');
+	acc = await openSet(page, 'mitteilungen');
+	await acc.getByRole('button', { name: 'Mitteilungen einschalten' }).click();
+	await expect(acc.getByRole('group', { name: 'Mitteilungen einschalten' })).toBeVisible();
+	await S(page, ti, 'einstellungen-mitteilungen-erklaerung', 'Mitteilungen: Erklärung vor der Frage von iOS', 'Hinweis', '/einstellungen/mitteilungen', 'src/lib/PermissionCard.svelte', 'iPhone-App › Mitteilungen › Mitteilungen einschalten');
 });
 
 test('Einstellungen: Mitteilungen aktiv (Test senden, Arten, Uhrzeiten)', async ({ page }, ti) => {

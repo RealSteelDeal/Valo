@@ -6,9 +6,12 @@
 	// Pause), Termine nur für diese Woche verschieben oder auslassen (`ahead` im Plan-Eintrag) und „Woche festlegen“.
 	// Alles ist ein Entwurf, erst „Woche festlegen“ speichert (nur mit Netz, wie jeder Plan); ohne Änderung merkt es sich
 	// nur, dass die Woche steht (`plan_remind.done`, auch ohne Netz). Pause speichert sofort (PauseSheet, eigene Rückgängig).
+	// Lernt Zeiten und kennt den Kalender (Lukas 1. 1. 2027, „1 A, 2 B, 3 A“): Startest du an einem Wochentag meist zu einer
+	// anderen Uhrzeit, fragt die Zeile danach (`usualTime.js`); die iPhone-App liest dazu belegte Zeiten (`WeekCalendar`,
+	// `calendar.js`) und nennt bei einer Überschneidung die nächste freie Uhrzeit, im Sheet mit einem Tipp für diese Woche.
 	// Einstiege: Mitteilung „Woche planen“ (/plan/woche), Plan-Tab ab Freitag, Start-Hinweis plan_week. ?w=JJJJ-MM-TT wählt
 	// die Woche (nur diese oder eine spätere).
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { pb } from '$lib/pb';
 	import { failedText } from '$lib/safeSend';
@@ -16,7 +19,7 @@
 	import { readNotify } from '$lib/notify';
 	import { routineStats } from '$lib/routine';
 	import { changePlan } from '$lib/planActions';
-	import { mondayKey } from '$lib/schedule';
+	import { mondayKey, sourceEntry } from '$lib/schedule';
 	import { dayKey } from '$lib/phase.js';
 	import { moveChoices } from '$lib/today';
 	import { holidayOn } from '$lib/holidays';
@@ -27,7 +30,10 @@
 	import { showAchievements } from '$lib/achieve';
 	import { currentWeek } from '$lib/localNotify';
 	import { planRemind, planWeek } from '$lib/planRemind';
-	import { WEEK_KINDS, weekTitle, ritualRows, patchWeek, rebaseDraft, applyKind, shortChoice, kindOf, holidayNote, ritualLine } from '$lib/weekRitual';
+	import { WEEK_KINDS, weekTitle, ritualRows, patchWeek, setTime, onlyWeek, rebaseDraft, applyKind, shortChoice, kindOf, holidayNote, ritualLine } from '$lib/weekRitual';
+	import { usualTime, keepTime, isKept, weeklyWord } from '$lib/usualTime.js';
+	import { calendarSupported, calendarChoice, clashOf, clashText } from '$lib/calendar.js';
+	import WeekCalendar from './WeekCalendar.svelte';
 	import { BUDGET_CHOICES } from '$lib/budget';
 	import { routineLabel } from '$lib/routineName.js';
 	import { approxMin } from '$lib/format.js';
@@ -65,7 +71,7 @@
 	let kind = $state('normal');
 	let choice = $state(45);
 	let pauseOpen = $state(false);
-	let moveFor = $state(null);
+	let moveFor = $state.raw(null); // raw: `moveChoices` vergleicht den Termin selbst, ein Proxy wäre ein anderer
 	let target = $state(null);
 	let barIn = $state(52);
 	const toast = toaster();
@@ -79,6 +85,31 @@
 	const minutes = (r) => shownDuration(r, doneEntries, routineStats(fromLegacy(r, phaseAt(cachedPhaseLog(), new Date()), catalog.exercises), catalog.exercises).minutes).minutes;
 	const paused = $derived(pausedDays(progV));
 	const kw = $derived(isoWeek(monday).week);
+	const canCalendar = calendarSupported();
+	let calAsked = $state(!!calendarChoice());
+	async function asked() {
+		if (calAsked) return;
+		calAsked = true;
+		await tick();
+		document.querySelector('[data-testid="kalender"] input')?.focus({ preventScroll: true });
+	}
+	let busyCal = $state.raw(null); // belegte Zeiten dieser Woche, nur im Speicher
+	const today = dayKey(now);
+	const showCal = $derived(canCalendar && week.rows.length > 0 && !allPaused);
+	// andere Termine des Tags begrenzen den Vorschlag, sie sind keine Überschneidung
+	// an einem anderen Tag gilt wieder die geplante Uhrzeit (`patchWeek`)
+	const timeAt = (r, c) => (c.key === r.key ? r.slot.entry.time : r.timeFrom || r.slot.entry.time);
+	const clashAt = (r, c = r) => (busyCal && !paused(c.key) && c.key >= today
+		? clashOf({ date: c.date, time: timeAt(r, c), minutes: r.minutes, busy: busyCal, taken: week.rows.filter((x) => x.key === c.key && x.id !== r.id).map((x) => ({ time: x.slot.entry.time, minutes: x.minutes })), now })
+		: null);
+	let kept = $state(0);
+	const usualFor = (r) => {
+		void kept;
+		const e = sourceEntry(r.slot.entry);
+		if (r.paused || r.holiday || r.movedFrom || r.timeFrom) return null;
+		const t = usualTime(e, { plan: draft, list, entries: doneEntries, now });
+		return t && !isKept(e, t) ? t : null;
+	};
 	const kindWord = (r) => (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer');
 	// Routine „Ausdauer“ heißt wie ihre Art: dann nur die Art, nicht „Ausdauer · Ausdauer“ (wie `slotText`).
 	const rowName = (r) => {
@@ -136,12 +167,13 @@
 	}
 
 	// Verschieben nur in dieser Woche (Sheet je Termin): Tage mit Grund, Vorschlag vorausgewählt
-	const choices = $derived(moveView ? moveChoices(week.days, moveView.slot, monday > new Date() ? monday : new Date()).map((c) => ({ ...c, holiday: holidayOn(c.key), paused: paused(c.key) })) : []);
+	const choices = $derived(moveView ? moveChoices(week.days, moveView.slot, monday > new Date() ? monday : new Date()).map((c) => ({ ...c, holiday: holidayOn(c.key), paused: paused(c.key), busy: c.ok && !!clashAt(moveView, c) })) : []);
 	const free = (c) => c.ok && !c.paused;
 	function openMove(row) {
 		moveFor = row;
-		target = (choices.find((c) => c.pick && free(c)) || null)?.key ?? null;
+		target = (choices.find((c) => c.pick && free(c) && !c.busy) || null)?.key ?? null;
 	}
+	const moveClash = $derived(moveView ? clashAt(moveView) : null);
 	const picked = $derived(choices.find((c) => c.key === target) || null);
 	// „Rückgängig“ stellt den ganzen Entwurf von vorher her: nach jeder weiteren Änderung gilt es nicht mehr
 	let moveUndo = false;
@@ -155,8 +187,35 @@
 		const before = draft;
 		draft = patchWeek(draft, r.slot.entry, monday, { day: picked.day }, now);
 		moveFor = null;
-		toast.show(`${routineLabel(r.name, { kind: false, day: longDay(r.date) }) || (r.kind === 'kraft' ? 'Kraft' : 'Ausdauer')} auf ${picked.long} verschoben`, () => (draft = before));
+		toast.show(`${nameFor(r)} auf ${picked.long} verschoben`, () => (draft = before));
 		moveUndo = true;
+	}
+	const nameFor = (r) => routineLabel(r.name, { kind: false, day: longDay(r.date) }) || kindWord(r);
+	/** Uhrzeit nur in dieser Woche (Vorschlag neben dem Kalender); null = wieder wie geplant. */
+	function doTime(time) {
+		const r = moveView;
+		const before = draft;
+		draft = patchWeek(draft, r.slot.entry, monday, { time }, now);
+		moveFor = null;
+		toast.show(`${nameFor(r)} am ${longDay(r.date)} um ${time || r.timeFrom}`, () => (draft = before));
+		moveUndo = true;
+	}
+	// Die Frage verschwindet mit dem Tipp: Tastatur und Vorlesen gehen auf die Zeile
+	const focusRow = async (r) => {
+		await tick();
+		document.querySelector(`button[data-row="${r.key}"][data-kind="${r.kind}"]`)?.focus();
+	};
+	function always(r, time) {
+		const before = draft;
+		draft = setTime(draft, r.slot.entry, time);
+		toast.show(`${weeklyWord(r.date.getDay())} immer um ${time}`, () => (draft = before));
+		moveUndo = true;
+		focusRow(r);
+	}
+	function keep(r, time) {
+		keepTime(sourceEntry(r.slot.entry), time);
+		kept++;
+		focusRow(r);
 	}
 	function doSkip() {
 		const r = moveView;
@@ -288,8 +347,11 @@
 			<a class="btn primary toplan" href="/plan">Trainingstage im Plan festlegen</a>
 		{/if}
 
+		{#if showCal && !calAsked}<WeekCalendar {monday} bind:busy={busyCal} onasked={asked} />{/if}
 		<ul class="rows" aria-label="Termine in KW {kw}">
 			{#each week.rows as r (r.id)}
+				{@const clash = clashAt(r)}
+				{@const usual = usualFor(r)}
 				<li>
 					<button type="button" class="row card" class:off={r.paused} data-kind={r.kind} data-row={r.key} aria-haspopup="dialog" disabled={r.paused} onclick={() => openMove(r)}>
 						<KindIcon kind={r.kind} />
@@ -297,12 +359,22 @@
 							<b>{r.label}</b>
 							<small><Dots text={[rowName(r), r.bonus ? 'Bonus' : kindWord(r), r.minutes ? (r.cut ? `höchstens ${r.minutes}\u00a0min` : `ca. ${approxMin(r.minutes)}\u00a0min`) : ''].filter(Boolean).join(' · ')} /></small>
 							{#if r.paused}<small class="flag">Pausiert</small>
-							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>
-							{:else if r.movedFrom}<small class="flag">Nur diese Woche, sonst {r.movedFrom}</small>{/if}
+							{:else if r.holiday}<small class="flag warn">Feiertag{#if r.suggest}{' · '}Vorschlag: {r.suggest.short}., {r.suggest.date.getDate()}.{r.suggest.date.getMonth() + 1}.{/if}</small>{/if}
+							{#if !r.paused && onlyWeek(r)}<small class="flag">{onlyWeek(r)}</small>{/if}
+							{#if clash}<small class="flag warn" data-clash>{clashText(clash)}</small>{/if}
 							{#if r.close}<small class="flag">Direkt nach Kraft am {r.close}</small>{/if}
 						</span>
 						{#if !r.paused}<ChevronRight class="chev" aria-hidden="true" />{/if}
 					</button>
+					{#if usual}
+						<div class="usual" data-usual role="group" aria-label="Übliche Uhrzeit">
+							<p>{weeklyWord(r.date.getDay())} startest du meist um <b>{usual}</b>.</p>
+							<div class="uacts">
+								<button type="button" class="secondary" onclick={() => always(r, usual)}>Immer {usual}</button>
+								<button type="button" class="tl-textbtn" onclick={() => keep(r, usual)}>So lassen</button>
+							</div>
+						</div>
+					{/if}
 				</li>
 			{/each}
 			{#each week.skipped as s (s.label)}
@@ -316,6 +388,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if showCal && calAsked}<WeekCalendar {monday} bind:busy={busyCal} />{/if}
 	</div>
 </main>
 
@@ -333,15 +406,20 @@
 <BottomSheet open={!!moveFor} onclose={() => (moveFor = null)} title="Termin verschieben">
 	{#if moveView}
 		<p class="lead"><b>{routineLabel(moveView.name, { kind: false, day: longDay(moveView.date) }) || (moveView.kind === 'kraft' ? 'Kraft' : 'Ausdauer')}, {moveView.label}</b><br />Nur in KW {kw}, danach wieder wie immer.</p>
+		{#if moveClash}
+			<p class="clash">{clashText(moveClash)}</p>
+			{#if moveClash.free}<button type="button" class="secondary timebtn" onclick={() => doTime(moveClash.free)}>Nur diese Woche um {moveClash.free}</button>{/if}
+		{/if}
+		{#if moveView.timeFrom}<button type="button" class="tl-textbtn timebtn" onclick={() => doTime(null)}>Wieder um {moveView.timeFrom}</button>{/if}
 		<div class="grid" role="radiogroup" aria-label="Neuer Tag" use:radioGroup>
 			{#each choices as c (c.key)}
 				<button type="button" role="radio" class="day" aria-checked={target === c.key} disabled={!free(c)} data-pick={c.pick ? '' : undefined} onclick={() => (target = c.key)}>
 					<b>{c.short} {c.date.getDate()}.</b>
-					<small>{c.paused ? 'pausiert' : !c.ok ? c.why : c.holiday ? 'Feiertag' : c.pick ? 'Vorschlag' : 'frei'}</small>
+					<small>{c.paused ? 'pausiert' : !c.ok ? c.why : c.busy ? 'belegt' : c.holiday ? 'Feiertag' : c.pick ? 'Vorschlag' : 'frei'}</small>
 				</button>
 			{/each}
 		</div>
-		{#if picked?.text}<p class="why">{picked.text}</p>{/if}
+		{#if picked?.text || picked?.busy}<p class="why">{[picked.text, picked.busy ? `Um ${timeAt(moveView, picked)} ist dort schon etwas im Kalender.` : ''].filter(Boolean).join(' ')}</p>{/if}
 		<div class="foot">
 			<button class="primary" disabled={!picked} onclick={doMove}>{picked ? `Auf ${picked.long} verschieben` : 'Tag wählen'}</button>
 			<button type="button" class="tl-textbtn" onclick={doSkip}>In KW {kw} auslassen</button>
@@ -376,6 +454,13 @@
 	.flag { font-weight: 600; }
 	.flag.warn { color: var(--warning-ink); }
 	.row :global(.chev) { width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
+	.usual { display: grid; gap: 6px; margin-top: 6px; padding: 12px 14px; background: var(--muted); border-radius: var(--radius-md); }
+	.usual p { margin: 0; font-size: var(--fs-base); line-height: 1.4; }
+	.uacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+	.uacts .secondary { flex: 1; }
+	.clash { margin: 0 0 8px; font-size: var(--fs-md); font-weight: 600; color: var(--warning-ink); }
+	.timebtn { margin: 0 0 14px; }
+	.timebtn.secondary { width: 100%; }
 	.skipped { border: 1px dashed var(--border); background: transparent; }
 	.bhint, .offl, .err { margin: 0; text-align: center; font-size: var(--fs-md); color: var(--muted-foreground); display: flex; gap: 6px; justify-content: center; align-items: center; }
 	.err { color: var(--destructive-ink); }

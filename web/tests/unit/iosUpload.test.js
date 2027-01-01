@@ -61,12 +61,12 @@ test('Verschlüsselung: nur über das System (Web Crypto, HTTPS), deshalb ITSApp
 	assert.match(read('src/lib/vault.js'), /crypto\.subtle|subtle\(\)/);
 });
 
-test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von main mit Xcode 26', () => {
+test('Signatur und Bau: automatisch, HealthKit im Entitlement, Upload nur von main mit Xcode 27', () => {
 	assert.match(pbx, /CODE_SIGN_STYLE = Automatic;/);
 	assert.match(pbx, /CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/);
 	assert.match(read('ios/App/App/App.entitlements'), /<key>com\.apple\.developer\.healthkit<\/key>\s*<true\/>/);
 	const yml = readFileSync(join(WEB, '../.github/workflows/ios.yml'), 'utf8');
-	assert.match(yml, /options: \[macos-26, macos-26-intel\]\s+default: macos-26\n/);
+	assert.match(yml, /options: \[xcode-27\]\s+default: xcode-27\n/);
 	assert.match(yml, /runs-on: \$\{\{ inputs\.runner \}\}/);
 	const step = (name) => yml.slice(yml.indexOf(`- name: ${name}`)).split(/\n {6}(?:- |# )/)[0];
 	assert.match(yml, /- name: Zu TestFlight hochladen\n\s+#.*\n\s+if: [^\n]*&& github\.ref == 'refs\/heads\/main'/);

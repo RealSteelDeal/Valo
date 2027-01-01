@@ -25,9 +25,14 @@ const ANSWERS = {
 	'System.pushKey': { key: 'a2V5' },
 	'Health.isAvailable': { available: true },
 	'Health.requestAuthorization': { canWrite: true },
+	'Health.pulseAccess': { ask: false },
+	'Health.pulseByMinute': { minutes: [{ minute: 2, bpm: 120 }, { minute: 14, bpm: 130 }] },
 	'HeartRate.scan': { devices: [] },
 	'HeartRate.status': { state: 'idle', recording: false, count: 0 },
 	'Place.status': { auth: 'whenInUse', precise: true },
+	'Calendar.status': { auth: 'granted' },
+	'Calendar.request': { auth: 'granted' },
+	'Calendar.busy': { busy: [{ start: 1, end: 2 }] },
 	'LiveActivity.status': { state: 'on' },
 	'Passkey.get': { credential: { id: 'x' } }
 };
@@ -59,8 +64,8 @@ const { pb } = await import('../../src/lib/pb.js');
 const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 pb.authStore.save(`${part({})}.${part({ id: 'u1', exp: 4e9 })}.x`, { id: 'u1', collectionName: 'users' });
 
-const [local, apns, health, hr, place, live, widget, passkey, appearance, platform] = await Promise.all(
-	['localNotify', 'apnsPush', 'health', 'hr', 'place', 'liveActivity', 'widgetData', 'passkey', 'appearance', 'platform'].map((f) => import(`../../src/lib/${f}.js`))
+const [local, apns, health, hr, place, calendar, live, widget, passkey, appearance, platform] = await Promise.all(
+	['localNotify', 'apnsPush', 'health', 'hr', 'place', 'calendar', 'liveActivity', 'widgetData', 'passkey', 'appearance', 'platform'].map((f) => import(`../../src/lib/${f}.js`))
 );
 const steps = {
 	mitteilungen: async () => {
@@ -70,9 +75,13 @@ const steps = {
 	},
 	antippen: async () => { await local.onLocalTap(() => {}); await apns.onRemoteTap(() => {}); },
 	ausschalten: async () => { await local.disableLocal(); if (apns.remoteActive()) throw new Error('noch angemeldet'); },
-	health: () => health.enableHealth(),
+	health: async () => {
+		await health.enableHealth();
+		if ((await health.pulseNeedsConsent()) || (await health.averagePulse(0, 20 * 60000)) !== 125) throw new Error('kein Ø Puls');
+	},
 	pulsgurt: async () => { await hr.scan(1); await hr.status(); await hr.listen({ onHr() {}, onStatus() {} }); },
 	studio: () => place.placeAuth(),
+	kalender: async () => { await calendar.requestCalendar(); if ((await calendar.calendarAuth()) !== 'granted' || (await calendar.busyTimes(0, 9))?.length !== 1) throw new Error('nicht gelesen'); },
 	liveAktivitaet: async () => { if ((await live.liveActivityStatus()) !== 'on') throw new Error('kein Stand'); await live.endLiveActivity(); },
 	widget: async () => { await widget.pushWidget({}); await widget.clearWidget(); },
 	passkey: () => passkey.passkeyAuth({ client: { send: async () => ({ options: { publicKey: { challenge: 'YQ', rpId: 'x' } }, publicKey: { challenge: 'YQ', rpId: 'x' } }) } }),

@@ -282,7 +282,7 @@ export function validateExercise(form) {
 	else if (name.length > 60) err.name = 'Höchstens 60 Zeichen.';
 	if (!KIND_LABELS[form.kind]) err.kind = 'Art wählen';
 	if (!form.muscles.every((m) => MUSCLE_KEYS.includes(m))) err.muscles = 'Unbekannte Muskelgruppe';
-	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens eine Muskelgruppe';
+	else if (form.kind === 'kraft' && !form.muscles.length) err.muscles = 'Mindestens einen Muskel wählen';
 	if (form.kind === 'kraft' && !err.muscles && form.muscles.length >= 2 && !form.muscles.includes(form.primary)) err.primary = 'Hauptmuskel wählen';
 	if (form.kind === 'kraft' && !KRAFT_PATTERNS.some((p) => p.key === form.pattern)) err.pattern = 'Bewegung wählen';
 	if (form.kind !== 'cardio' && !TRACKING_KEYS.includes(form.tracking)) err.tracking = 'Erfassung wählen';

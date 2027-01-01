@@ -4,7 +4,7 @@ import { NATIVE_APP_NAME } from './brand.js';
 import { sessionEnergy } from './energy.js';
 
 // Apple Health (iPhone-App, natives Modul „Health“ in web/ios/App/App/HealthPlugin.swift):
-// gespeicherte Einheiten als Workout eintragen, neuestes Gewicht als Vorschlag fürs Profil lesen.
+// gespeicherte Einheiten als Workout eintragen, neuestes Gewicht als Vorschlag fürs Profil und auf Tipp den Ø Puls eines Zeitraums lesen.
 // Eingetragen wird einmal beim Speichern; spätere Änderungen oder Löschen erreichen Health nicht.
 
 const ENABLED = 'tl-health';
@@ -70,3 +70,26 @@ export async function latestWeight() {
 
 /** Vorschlag nur, wenn Health um mindestens 0,1 kg vom Profil abweicht. */
 export const weightDiffers = (healthKg, profileKg) => healthKg > 0 && Math.abs(healthKg - (Number(String(profileKg).replace(',', '.')) || 0)) >= 0.1;
+
+export const TOO_LITTLE_PULSE = `Health liefert für diese Zeit zu wenige Pulswerte. Ob ${NATIVE_APP_NAME} den Puls lesen darf, steht in der Health-App unter Teilen → Apps.`;
+// Ohne aufgezeichnetes Workout misst eine Uhr nur alle paar Minuten: Ein Wert je Viertelstunde reicht, Werte
+// nur vom Anfang oder Ende wären kein Durchschnitt der ganzen Zeit (G).
+const SPAN_MIN = 15;
+
+/** Fragt iOS beim nächsten Lesen des Pulses nach der Freigabe? Dann zeigt die App vorher ihre Erklärung. */
+export async function pulseNeedsConsent() {
+	const p = await plugin();
+	return !!p && (await p.pulseAccess()).ask === true;
+}
+
+/** Ø Puls zwischen start und end (ms) als ganze Zahl; null, wenn Health zu wenige Werte liefert (oder Lesen nicht erlaubt ist). */
+export async function averagePulse(start, end) {
+	if (!healthEnabled() || !(end > start)) return null;
+	const p = await plugin();
+	if (!p) return null;
+	const list = ((await p.pulseByMinute({ start, end }))?.minutes || []).filter((m) => m.bpm >= 30 && m.bpm <= 230);
+	const total = (end - start) / 60000;
+	const spans = Math.max(1, Math.round(total / SPAN_MIN));
+	if (new Set(list.map((m) => Math.floor((m.minute / total) * spans))).size < spans) return null;
+	return Math.round(list.reduce((sum, m) => sum + m.bpm, 0) / list.length);
+}

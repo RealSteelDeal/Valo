@@ -27,6 +27,7 @@
 		A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000110 /* PasskeyFormat.swift */; };
 		A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000112 /* PasskeyPlugin.swift */; };
 		A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000114 /* PlacePlugin.swift */; };
+		A1B2C3D40000000000000121 /* CalendarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000120 /* CalendarPlugin.swift */; };
 		A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000116 /* WidgetPlugin.swift */; };
 		A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */; };
 		B1B2C3D40000000000000011 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D40000000000000001 /* AppGroup.swift */; };
@@ -64,7 +65,6 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1B2C3D40000000000000001 /* HeartRatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartRatePlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000003 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000005 /* HealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthPlugin.swift; sourceTree = "<group>"; };
@@ -77,6 +77,7 @@
 		A1B2C3D40000000000000110 /* PasskeyFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyFormat.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000112 /* PasskeyPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasskeyPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000114 /* PlacePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacePlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000120 /* CalendarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000116 /* WidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
 		B1B2C3D40000000000000001 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
@@ -161,7 +162,6 @@
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
-				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				B1B2C3D40000000000000090 /* Shared */,
 				B1B2C3D40000000000000091 /* ValoWidgets */,
 				C1B2C3D40000000000000091 /* ValoNotify */,
@@ -198,6 +198,7 @@
 				A1B2C3D40000000000000110 /* PasskeyFormat.swift */,
 				A1B2C3D40000000000000112 /* PasskeyPlugin.swift */,
 				A1B2C3D40000000000000114 /* PlacePlugin.swift */,
+				A1B2C3D40000000000000120 /* CalendarPlugin.swift */,
 				A1B2C3D40000000000000116 /* WidgetPlugin.swift */,
 				A1B2C3D40000000000000118 /* LiveActivityPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -405,6 +406,7 @@
 				A1B2C3D40000000000000111 /* PasskeyFormat.swift in Sources */,
 				A1B2C3D40000000000000113 /* PasskeyPlugin.swift in Sources */,
 				A1B2C3D40000000000000115 /* PlacePlugin.swift in Sources */,
+				A1B2C3D40000000000000121 /* CalendarPlugin.swift in Sources */,
 				A1B2C3D40000000000000117 /* WidgetPlugin.swift in Sources */,
 				A1B2C3D40000000000000119 /* LiveActivityPlugin.swift in Sources */,
 				B1B2C3D40000000000000011 /* AppGroup.swift in Sources */,
@@ -479,7 +481,6 @@
 /* Begin XCBuildConfiguration section */
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -526,7 +527,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -577,7 +578,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -588,14 +589,13 @@
 		};
 		504EC3171FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -618,7 +618,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -691,7 +691,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ValoNotify/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -716,7 +716,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ValoNotify/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

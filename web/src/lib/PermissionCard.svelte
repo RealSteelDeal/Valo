@@ -1,10 +1,11 @@
 <script>
 	// Erklärung vor einem Systemdialog (Konzept studio-ios-p17.md, Entscheidung 20): erst sagt die App in einem Satz, wofür,
 	// dann fragt iOS. „Später“ schließt, ohne dass iOS gefragt hat; eine abgelehnte Frage stellt iOS nie wieder.
-	let { icon: Icon, title, text, onproceed, onlater } = $props();
+	// `focus` false: Die Karte steht von selbst auf der Seite, kein Knopf hat sie geöffnet.
+	let { icon: Icon, title, text, onproceed, onlater, focus = true } = $props();
 	let card = $state();
 	// Der auslösende Knopf weicht der Karte: Tastatur und Vorlesen gehen mit
-	$effect(() => card?.focus());
+	$effect(() => { if (focus) card?.focus(); });
 </script>
 
 <div class="explain" role="group" aria-label={title} tabindex="-1" bind:this={card}>

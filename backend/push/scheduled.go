@@ -41,8 +41,8 @@ func (s *Service) RunScheduled(now time.Time) error {
 			lead := RemindLead(user)
 			at := local.Add(time.Duration(lead) * time.Minute)
 			for _, p := range set.Plan {
-				if day, ok := p.DayIn(at); ok && day == int(at.Weekday()) && p.Time == at.Format("15:04") {
-					errs = append(errs, s.remind(user, set.Plan, p, at, lead))
+				if t, ok := p.TermOn(at); ok && t.Time == at.Format("15:04") {
+					errs = append(errs, s.remind(user, set.Plan, t, at, lead))
 				}
 			}
 		}

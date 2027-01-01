@@ -227,10 +227,12 @@ Regeln für B (alle (G)):
    - Sie gehört zur Trainingserinnerung und hat deren Schalter und Emoji.
 5. **W5 Uhrzeit lernen**
    - Weicht die echte Startzeit in mindestens 4 Einheiten um mehr als 45 min von der Planzeit ab, fragt das Ritual: „Meist startest du um 17:30. Planzeit ändern?“ (G)
+   - Gebaut am 1. 1. 2027 (Lukas „1 A“): am Termin „Montags startest du meist um 17:30.“, „Immer 17:30“ oder „So lassen“.
 6. **W6 Termine im Kalender**
    - Die geplante Woche lässt sich als `.ics` herunterladen, mit Routinenname, Uhrzeit und geschätzter Dauer, ohne Gesundheitsangaben.
    - Ein Kalender-Abo bräuchte einen geheimen Link zum Server und kommt später.
    - Ob das Teilen in der iPhone-App geht, ist noch offen.
+   - Andere Richtung gebaut am 1. 1. 2027 (Lukas „2 B, 3 A“): Die iPhone-App liest belegte Zeiten und schlägt freie vor. Das Herunterladen als `.ics` und ein Abo hat Lukas nicht gewählt.
 7. **W7 Wochenmuster**
    - Eine abweichende Woche lässt sich als Muster merken und später mit einem Tipp anwenden, z. B. „Urlaub mit Hotel-Gym“.
    - Erst, wenn das Ritual sitzt.
@@ -277,7 +279,7 @@ Lukas, 20. 12. 2026: „Es gefällt mir alles gut“, nach der Ampel-Übersicht 
 - **D2 Pause und Soll (Revision):** ja, pausierte Termine fallen aus dem Soll und dem Rückblick, Ausdauer anteilig.
 - **D3 Länge und Wartezeit (Revision):** ja, bis 8 Wochen, keine Wartezeit, voll pausierte Wochen neutral für die Serie.
 - **D4 Erinnerung:** Vorgabe an, „Mit dem Rückblick“ (So. 19:00, eine Mitteilung), eigener Tag wählbar.
-- **D5 Weitere Vorschläge:** W1 (Ziehen), W2 (Feiertage), W4 („Morgen geht’s weiter“) gebaut; W3 nur mit Quelle, W5–W7 später (Backlog).
+- **D5 Weitere Vorschläge:** W1 (Ziehen), W2 (Feiertage), W4 („Morgen geht’s weiter“) gebaut; W3 nur mit Quelle, W5 und der Blick in den Kalender seit 1. 1. 2027 gebaut, W7 später (Backlog).
 - Nicht gewollt: das alte Pausen-Sheet, eine zweite eigene Sonntags-Mitteilung, ein neues Emoji 📝, W3 ohne Quelle, das Wort „nachtragen“ für eine Pause.
 
 ## 12. Umsetzung (20. 12. 2026)

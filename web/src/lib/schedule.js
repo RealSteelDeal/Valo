@@ -99,12 +99,14 @@ export function onceFor(entry, week) {
 	return Number.isInteger(o.day) && o.day >= 0 && o.day <= 6 ? { day: o.day } : null;
 }
 
-// Vorplanen (Wochen-Ritual, 20. 12. 2026): `ahead` = [{ week, day?, skip?, budget? }] im Plan-Eintrag hält Änderungen
+// Vorplanen (Wochen-Ritual, 20. 12. 2026): `ahead` = [{ week, day?, skip?, budget?, time? }] im Plan-Eintrag hält Änderungen
 // für kommende Wochen (höchstens `AHEAD_MAX`, vergangene fallen beim nächsten Schreiben weg). `once` gilt vor `ahead`
-// (ältere Clients schreiben nur `once`). `budget` = Minuten für „Wenig Zeit“ in dieser Woche (startet gekürzt). Ältere
+// (ältere Clients schreiben nur `once`). `budget` = Minuten für „Wenig Zeit“ in dieser Woche (startet gekürzt),
+// `time` = Uhrzeit nur in dieser Woche (1. 1. 2027, `TermOn` in Go; ältere Stände zeigen die geplante). Ältere
 // Clients und Server reichen das Feld durch; ein ungültiger Eintrag wird ignoriert.
 export const AHEAD_MAX = 8;
 const AHEAD_WEEK = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const validBudget = (b) => (Number.isInteger(b) && b >= 15 && b <= 180 ? b : null);
 
 /** Eintrag aus `ahead` für die Woche `week` (Montag) oder null. */
@@ -113,22 +115,25 @@ function aheadItem(entry, week) {
 	return list.find((a) => a && typeof a === 'object' && AHEAD_WEEK.test(a.week) && a.week === week) || null;
 }
 
-/** Vorgeplante Änderung des Eintrags für `week`: { skip: true } | { day } | null (ohne Zeitbudget). */
+/** Vorgeplante Änderung des Eintrags für `week`: { skip: true } | { day?, time? } | null (ohne Zeitbudget). */
 export function aheadFor(entry, week) {
 	const a = aheadItem(entry, week);
 	if (!a) return null;
 	if (a.skip === true) return { skip: true };
-	return Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? { day: a.day } : null;
+	const out = {};
+	if (Number.isInteger(a.day) && a.day >= 0 && a.day <= 6) out.day = a.day;
+	if (typeof a.time === 'string' && HHMM.test(a.time)) out.time = a.time;
+	return Object.keys(out).length ? out : null;
 }
 
 /** Zeitbudget (Minuten) des Eintrags in der Woche `week` oder null. */
 export const budgetFor = (entry, week) => validBudget(aheadItem(sourceEntry(entry), week)?.budget);
 
 /** Änderung für `week` nach `once` und `ahead`. */
-const changeFor = (entry, week) => onceFor(entry, week) || aheadFor(entry, week);
+export const changeFor = (entry, week) => onceFor(entry, week) || aheadFor(entry, week);
 
 /**
- * Plan mit der vorgeplanten Änderung `change` ({ day } | { skip: true } | { budget } | Kombination, null = keine) am
+ * Plan mit der vorgeplanten Änderung `change` ({ day } | { skip: true } | { budget } | { time } | Kombination, null = keine) am
  * Eintrag `entry` für die Woche `week`. Vergangene Wochen (vor `now`) fallen weg, höchstens `AHEAD_MAX` bleiben.
  */
 export function withAhead(plan = [], entry, week, change, now = new Date()) {
@@ -143,6 +148,7 @@ export function withAhead(plan = [], entry, week, change, now = new Date()) {
 			const item = { week };
 			if (change.skip === true) item.skip = true;
 			else if (Number.isInteger(change.day) && change.day !== e.day) item.day = change.day;
+			if (!item.skip && HHMM.test(change.time || '') && change.time !== e.time) item.time = change.time;
 			if (validBudget(change.budget)) item.budget = change.budget;
 			// die neue Änderung bleibt immer; über der Grenze fällt die fernste andere Woche weg
 			if (Object.keys(item).length > 1) list = [...list.slice(0, AHEAD_MAX - 1), item].sort((a, b) => (a.week < b.week ? -1 : 1));
@@ -154,7 +160,8 @@ export function withAhead(plan = [], entry, week, change, now = new Date()) {
 
 /**
  * Einträge am Kalendertag `date` nach den einmaligen Änderungen seiner Woche, früheste Uhrzeit zuerst: verschobene
- * stehen am neuen Tag (Kopie mit `movedFrom`, der gespeicherte Eintrag über `sourceEntry`), ausgelassene fehlen.
+ * stehen am neuen Tag bzw. zur neuen Uhrzeit (Kopie mit `movedFrom` bzw. `timeFrom`, der gespeicherte Eintrag über
+ * `sourceEntry`), ausgelassene fehlen.
  */
 export function planOn(plan = [], date = new Date()) {
 	const week = mondayKey(date);
@@ -164,11 +171,12 @@ export function planOn(plan = [], date = new Date()) {
 		if (!e) continue;
 		const o = changeFor(e, week);
 		if (o?.skip) continue;
-		const target = o ? o.day : e.day;
+		const target = o?.day ?? e.day;
+		const time = o?.time ?? e.time;
 		if (target !== day) continue;
-		if (target === e.day) out.push(e);
+		if (target === e.day && time === e.time) out.push(e);
 		else {
-			const copy = { ...e, day, movedFrom: e.day };
+			const copy = { ...e, day, time, ...(target !== e.day ? { movedFrom: e.day } : {}), ...(time !== e.time ? { timeFrom: e.time } : {}) };
 			Object.defineProperty(copy, 'src', { value: e, enumerable: false });
 			out.push(copy);
 		}
@@ -186,4 +194,13 @@ export function withOnce(plan = [], entry, week, change) {
 		const { once, ...rest } = e;
 		return change ? { ...rest, once: { week, ...change } } : rest;
 	});
+}
+
+/** Plan, in dem `entry` in der Woche `week` wieder wie geplant steht (Tag, Uhrzeit, nicht ausgelassen); das Zeitbudget bleibt. */
+export function resetWeek(plan = [], entry, week, now = new Date()) {
+	const budget = budgetFor(entry, week);
+	const src = sourceEntry(entry);
+	const i = plan.indexOf(src);
+	const next = src?.once?.week === week ? withOnce(plan, src, week, null) : plan;
+	return aheadFor(src, week) ? withAhead(next, next[i], week, budget ? { budget } : null, now) : next;
 }

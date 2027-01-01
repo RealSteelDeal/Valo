@@ -93,7 +93,8 @@
 	// Erster Zone-2-Teil „Ausdauer-Minuten“, erstes Aufwärmen „Aufwärm-Minuten“, sonst nach dem Teil.
 	const minLabel = (x) =>
 		sections.find((y) => y.phase === 'ausdauer') === x ? 'Ausdauer-Minuten' : sections.find((y) => y.role === 'warm') === x ? 'Aufwärm-Minuten' : `Minuten ${x.label}`;
-	const noneParts = $derived(s?.ended && s.fin.parts ? sections.filter((x) => s.fin.parts[x.id] && !skipped(x.block) && !(partMinutes(x.id) > 0) && !s.fin.parts[x.id].device).map((x) => x.id) : []);
+	// Ein aufgeklappter Teil bleibt stehen: sonst verschwindet das Feld unter dem Finger, sobald dort „0“ steht (auch am Anfang von „0,5“)
+	const noneParts = $derived(s?.ended && s.fin.parts ? sections.filter((x) => s.fin.parts[x.id] && !openParts[x.id] && !skipped(x.block) && !(partMinutes(x.id) > 0) && !s.fin.parts[x.id].device).map((x) => x.id) : []);
 	// „Wert entfernen“ gilt auch nach erneutem Beenden: -1 merkt, dass kein Vorschlag mehr kommt
 	function effortChanged() {
 		if (!(s.fin.rpe > 0)) s.fin.rpeSug = -1;
@@ -447,7 +448,7 @@
 <ActionBar class="finbar">
 	{#if e.saveError}<p class="saveerr" role="alert">{e.saveError}</p>{/if}
 	<div class="finacts">
-		<button class="secondary" onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
+		<button class="secondary" disabled={e.saving} onclick={resumeTraining} aria-label="Zurück zur Einheit">Zurück</button>
 		<button class="primary save" disabled={e.saving} onpointerdown={(e) => pressWave(e.currentTarget, e)} onclick={finish}>Speichern</button>
 	</div>
 </ActionBar>

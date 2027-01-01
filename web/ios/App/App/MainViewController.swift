@@ -13,6 +13,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppearancePlugin())
         bridge?.registerPluginInstance(PasskeyPlugin())
         bridge?.registerPluginInstance(PlacePlugin())
+        bridge?.registerPluginInstance(CalendarPlugin())
         bridge?.registerPluginInstance(WidgetPlugin())
         bridge?.registerPluginInstance(LiveActivityPlugin())
         webView?.configuration.userContentController.add(intro, name: IntroCover.channel)

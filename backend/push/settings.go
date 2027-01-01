@@ -30,9 +30,12 @@ type PlanDay struct {
 // Once ist die einmalige Änderung eines Plan-Eintrags (wie `once` in schedule.js).
 type Once struct {
 	Week string
-	Day  int
+	Day  int // noDay = Tag bleibt (nur andere Uhrzeit, nur in `ahead`)
 	Skip bool
+	Time string // Uhrzeit nur in dieser Woche, nur in `ahead`; "" = wie geplant
 }
+
+const noDay = -1
 
 var ymd = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
@@ -62,7 +65,7 @@ func parseOnce(raw json.RawMessage) *Once {
 // aheadMax: höchstens so viele vorgeplante Wochen liest der Server (AHEAD_MAX in schedule.js).
 const aheadMax = 8
 
-// parseAhead liest `ahead` tolerant: nur gültige Einträge mit Tag oder Auslassen, ein reines Zeitbudget ändert den Tag
+// parseAhead liest `ahead` tolerant: nur gültige Einträge mit Tag, Uhrzeit oder Auslassen, ein reines Zeitbudget ändert den Tag
 // nicht und fällt hier weg.
 func parseAhead(raw json.RawMessage) []Once {
 	if len(raw) == 0 {
@@ -74,32 +77,62 @@ func parseAhead(raw json.RawMessage) []Once {
 	}
 	var out []Once
 	for _, item := range list {
-		if o := parseOnce(item); o != nil && len(out) < aheadMax {
+		o := parseOnce(item)
+		var t struct {
+			Week string          `json:"week"`
+			Time json.RawMessage `json:"time"`
+		}
+		var hm string
+		if json.Unmarshal(item, &t) == nil && ymd.MatchString(t.Week) && json.Unmarshal(t.Time, &hm) == nil && hhmm.MatchString(hm) {
+			if o == nil {
+				o = &Once{Week: t.Week, Day: noDay}
+			}
+			o.Time = hm
+		}
+		if o != nil && len(out) < aheadMax {
 			out = append(out, *o)
 		}
 	}
 	return out
 }
 
+// change ist die Änderung für die Woche `week`: `Once` zuerst, sonst der Eintrag aus `Ahead`; nil = wie geplant.
+func (p PlanDay) change(week string) *Once {
+	if p.Once != nil && p.Once.Week == week {
+		return p.Once
+	}
+	for i := range p.Ahead {
+		if p.Ahead[i].Week == week {
+			return &p.Ahead[i]
+		}
+	}
+	return nil
+}
+
+// TermOn ist der Eintrag als Termin am Tag `date`, mit der Uhrzeit dieser Woche (planOn in schedule.js); false = an
+// diesem Tag kein Termin.
+func (p PlanDay) TermOn(date time.Time) (PlanDay, bool) {
+	if d, ok := p.DayIn(date); !ok || d != int(date.Weekday()) {
+		return p, false
+	}
+	if o := p.change(MondayKey(date)); o != nil && o.Time != "" {
+		p.Time = o.Time
+	}
+	return p, true
+}
+
 // DayIn ist der Wochentag des Eintrags in der Woche von `local` nach einer einmaligen bzw. vorgeplanten Änderung;
 // false = ausgelassen.
 func (p PlanDay) DayIn(local time.Time) (int, bool) {
-	week := MondayKey(local)
-	o := p.Once
-	if o == nil || o.Week != week {
-		o = nil
-		for i := range p.Ahead {
-			if p.Ahead[i].Week == week {
-				o = &p.Ahead[i]
-				break
-			}
-		}
-	}
+	o := p.change(MondayKey(local))
 	if o == nil {
 		return p.Day, true
 	}
 	if o.Skip {
 		return 0, false
+	}
+	if o.Day == noDay {
+		return p.Day, true
 	}
 	return o.Day, true
 }

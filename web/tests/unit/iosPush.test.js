@@ -21,7 +21,7 @@ test('Capacitor-Modul PushNotifications: exakt gepinnt, im Swift-Paket, Mitteilu
 	const spm = read('ios/App/CapApp-SPM/Package.swift');
 	assert.match(spm, /\.package\(name: "CapacitorPushNotifications", path: "\.\.\/\.\.\/\.\.\/node_modules\/@capacitor\/push-notifications"\)/);
 	assert.match(spm, /\.product\(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications"\)/);
-	assert.deepEqual(JSON.parse(read('capacitor.config.json')).plugins.PushNotifications.presentationOptions, ['alert', 'sound']);
+	assert.deepEqual(JSON.parse(read('capacitor.config.json')).plugins.PushNotifications.presentationOptions, ['banner', 'list', 'sound']);
 });
 
 test('Schlüssel des Geräts: System.pushKey liefert ihn, App und Erweiterung lesen denselben Eintrag der App Group', () => {
