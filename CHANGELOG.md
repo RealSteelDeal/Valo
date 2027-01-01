@@ -2,6 +2,10 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 1. 1. 2027
+
+- **Eintippen und Öffnen der Einheit auf langsamen Geräten.** Änderte sich die Höhe der Seite unmittelbar vor dem Tippen in ein Feld, konnte sie noch einmal zurückspringen. Beim Öffnen einer Einheit steht der Startknopf sofort an seinem Platz statt kurz tiefer. Protokoll: [Kleines Paket](docs/protokoll/2026-12-31-kleines-paket.md), „Nachtrag“.
+
 ## 31. 12. 2026
 
 - **Halte-Timer groß, Quellen zugeklappt, hellere Kraft-Fotos.** Beim Dehnen steht die Zeit groß im selben Panel wie die Pause, danach heißt es dort „Seite wechseln“ mit dem Start für Seite 2. Im „Warum“-Fenster sind die Quellen hinter „Grundlage: 3 Quellen“ zugeklappt. Sieben dunkle Kraft-Fotos sind getauscht bzw. aufgehellt. Protokoll [`2026-12-31-kleines-paket.md`](docs/protokoll/2026-12-31-kleines-paket.md).

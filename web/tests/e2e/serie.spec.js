@@ -1,6 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, presetSessions } from '../helpers/mock-api.js';
-import { mondayIn, addDays } from '../helpers/clock.js';
+import { mondayIn, addDays, showDay } from '../helpers/clock.js';
 
 // Serie pausieren (Erfolge EF-1 = Paket 3 P3-4, docs/konzepte/erfolge.md; seit der Wochenplanung neu 20. 12. 2026 über
 // das Pausen-Sheet mit zwei Vorschlägen und eigenem Zeitraum, docs/konzepte/wochenplan-pause.md): Zeile „Serie“ im Verlauf
@@ -22,8 +22,7 @@ async function pickRange(page, from, to) {
 	await sheet.getByTestId('pause-custom').click();
 	const cal = page.getByRole('dialog', { name: 'Eigener Zeitraum' }).getByTestId('range-calendar');
 	for (const k of [from, to]) {
-		for (let i = 0; i < 3 && !(await cal.locator(`[data-day="${k}"]`).count()); i++) await cal.getByRole('button', { name: 'Nächster Monat' }).click();
-		await cal.locator(`[data-day="${k}"]`).click();
+		await (await showDay(cal, k)).click();
 	}
 	await page.getByRole('dialog', { name: 'Eigener Zeitraum' }).getByTestId('pause-go').click();
 }

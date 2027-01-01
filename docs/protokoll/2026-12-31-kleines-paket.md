@@ -24,4 +24,15 @@ Ein unabhängiger zweiter Durchgang fand fünf Punkte, alle behoben: zwei Tests 
 - `WhyContent` nutzen alle „Warum“-Fenster (Tipps, Plan-Check, Planvorschlag, Plan aktualisieren, Routine, Verlauf); Tests mit Quellen angepasst.
 - Helligkeit: `routine_kraft_m` (kleines Vorschaubild im Plan) ist ebenfalls dunkel, gehörte nicht zum Auftrag.
 
+## Nachtrag: Lauf auf main rot (1. 1. 2027)
+
+Nach dem Merge scheiterte `einheit-platz.spec.js:37` auf `main`, ausgerollt wurde nichts. Dieselben Tests waren schon in früheren Läufen einzeln aufgefallen. Zwei Ursachen in der App, nicht im Paket:
+
+- **Zurückspringen beim Eintippen:** `refixNav` prüft, ob gerade getippt wird, setzt die Scrollposition aber erst im nächsten Bild. Kam der Fokus dazwischen, sprang die Seite doch. Es prüft jetzt auch im Bild selbst. Neuer Test mit angehaltenen Bildern: vorher rot, jetzt grün.
+- **Fotostreifen von Schritt 1:** Er wurde ein Bild lang unsichtbar gemessen, der Schritt stand so lange 98 bis 112 px zu tief. Gemessen wird jetzt gleich nach dem Aufbau, vor dem ersten Bild. Ob der Streifen erscheint, ist bei 360, 390 und 430 px Breite und 760 bis 1040 px Höhe unverändert (24 von 24).
+
+Weitere Stellen mit demselben Muster: keine (`scrollTo` sonst nur beim Schrittwechsel, kein anderer unsichtbar gemessener Block in der Einheit).
+
+**Jahreswechsel:** Der Lauf nach Mitternacht (Wien) zeigte fünf Tests mit festen Annahmen zum Datum, die App rechnet richtig. Monatsaufgabe: Der Monat ist der des Donnerstags der Woche (`weekMonthIn` in `clock.js`). Pausen-Kalender: Der Montag liegt im Vormonat, `showDay` blättert vor und zurück. `hr.spec.js`: Alter statt festem Geburtsjahr. Gegenprobe: alle Dateien ohne eigene Zeitzone mit Datum 1. 1. 2027 gelaufen (bis zum Zeitlimit 352 von 358, einer rot, allein 6 von 6 grün) (Backlog, wacklige Tests).
+
 iOS: gleicher Build, keine native Änderung; kommt mit dem nächsten TestFlight-Build.

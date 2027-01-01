@@ -1525,8 +1525,10 @@
 	}
 	$effect(() => {
 		if (band === 'off' || !s || s.ended || stepIdx !== 0 || previewStep || !stepEl) return;
+		// gleich nach dem Aufbau, noch vor dem ersten Bild: sonst steht der Schritt kurz um den Streifen zu tief
+		if (band === 'measure') tick().then(() => { if (band === 'measure') fitBand(); });
 		let raf = 0;
-		// erst im nächsten Bild: den Streifen im Beobachter selbst zu ändern meldet der Browser als „ResizeObserver loop“
+		// Änderungen erst im nächsten Bild: den Streifen im Beobachter selbst zu ändern meldet der Browser als „ResizeObserver loop“
 		const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBand); });
 		ro.observe(stepEl);
 		return () => { ro.disconnect(); cancelAnimationFrame(raf); };
@@ -2382,6 +2384,7 @@
 			if (typingNow()) return;
 			cancelAnimationFrame(fixFrame);
 			fixFrame = requestAnimationFrame(() => {
+				if (typingNow()) return; // seit dem Vormerken ins Feld getippt
 				const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
 				if (scrollY > max) scrollTo(scrollX, max);
 				const nav = document.querySelector('.stepnav');
