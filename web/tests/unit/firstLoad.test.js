@@ -32,9 +32,9 @@ function reach(entries) {
 test('Erstaufruf: Planregeln und Datenschutztexte laden nicht mit der Startseite', () => {
 	const via = reach(['hooks.client.js', 'routes/+layout.js', 'routes/+layout.svelte', 'routes/+error.svelte', 'routes/+page.svelte']);
 	// Gegenprobe: die Suche folgt Importen wirklich
-	for (const f of ['lib/planActions.js', 'lib/planApply.js', 'lib/ReportSheet.svelte', 'lib/about.js', 'lib/ForgotSheet.svelte', 'lib/components/ui/button/button.svelte']) assert.ok(via.has(join(SRC, f)), `${f} gehört zum Erstaufruf`);
+	for (const f of ['lib/planActions.js', 'lib/planApply.js', 'lib/ReportSheet.svelte', 'lib/about.js', 'lib/components/ui/button/button.svelte']) assert.ok(via.has(join(SRC, f)), `${f} gehört zum Erstaufruf`);
 	assert.ok(via.size > 100, `${via.size} Dateien`);
-	for (const f of ['lib/planupdate.js', 'lib/suggest.js', 'lib/plancheck.js', 'lib/privacy.js']) {
+	for (const f of ['lib/planupdate.js', 'lib/suggest.js', 'lib/plancheck.js', 'lib/privacy.js', 'lib/ForgotSheet.svelte']) {
 		const chain = [];
 		for (let x = join(SRC, f); x && via.has(x); x = via.get(x)) chain.push(relative(SRC, x));
 		assert.deepEqual(chain, [], `${f} landet im Erstaufruf`);

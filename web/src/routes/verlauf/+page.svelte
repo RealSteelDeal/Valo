@@ -18,6 +18,8 @@
 	import { goalLog, goalOf, goalSince } from '$lib/goal';
 	import { trackingOf } from '$lib/exercises';
 	import { recentRecords } from '$lib/records';
+	import { liftGoals } from '$lib/liftGoals';
+	import { goalRows, goalGold } from '$lib/liftGoal';
 	import { progress, pausedOf, pauseNow, pauseRun, breakGoal } from '$lib/progressField';
 	import PauseSheet from '$lib/PauseSheet.svelte';
 	import { routineStats } from '$lib/routine';
@@ -275,8 +277,10 @@
 	function closeEx() { sheetWithPage(false); exPick = ''; syncUrl(); }
 	// L-E05: alte Einträge dieser Übung mit geändertem Bezug prüfen (Sheet „Alte Einträge prüfen“), aus der Übungsseite
 	let reviewKey = $state('');
+	let checkedV = $state.raw(readChecked());
 	function reviewSaved(res) {
 		reviewKey = '';
+		checkedV = readChecked(); // auch „Alles stimmt“ ändert, welche alten Gewichte zählen
 		if (!res) return;
 		load();
 		toast.show(res.text, async () => { await res.undo(); load(); });
@@ -287,9 +291,14 @@
 	function openTrend(key, which = 'verlauf') { setTab('uebung'); if (key) openEx(key, which); }
 	// Letzte Bestwerte im Sheet „Meilensteine“ (L-W02): fehlen gedämpft wie die übrige Feier
 	// Kraft · von Anfang bis heute (Lukas 23. 12. 2026): gleiche Dämpfung; Trainersatz nur mit „Erfolge zeigen“ und ungedämpft
-	const journey = $derived(strengthJourney(entries, catalog.exercises, { damped: trend.damped, checked: readChecked() }));
+	const journey = $derived(strengthJourney(entries, catalog.exercises, { damped: trend.damped, checked: checkedV }));
 	const journeySince = $derived(journey.since ? journey.since.toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 	const journeyTrainer = $derived(journeyLine({ key: `${new Date().getFullYear()}-${new Date().getMonth() + 1}`, up: journey.up, show: showAchievements(prog) && !journey.damped && !startCalm({ entries, week: now, locked: feierLocked() }) }));
+	// Karte „Deine Ziele“ (Kraftziel, Lukas 1. 1. 2027, Wahl 3 B)
+	let goalsV = $state(liftGoals.get());
+	$effect(() => liftGoals.on((v) => (goalsV = v)));
+	const goalList = $derived(goalRows(goalsV, entries, catalog.exercises, checkedV));
+	const goalIsGold = $derived(goalGold(entries, catalog.exercises, prog));
 	const recDamped = $derived((shoulder.at(-1)?.value ?? 0) >= 4 || feierLocked());
 	const recs = $derived(milesOpen && !recDamped ? recentRecords(entries, (k) => trackingOf(byKey[k])) : []);
 	const recAvoided = $derived(new Set(avoidedKeys([...new Set(recs.map((r) => r.key))], catalog.exercises, coachV)));
@@ -546,6 +555,7 @@
 	import WeekNow from './WeekNow.svelte';
 	import StrengthTrend from './StrengthTrend.svelte';
 	import StrengthJourney from './StrengthJourney.svelte';
+	import LiftGoals from './LiftGoals.svelte';
 	import AchieveCard from './AchieveCard.svelte';
 	import WeekDetails from './WeekDetails.svelte';
 	import CardioTab from './CardioTab.svelte';
@@ -587,6 +597,8 @@
 		get shoulder() { return shoulder; },
 		get trend() { return trend; },
 		get journey() { return journey; },
+		get goalList() { return goalList; },
+		get goalIsGold() { return goalIsGold; },
 		get journeySince() { return journeySince; },
 		get journeyTrainer() { return journeyTrainer; },
 		get cDev() { return cDev; }, set cDev(v) { cDev = v; },
@@ -675,6 +687,7 @@
 
 				{#if noSeries}{@render seriesCard()}{/if}
 				</div><div class="tl-col">
+				<LiftGoals />
 				<StrengthJourney />
 
 				<AchieveCard />

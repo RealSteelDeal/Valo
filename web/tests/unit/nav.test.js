@@ -11,7 +11,7 @@ test('Tabs (Verschlanken V20 b): Start · Plan · Verlauf · Körper · Einstell
 
 test('Tab-Leiste: Tab-Seiten, Unterseiten und alte Pfade, nicht im Routineneditor und in der Einheit', () => {
 	for (const p of ['/', '/plan', '/plan/', '/verlauf', '/verlauf/', '/koerper', '/einstellungen', '/einstellungen/puls', '/einstellungen/darstellung/farben', '/plan/uebungen', '/koerper/fotos', '/koerper/fotos/', '/einheiten/', '/auswertung']) assert.equal(showsTabs(p), true, p);
-	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/einstellungen/sicherheit', '/koerper/aktivitaet', '/planx', '/verlaufx', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise']) assert.equal(showsTabs(p), false, p);
+	for (const p of ['/plan/routine', '/plan/aktualisieren', '/plan/aktualisieren/', '/einheit', '/einheiten/bearbeiten', '/einstellungen/training', '/einstellungen/sicherheit', '/koerper/aktivitaet', '/intervall', '/planx', '/verlaufx', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise']) assert.equal(showsTabs(p), false, p);
 });
 
 test('Aktiver Tab: Tab-Seite selbst, alte Pfade „Verlauf“, Unterseite ihr Eltern-Tab (S20/V39)', () => {
@@ -51,7 +51,7 @@ test('Weiterleitung alter Pfade: /einheiten und /auswertung bleiben gültig (Lin
 });
 
 test('Breites Fenster: Navigation links auf jeder Seite außer Einheit und den Wegen vor der App', () => {
-	for (const p of ['/', '/plan/routine', '/plan/woche', '/plan/aktualisieren', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/einstellungen/training', '/einstellungen/sicherheit', '/ueber', '/ueber/lizenzen', '/datenschutz']) assert.equal(showsSideNav(p), true, p);
+	for (const p of ['/', '/plan/routine', '/plan/woche', '/plan/aktualisieren', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/intervall', '/einstellungen/training', '/einstellungen/sicherheit', '/ueber', '/ueber/lizenzen', '/datenschutz']) assert.equal(showsSideNav(p), true, p);
 	for (const p of ['/einheit', '/einheit/', '/willkommen', '/einwilligung', '/registrieren']) assert.equal(showsSideNav(p), false, p);
 	assert.equal(sideTab('/plan/routine'), '/plan');
 	assert.equal(sideTab('/einheiten/bearbeiten'), '/verlauf');

@@ -88,7 +88,7 @@ Vorher in Einstellungen → Im Studio „Ton bei Pausen- und Timer-Ende“, „V
 - [ ] **6.8 Fotos mit Verschlüsselung (nur wenn eingeschaltet):** Nach 6.3 am iPad anmelden. **Erwartet:** Das Foto erscheint dort erst nach dem Entsperren.
 - [ ] **6.9 Verschlüsselung in der Web-App (nur wenn eingeschaltet):** Die App vom Home-Bildschirm ganz schließen und neu öffnen; danach Einstellungen → Konto und Sicherheit → Verschlüsselung ansehen. Einmal sperren und mit der Passphrase entsperren. **Notieren:** Bleibt das Konto nach dem Kaltstart entsperrt? Steht dort „Dieser Browser merkt sich den Schlüssel nicht. …“? Wie lange dauert das Entsperren ungefähr (Ziel unter 1,5 s), und bietet iOS die Passphrase aus dem Schlüsselbund an?
 - [ ] **6.10 Teilen aus der Web-App:** Nach einer gespeicherten Einheit die Teilkarte teilen, im Plan „Teilen“ antippen. **Erwartet:** Das Teilen-Blatt von iOS erscheint beim ersten Tipp, mit Bild bzw. Text.
-- [ ] **6.11 Bilder ohne Netz:** Mit WLAN Start öffnen und eine halbe Minute warten, dann Flugmodus an und eine Routine starten, die diese Woche im Plan steht, aber nicht heute. **Erwartet:** Die Bilder der Übungen sind da, auch in der Anleitung.
+- [ ] **6.11 Bilder ohne Netz:** Mit WLAN Start öffnen und eine halbe Minute warten, dann Flugmodus an. Eine beliebige Routine starten, eine Übung tauschen und unter Plan, Übungen blättern. **Erwartet:** Überall ist das Bild da, auch in der Anleitung (seit 1. 1. 2027 alle Übungen, vorher nur der Wochenplan).
 
 ## Teil 7: Puls aus Apple Health (Kurzbefehl)
 

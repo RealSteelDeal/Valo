@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { routineMediaUrls, missingMedia, warmMedia, saveData, missingTitle, WARM_PARALLEL } from '../../src/lib/mediaWarm.js';
+import { routineMediaUrls, allMediaUrls, missingMedia, warmMedia, warmCatalog, CATALOG_MAX_FAILS, saveData, missingTitle, WARM_PARALLEL } from '../../src/lib/mediaWarm.js';
 import { MEDIA_BY_KEY, MEDIA_BY_ACTIVITY, MEDIA_ITEMS, mediaUrl } from '../../src/lib/media.js';
 import { MEDIA_CACHE } from '../../src/lib/swCache.js';
 
@@ -11,7 +11,7 @@ const frames = (ref) => MEDIA_ITEMS[ref.dir].frames.map(mediaUrl);
 /** Cache-Speicher wie im Browser, nur mit Adressen. */
 function storage(have = []) {
 	const set = new Set(have);
-	return { set, open: async (name) => { assert.equal(name, MEDIA_CACHE); return { match: async (u) => (set.has(u) ? {} : undefined) }; } };
+	return { set, open: async (name) => { assert.equal(name, MEDIA_CACHE); return { keys: async () => [...set].map((u) => ({ url: `https://valo.test${u}` })) }; } };
 }
 
 test('routineMediaUrls: ganze Folge je Übung der Routine, ohne Dubletten, nichts aus dem übrigen Katalog', () => {
@@ -72,4 +72,53 @@ test('routineMediaUrls: in der Einheit gewählte Geräte kommen dazu (25. 12. 20
 	assert.deepEqual(routineMediaUrls([], {}, [activity, '', undefined, activity]), want);
 	assert.deepEqual(routineMediaUrls([{ cardio: { role: 'main', activity }, items: [] }], {}, [activity]), want);
 	assert.deepEqual(routineMediaUrls([{ items: [{ key: keyA }] }], {}, ['gehen']), [...new Set(frames(MEDIA_BY_KEY[keyA]))]);
+});
+
+test('missingMedia: eine ältere Fassung (anderes ?v=) gilt als fehlend', async () => {
+	assert.deepEqual(await missingMedia(['/media/a.svg?v=2'], storage(['/media/a.svg?v=1'])), ['/media/a.svg?v=2']);
+});
+
+test('allMediaUrls: jedes Bild jeder Übung und jedes Geräts genau einmal, keine Fotos', () => {
+	const all = allMediaUrls();
+	assert.equal(new Set(all).size, all.length);
+	assert.ok(all.every((u) => u.startsWith('/media/') && u.includes('?v=')));
+	for (const ref of [...Object.values(MEDIA_BY_KEY), ...Object.values(MEDIA_BY_ACTIVITY)]) for (const u of frames(ref)) assert.ok(all.includes(u), u);
+});
+
+/** Holt wie der Service Worker: jede Antwort landet im Cache. */
+const saving = (st, seen = []) => async (u) => { seen.push(u); st.set.add(u); return { ok: true }; };
+
+test('warmCatalog: holt nur, was fehlt, und hält an, sobald go false liefert', async () => {
+	const all = allMediaUrls();
+	const seen = [];
+	const rest = storage(all.slice(0, -5));
+	await warmCatalog({ storage: rest, fetcher: saving(rest, seen) });
+	assert.deepEqual(seen.sort(), all.slice(-5).sort());
+	seen.length = 0;
+	const empty = storage();
+	await warmCatalog({ storage: empty, fetcher: saving(empty, seen), go: () => seen.length < 10 });
+	assert.equal(seen.length, 10);
+	await warmCatalog({ storage: empty, fetcher: () => assert.fail('angehalten'), go: () => false });
+});
+
+test('warmCatalog: bleibt nichts im Cache (Speicher voll, kein Netz), hört er nach der Probe auf', async () => {
+	let n = 0;
+	await warmCatalog({ storage: storage(), fetcher: async () => { n++; return { ok: true }; } });
+	assert.equal(n, WARM_PARALLEL);
+});
+
+test('warmCatalog: gibt nach wenigen Fehlern auf; ein neuer Aufruf löst den laufenden ab', async () => {
+	let n = 0;
+	const st = storage();
+	const save = saving(st);
+	await warmCatalog({ storage: st, fetcher: async (u) => { if (n++ < 10) return save(u); throw new TypeError('Failed to fetch'); } });
+	assert.ok(n >= 10 + CATALOG_MAX_FAILS && n < 10 + CATALOG_MAX_FAILS + WARM_PARALLEL, `${n} Anfragen`);
+	const slow = storage();
+	let old = 0;
+	const first = warmCatalog({ storage: slow, fetcher: async (u) => { old++; await new Promise((r) => setTimeout(r, 1)); return saving(slow)(u); } });
+	await new Promise((r) => setTimeout(r, 5));
+	await warmCatalog({ storage: storage(allMediaUrls()), fetcher: () => assert.fail('nichts zu holen') });
+	const at = old;
+	await first;
+	assert.ok(at > 0 && old <= at + WARM_PARALLEL && old < allMediaUrls().length, `alter Lauf: ${old} Anfragen, ${at} beim Ablösen`);
 });

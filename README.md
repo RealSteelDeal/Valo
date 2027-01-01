@@ -42,7 +42,7 @@ caddy-snippet.txt           Eintrag für /docker/caddy/Caddyfile
 | `sessions` | Einheit: Routinenname, Start, Dauer, Volumen, Schulter 0–10, Anstrengung, Notiz, Puls (Ø, Max, 5-s-Verlauf, Quelle Gurt oder Apple Health) | nur eigene |
 | `set_logs` | Satz: Übung, Satznummer (fortlaufend inkl. Aufwärm- und Drop-Sätzen), kg, Wdh oder Sekunden, Satzart (`type`: Arbeitssatz, Aufwärmen, Drop), Versagen (`failure`), Reserve (`rpe` = 10 − RIR) | über die Einheit |
 | `cardio_logs` | Cardio: Rolle (Aufwärmen/Ausdauer/Cool-down), Merkmal Zone 2 (nur noch für alte Clients), Gerät, Minuten, Distanz, Watt, Tempo, Stufe, U/min, Schritte, kcal, Höhenmeter, Stockwerke, Puls | über die Einheit |
-| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
+| `users` | Konto, dazu `profile` (Körper, Ruhepuls, HFmax), `body_log` (Gewicht, Umfänge), `ex_notes` (Notiz je Übung), `goal_log` (Wochen-Soll ab Montag), `notify` (Benachrichtigungen, Wochenplan mit Routine je Tag), `plates` (Scheibenrechner: verfügbare Scheiben, Leergewicht je Übung), `load_steps` (kleinster Gewichtsschritt je Übung), `lift_goals` (Kraftziel je Übung), `coach` (Trainingsprofil: Erfahrung, Alltag, Tage und Zeit, Ziele, Schwerpunkt, Geräte, Einschränkungen, Vorlieben), `tips` (Tipps an/aus, gesehen/ausgeblendet); `phase_log` nur noch als Rückfall | nur eigenes; anlegen nur der Admin |
 | `push_subscriptions`, `push_jobs`, `push_keys` | Geräte (Web Push und iPhone-App), geplante Meldungen, VAPID-Schlüssel | nur über `/api/push/*` |
 | `hr_imports` | Puls aus Apple Health, vom Kurzbefehl gesendet und noch keiner Einheit zugeordnet (höchstens 14 Tage) | lesen/löschen nur eigene; anlegen nur über `/api/hr/import` |
 | `hr_keys` | Import-Schlüssel für den Kurzbefehl (nur als SHA-256-Hash) | nur über `/api/hr/key` |
@@ -149,7 +149,7 @@ Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -ve
 
 Hinweise: Die App meldet sich separat an (eigener Speicher, nicht der der Web-App). Vor dem Umstieg in der Web-App prüfen, dass nichts mehr auf den Upload wartet. TestFlight-Builds laufen 90 Tage; einen neuen liefert seit 18. 12. 2026 nur ein Start des Workflows von Hand („Run workflow“), nicht mehr jeder Merge.
 
-## Stand (28. 12. 2026)
+## Stand (1. 1. 2027)
 
 Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog](BACKLOG.md).
 
@@ -161,16 +161,19 @@ Details je Änderung im [Changelog](CHANGELOG.md), Offenes und Ideen im [Backlog
 - [x] Woche umplanen: ausgefallener Krafttag mit Vorschlag nur für diese Woche, auf Wunsch als Mitteilung am Morgen danach
 - [x] Relief, Raum und Leben (28. 12. 2026): Tasten mit Kante, Felder als Mulden, die Seite tritt hinter ein Sheet zurück, Sätze drehen sich um, Reiter blättern, nach dem Öffnen einmal rund 5 s Bewegung; mit „Bewegung reduzieren“ nur das Relief
 - [x] Wochenplanung und Pause (20. 12. 2026): Ritual „Deine neue Woche“ mit Wochenart (Wie immer, Wenig Zeit, Feiertage, Pause), Termin für eine Woche verschieben oder auslassen, Pause mit Zeitraum und freiwilligem Grund (22. 12. 2026, nur verschlüsselt), Pausen im Verlauf
+- [x] Einheiten aus Strong oder Hevy übernehmen (1. 1. 2027): Exportdatei lesen, Übungen zuordnen, Vorschau, gesammelt zurücknehmen
 - [x] Bereit fürs Studio, Kraft von Anfang bis heute, Dauer lernt mit (23. 12. 2026): Start lädt die Übungsbilder der Routine von heute vorab; im Verlauf zeigt eine Karte je Übung den ersten und den heutigen besten Satz; die Dauer einer Routine kommt aus den eigenen letzten Einheiten
 - [x] Übungskatalog mit 132 Übungen (Studio und zuhause), Ausrüstung, Gerätefilter, eigene Übungen, Übungsbilder mit Nachweis, Piktogramme der Cardio-Geräte
 - [x] Trainer: Trainingsprofil mit Einschränkungen („Meiden“, „mit Behandlungsteam klären“), Sätze je Muskelgruppe, Plan-Check, Tipps mit Quellen, Planvorschlag, Plan aktualisieren, Ziele als Stellschrauben, „Was fällt schwer?“
 - [x] Onboarding für neue Konten mit Plan-Vorschlag
 - [x] Kraft und Ausdauer als ein Topf (alle Cardio-Minuten und sonstige Aktivitäten gegen das Soll, zügige Minuten nach der WHO doppelt)
 - [x] Cardio-Werte je Gerät (zwei Hauptwerte und drei weitere aus Stufe, U/min, Schritte/min, Steigung, km/h, Watt, Distanz, Schritte, kcal laut Gerät, Höhenmeter, Stockwerke; dazu Ø Puls) mit Vorschlag „Letztes Mal, … · Übernehmen“, Verlauf „Ausdauer“ mit Bestwerten je Gerät
+- [x] Intervall-Timer: Belastung und Pause im Wechsel als Werkzeug, ohne Einheit und ohne Soll
 - [x] Melden: Sprechblase auf jeder Seite für Fehler oder Idee mit Text und optionalem Bild; liegt nur am eigenen Server
 - [x] Startseite: Heute bzw. „Als Nächstes“, Woche mit Ringen und Serie, Schnellzugriff; Verlauf mit Serienpfad, Kennzahlen, Übungen, Schulter, Einheiten; CSV- und JSON-Export
 - [x] Auswertung nach Zeitraum (24. 12. 2026): Überblick im Verlauf als Woche, Monat oder Jahr zum Blättern, Kalender im Monat, Jahresbild der Trainingstage, Trainingslast mit Ø 4 Wochen, „Zuletzt belastet“ mit Körperkarte
 - [x] Erfolge: Serie pausieren, Meilensteine, „Woche geschafft“, Bestwerte in Gold, „Dein Jahr“; abschaltbar
+- [x] Kraftziel je Übung mit Balken bis zum Ziel, gesammelt unter „Deine Ziele“ im Verlauf
 - [x] Körper: Gewicht, Umfänge, eigene Messwerte, Ø 7 Tage, Ziel mit Zwischenzielen, BMI, Fortschrittsfotos, sonstige Aktivitäten
 - [x] Mitteilungen: Web Push, in der iPhone-App vom Server über Apple (verschlüsselt) bzw. lokal (Pause, Timer, Erinnerung, Hochladen, Wiegen, Wochenrückblick, Ausgefallenes nachholen, Woche planen)
 - [x] Puls: Brustgurt in der iPhone-App, Import aus Apple Health per Kurzbefehl (Web-App, am iPhone noch nicht getestet); Einheiten als Workout in Apple Health

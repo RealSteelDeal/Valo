@@ -144,3 +144,14 @@ test('ohne Netz laut Browser: kein Frische-Treffer', async () => {
 		if (desc) Object.defineProperty(globalThis, 'navigator', desc); else delete globalThis.navigator;
 	}
 });
+
+test('Übernommene Einheiten tragen ein Kennzeichen; Sätze ohne leere Felder lesen sich gleich', async () => {
+	const { buildEntries } = await import('../../src/lib/stats.js');
+	const cat = { exercises: [{ id: 'e', key: 'a' }], templates: [] };
+	const session = (client_id) => ({ id: 's', started: '2026-03-02T06:05:00.000Z', kind: 'kraft', client_id });
+	const full = { session: 's', exercise: 'e', set_no: 1, kg: 0, reps: 5, seconds: 0, type: '', failure: false, rpe: 0, unsure: false };
+	const row = (set, id = 'x') => buildEntries({ sessions: [session(id)], sets: [set] }, [], cat)[0];
+	assert.deepEqual(row({ session: 's', exercise: 'e', set_no: 1, reps: 5 }), row(full));
+	assert.equal(row(full, 'imp-hevy-1').imported, true);
+	assert.ok(!('imported' in row(full)));
+});

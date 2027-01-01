@@ -353,44 +353,6 @@ func TestAccountResetMaxLength(t *testing.T) {
 	}
 }
 
-// Auch der Link aus der Mail (PocketBase confirm-password-reset) entfernt die Passkeys des Kontos (Gegenprüfung 24. 12. 2026).
-func TestMailResetRemovesPasskeys(t *testing.T) {
-	e := setup(t)
-	u := legacyUser(t)
-	other := legacyUser(t)
-	pkCol, _ := testApp.FindCollectionByNameOrId("passkeys")
-	for i, owner := range []string{u.Id, other.Id} {
-		pk := core.NewRecord(pkCol)
-		pk.Set("user", owner)
-		pk.Set("cred_id", fmt.Sprintf("mail-%d", i))
-		pk.Set("name", "iPhone")
-		pk.Set("data", `{"id":"x"}`)
-		if err := testApp.Save(pk); err != nil {
-			t.Fatal(err)
-		}
-	}
-	tok, err := u.NewPasswordResetToken()
-	if err != nil {
-		t.Fatal(err)
-	}
-	// falsches Token: nichts passiert
-	if r := e.do("POST", "/api/collections/users/confirm-password-reset", `{"token":"x","password":"neues-passwort-1","passwordConfirm":"neues-passwort-1"}`, nil); r.code != http.StatusBadRequest {
-		t.Fatalf("falsches Token: %d %s", r.code, r.body)
-	}
-	if n, _ := testApp.CountRecords("passkeys", dbx.HashExp{"user": u.Id}); n != 1 {
-		t.Fatalf("Passkey nach gescheitertem Zurücksetzen weg (%d)", n)
-	}
-	if r := e.do("POST", "/api/collections/users/confirm-password-reset", fmt.Sprintf(`{"token":%q,"password":"neues-passwort-1","passwordConfirm":"neues-passwort-1"}`, tok), nil); r.code != http.StatusNoContent {
-		t.Fatalf("Zurücksetzen per Mail: %d %s", r.code, r.body)
-	}
-	if n, _ := testApp.CountRecords("passkeys", dbx.HashExp{"user": u.Id}); n != 0 {
-		t.Fatalf("%d Passkeys nach dem Zurücksetzen per Mail", n)
-	}
-	if n, _ := testApp.CountRecords("passkeys", dbx.HashExp{"user": other.Id}); n != 1 {
-		t.Fatalf("Passkey eines anderen Kontos entfernt (%d)", n)
-	}
-}
-
 // Setzt der Betreiber im Dashboard ein neues Passwort, fallen die Passkeys weg (sonst käme ein verlorenes Gerät weiter
 // hinein); andere Änderungen dort und „Passwort ändern“ des Kontos selbst lassen sie stehen.
 func TestDashboardPasswordRemovesPasskeys(t *testing.T) {

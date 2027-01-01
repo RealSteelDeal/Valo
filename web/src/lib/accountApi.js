@@ -126,7 +126,7 @@ export async function signInWithPasskey({ client = helperClient(), ...opts } = {
 }
 
 /**
- * Passwort mit einem Code des Einladenden neu setzen (Freunde-Paket F7, Konzept 3.5): `POST /api/account/reset`
+ * Passwort mit einem Code aus der Mail oder des Einladenden neu setzen (Freunde-Paket F7/F9, Konzept 3.5): `POST /api/account/reset`
  * antwortet wie die Anmeldung; danach dieselbe Entscheidung über die lokalen Daten wie `signIn` (D24), damit ein
  * Gerät mit Wartendem eines anderen Kontos nichts beim zurückgesetzten Konto ablegt. Das Passwort ist am Server schon
  * gesetzt, auch wenn die Seite danach „Abbrechen“ wählt. Fehler werfen wie `pb.send` (Texte über `resetError` in invite.js).
@@ -135,6 +135,9 @@ export async function resetPassword({ email, code, password }, { client = helper
 	const auth = await client.send('/api/account/reset', { method: 'POST', body: { email: String(email || '').trim(), code, password } });
 	return decideAuth(auth, opts);
 }
+
+/** Code zum Zurücksetzen an die E-Mail des Kontos (F9). Die Antwort sagt nie, ob es das Konto gibt; Fehler über `emailError`. */
+export const requestResetMail = (email, client = pb) => client.send('/api/account/reset/mail', { method: 'POST', body: { email: String(email || '').trim() } });
 
 /**
  * Vor der Registrierung (Freunde F8, Konzept 3.2 Schritt 0, D24): Warten auf dem Gerät noch Daten eines anderen Kontos,
@@ -239,6 +242,60 @@ export function accountError(e) {
 	return { field: null, text: `Hat nicht geklappt: ${failReason(e)}` };
 }
 
+/** Startseite, wenn die Adresse wohl schon geändert ist, die neue Anmeldung hier aber nicht ankam. */
+export const EMAIL_RELOGIN_URL = '/?konto=email';
+export const EMAIL_RELOGIN = 'Melde dich mit deiner neuen E-Mail-Adresse an. Geht das nicht, gilt noch die bisherige.';
+// Verbindung beim Bestätigen weg: Ob der Server schon umgestellt hat, ist offen. Endet die Anmeldung danach mit 401, soll
+// der Login es erklären (nur bis zum Neuladen gemerkt).
+let emailUnsure = false;
+export const emailChangeUnsure = () => emailUnsure;
+
+const readPending = (r) => (r?.email && r?.expires ? { email: r.email, expires: r.expires } : null);
+/** Offener Wechsel der E-Mail, der noch gilt. */
+export const emailPending = (p, now = Date.now()) => !!p && new Date(p.expires).getTime() > now;
+
+/** Offener Wechsel am Server ({ email, expires }), null = keiner bzw. nicht erreichbar. */
+export async function loadEmailChange(client = pb) {
+	try { return readPending(await client.send('/api/account/email', { method: 'GET' })); } catch { return null; }
+}
+
+/** E-Mail ändern, Schritt 1 (F9): Der Server prüft das Passwort und schickt einen Code an die neue Adresse. */
+export async function requestEmailChange({ email, password }, client = pb) {
+	return readPending(await client.send('/api/account/email', { method: 'POST', body: { email: String(email || '').trim(), password } }));
+}
+
+/**
+ * E-Mail ändern, Schritt 2: vorher hochladen wie beim Passwort. Die Antwort ist wie die Anmeldung, dieses Gerät bleibt
+ * angemeldet, alle anderen nicht. Ergebnis 'ok' bzw. 'relogin': Die Antwort riss ab, oder die Anmeldung gilt schon nicht
+ * mehr (zweiter Versuch nach einer verlorenen Antwort).
+ */
+export async function confirmEmailChange(code) {
+	await uploadAll();
+	reauth++;
+	try {
+		const r = await pb.send('/api/account/email/confirm', { method: 'POST', body: { code } });
+		pb.authStore.save(r.token, r.record);
+		emailUnsure = false;
+		return 'ok';
+	} catch (e) {
+		emailUnsure = noConnection(e);
+		if (reachedServer(e) || e?.status === 401) return 'relogin';
+		throw e;
+	} finally {
+		reauth--;
+	}
+}
+
+/** Fehler beim E-Mail ändern → { field: 'email' | 'password' | 'code' | null, text, gone? } (gone: neuer Code nötig). */
+export function emailError(e) {
+	if (noConnection(e)) return { field: null, text: 'Keine Verbindung – mit Netz noch einmal versuchen.' };
+	const data = e?.response?.data || {};
+	for (const field of ['email', 'password', 'code']) {
+		if (data[field]?.message) return { field, text: data[field].message, ...(data[field].code === 'email_code_gone' ? { gone: true } : {}) };
+	}
+	return { field: null, text: data.mail?.message || (e?.status === 429 && e.response?.message) || `Hat nicht geklappt: ${failReason(e)}` };
+}
+
 /**
  * Konto löschen (3.9): Server löscht alles in einer Transaktion; danach dieses Gerät wie Abmelden ohne Hochladen leeren
  * (inkl. `tl-vault`, `tl-photos`). Der Besitzer (die ID des gelöschten Kontos) bleibt wie beim Abmelden stehen: Was
@@ -271,6 +328,14 @@ export async function deleteAccount(password, { exists = accountExists } = {}) {
 	await leaveDevice({ server: false, keepOwner: true });
 }
 
+/** Anmeldung dieses Geräts beenden, Daten bleiben für den Upload nach der nächsten Anmeldung. */
+export async function endLogin() {
+	pb.authStore.clear();
+	// iPhone-App: auch die Mitteilungen des Servers enden hier (bei Apple abmelden, Schlüssel des Geräts verwerfen); das
+	// Abo am Server lässt sich ohne Anmeldung nicht löschen, zeigt aber so nichts Lesbares mehr
+	if (isNative()) await Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
+}
+
 /**
  * Anmeldung gilt nicht mehr (401 beim Auffrischen, 3.9 Punkt 5). `token` = Token beim Start der Anfrage: Hat sich die
  * Anmeldung seither geändert (neu angemeldet, Passwort hier geändert), bleibt alles, wie es ist. Sonst: abmelden, geplante
@@ -281,10 +346,7 @@ export async function deleteAccount(password, { exists = accountExists } = {}) {
 export async function onAuthLost(token, { exists = accountExists } = {}) {
 	if (reauthRunning() || deleting || pb.authStore.token !== token) return 'skip';
 	const uid = pb.authStore.record?.id;
-	pb.authStore.clear();
-	// iPhone-App: auch die Mitteilungen des Servers enden hier (bei Apple abmelden, Schlüssel des Geräts verwerfen); das
-	// Abo am Server lässt sich ohne Anmeldung nicht löschen, zeigt aber so nichts Lesbares mehr
-	if (isNative()) await Promise.all([cancelAllLocal(), dropRemote()]).catch(() => {});
+	await endLogin();
 	if (!uid || (await exists(uid)) !== false) return 'expired';
 	await leaveDevice({ server: false, keepOwner: true });
 	return 'deleted';

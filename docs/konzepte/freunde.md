@@ -35,7 +35,7 @@ Stand 4. 12. 2026. Paketreihenfolge: #29 Plan aktualisieren → Redesign R1–R8
    - Mail-Reset und E-Mail-Wechsel kommen später, sobald SMTP gesetzt ist (optional).
 6. **E2E Stufe 1 muss vor der ersten Einladung fertig sein** (`freunde-e2e.md`): `coach`, `profile`, `body_log`, `ex_notes` und `tips` werden nur verschlüsselt am Server gespeichert. Für neue Konten gilt das zwingend, für das Bestandskonto ist es optional. Stufe 2 (Einheiten-Puls, Schulterwert, Notiz) folgt später.
 7. **Einladen bleibt gesperrt, bis die Betreiberangaben gesetzt sind** (Name, Kontakt, Ort als Umgebungswerte). Alles andere läuft sofort. Die Werte setzt der ausrollende Agent über den Hostinger-Connector, wenn er sie dort findet; sonst ist es eine optionale Nutzerhandlung.
-8. **Umfang:** PR-Schnitte F0–F8 (F5 entfällt als Nummer, dort liegen die E2E-Schnitte F-E0–F-E5 aus `freunde-e2e.md`). Später optional F9 Mail und F-E6. Die Einladung (F8) wird als letzter Schnitt freigeschaltet.
+8. **Umfang:** PR-Schnitte F0–F8 (F5 entfällt als Nummer, dort liegen die E2E-Schnitte F-E0–F-E5 aus `freunde-e2e.md`). F9 Mail kam am 1. 1. 2027 dazu, F-E6 später optional. Die Einladung (F8) wird als letzter Schnitt freigeschaltet.
 
 ---
 
@@ -68,7 +68,6 @@ Stand 4. 12. 2026. Paketreihenfolge: #29 Plan aktualisieren → Redesign R1–R8
 - Offene Selbstregistrierung
 - OAuth, OTP, MFA
 - Avatar-Upload (`avatar` bleibt ungenutzt)
-- Mail-Abläufe ohne SMTP (F9, optional später)
 - QR-Code für Einladungen (später, eigene gepinnte Abhängigkeit, G)
 - E2E Stufe 2 (F-E6, später)
 - TestFlight für Freunde (optional später; Freunde nutzen die Web-App bzw. PWA)
@@ -162,10 +161,10 @@ Einstellungen → Konto → Anmeldung → „Passwort ändern“ (Unterseite, nu
    - Vorher wird die Outbox hochgeladen (`flush`), damit ein anderes Gerät nichts verliert, das hier wartet. Auf anderen Geräten bleibt Wartendes in deren Outbox und geht nach der neuen Anmeldung hoch: Bei 401 behält das Gerät `tl-*`, solange das Konto noch existiert (3.9 „Andere Geräte“).
 4. Fehler: altes Passwort falsch (Feldfehler), zu kurz.
 
-### 3.5 Passwort vergessen (ohne SMTP)
+### 3.5 Passwort vergessen
 
 **Weg ohne Mail** (Vorgabe, G)
-1. Login → „Passwort vergessen?“ → Sheet: „Frag die Person, die dich eingeladen hat, nach einem Code zum Zurücksetzen.“ Felder: E-Mail, Reset-Code, neues Passwort.
+1. Login → „Passwort vergessen?“ → „Ich habe schon einen Code“ (die einladende Person erzeugt ihn). Felder: E-Mail, Reset-Code, neues Passwort.
 2. **Der Betreiber erzeugt den Code** in Konto → Freunde → angenommene Einladung → „Code zum Zurücksetzen“.
    - Erlaubt nur bei `can_reset` und nur für Konten, die er selbst eingeladen hat.
    - Der Code hat dasselbe Format wie der Einladungscode, gilt **30 min** und einmal. Gespeichert wird er in `invites` mit `kind = reset` und `target`.
@@ -178,10 +177,11 @@ Einstellungen → Konto → Anmeldung → „Passwort ändern“ (Unterseite, nu
 4. **Grenze:** Der Betreiber kann damit fremde Konten übernehmen. Das kann er heute schon über das Dashboard. Gesundheitsangaben bleiben durch E2E geschützt (Passphrase ≠ Passwort, `freunde-e2e.md` 5.4). Die Datenschutzseite sagt es offen.
 5. **Rückfall:** Der Superuser setzt im Dashboard `/_/` ein Passwort. Die Passkeys des Kontos fallen dabei weg (seit 29. 12. 2026).
 
-**Mit SMTP (F9, optional, später):**
-- „Passwort vergessen“ zeigt zusätzlich den Mail-Weg: „Mail ist unterwegs“, verrät nicht, ob das Konto existiert; Link gilt 30 min (PB-Standard 1800 s, nachgeprüft); „Erneut senden“ nach 60 s.
-- Eigene Seite `/passwort-neu#token=` (deutsch) statt der englischen PB-Seite.
-- Dazu: deutsche Mail-Vorlagen, `appName`, `appURL`, E-Mail-Wechsel (`request-email-change`).
+**Mit Mail (F9, gebaut am 1. 1. 2027):**
+- Das Sheet beginnt mit der E-Mail und „Code schicken“; der Code hat dasselbe Format wie oben, gilt 30 min und geht über dieselbe Route `/api/account/reset`. „Ich habe schon einen Code“ führt direkt zur Eingabe (Code der einladenden Person oder App nach dem Blick ins Postfach neu geladen), „Kein Zugriff auf diese E-Mail?“ nennt die einladende Person und den Betreiber.
+- `POST /api/account/reset/mail { email }` verrät nie, ob es das Konto gibt: gleiche Antwort, gleiche Grenzen (5 je Adresse, 10 je IP, 100 insgesamt je Stunde, G), Suche und Versand erst nach der Antwort.
+- Code statt Link (G): Ein Link aus der Mail öffnet am iPhone Safari statt der installierten App. Eine Seite `/passwort-neu` entfällt; die Link-Routen von PocketBase (Passwort zurücksetzen, Adresse bestätigen) gibt es nur noch für Superuser.
+- Protokoll `../protokoll/2027-01-01-passwort-per-mail.md`. E-Mail ändern ebenfalls mit Code (`/api/account/email`), Protokoll `../protokoll/2027-01-01-email-aendern.md`.
 
 ### 3.6 Einwilligung und Information im Onboarding
 
@@ -285,7 +285,7 @@ Einstellungen → Konto → Deine Daten → „Daten exportieren“, nur online.
 2. `GET /api/account/export` (angemeldet, Rate-Limit 3 je Stunde, G) liefert als Stream:
    ```
    { format: "trainingslog-export", v: 1, exported_at, policy,
-     account: { id, email, name, created, notify, goal_log, phase_log, plates, load_steps, onboarding,
+     account: { id, email, name, created, notify, goal_log, phase_log, plates, load_steps, lift_goals, onboarding,
                 profile, body_log, coach, tips, ex_notes,            // Klartext, falls nicht E2E
                 crypt?, enc_*? },                                     // Bestandskonto mit E2E bzw. neue Konten
      consent_log: [...], sessions: [{ ..., set_logs: [...], cardio_logs: [...] }],
@@ -430,7 +430,8 @@ Hooks:
 | Login (`authWithPassword`) | PocketBase-Einstellung, Regel `*:auth` | 5 je 60 s und IP (G) |
 | `invite/check`, `invite/redeem`, `account/reset` | eigener Limiter im Speicher (Mechanik wie `hrimport.go:612ff`) | abgewiesene 10 je 10 min und IP; global 100 abgewiesene je Stunde; `account/reset` zusätzlich 5 Fehlversuche je gefundener E-Mail |
 | `account/exists` | eigener Limiter | 30 je 10 min und IP (G) |
-| `account/delete` | eigener Limiter | 5 Fehlversuche je Konto und 10 min |
+| `account/delete` | eigener Limiter | 5 Fehlversuche je Konto und 10 min, gemeinsam mit `account/email` |
+| `account/email` | eigener Limiter | 5 Codes je Konto und Stunde, 5 Versuche je Code |
 | `invite` (erzeugen) | eigener Limiter | 10 je Stunde und Konto |
 | `account/export` | eigener Limiter | 3 je Stunde und Konto |
 
@@ -502,7 +503,7 @@ Ein Neustart setzt die Limiter im Speicher zurück. Das ist hinnehmbar, weil Cod
 
 | Bildschirm | Ort | Inhalt |
 |---|---|---|
-| Konto (Unterseite, mit TabBar, Anker `#konto`) | Einstellungen → Konto | **Anmeldung:** E-Mail (nur Anzeige; „Ändern“ erst mit Mail, F9; bis dahin „Wende dich an den Betreiber“), Passwort ändern · **Freunde:** „Freund einladen“ mit „n Einladungen frei“, Liste „Deine Einladungen“ (nur mit Kontingent > 0 sichtbar) · **Sicherheit:** Ende-zu-Ende-Verschlüsselung (`freunde-e2e.md` 7) · **Datenschutz:** Schalter „Gesundheitsangaben (Einwilligung)“, Link Datenschutzerklärung, „Daten exportieren“ · **Abmelden** · **Gefahrenzone:** Konto löschen |
+| Konto (Unterseite, mit TabBar, Anker `#konto`) | Einstellungen → Konto | **Anmeldung:** E-Mail (seit 1. 1. 2027 selbst ändern, F9), Passwort ändern · **Freunde:** „Freund einladen“ mit „n Einladungen frei“, Liste „Deine Einladungen“ (nur mit Kontingent > 0 sichtbar) · **Sicherheit:** Ende-zu-Ende-Verschlüsselung (`freunde-e2e.md` 7) · **Datenschutz:** Schalter „Gesundheitsangaben (Einwilligung)“, Link Datenschutzerklärung, „Daten exportieren“ · **Abmelden** · **Gefahrenzone:** Konto löschen |
 | Freund einladen | Unterseite | 3.1 |
 | Registrieren | `/registrieren` (öffentlich, ohne TabBar) | 3.2, zwei Schritte (Code, Formular) |
 | Passwort ändern | Unterseite | 3.4 |
@@ -621,7 +622,7 @@ Die Checkliste liegt als `docs/datenschutz/checkliste.md` (Vorlage, ohne Persone
 | D9 | Policy-Änderung | erneut fragen, kein Server-Block | alte Clients und Outbox laufen weiter (G) |
 | D10 | Bestandskonto | einmal fragen, nichts sperren | alte App des Betreibers (CLAUDE.md „Alte Clients“) |
 | D11 | Passwort vergessen ohne SMTP | Reset-Code vom Betreiber in der App, sonst Dashboard | ohne Secret funktionsfähig; E2E schützt Gesundheitsangaben (G) |
-| D12 | Mail-Abläufe | F9, optional, sobald SMTP gesetzt ist | braucht Secret (Nutzerhandlung) |
+| D12 | Mail-Abläufe | F9, gebaut am 1. 1. 2027 | SMTP ist seit 14. 12. 2026 eingetragen |
 | D13 | Passwortlänge | mindestens 10 | Musterbuch; per Migration im Schema (G) |
 | D14 | `authAlert` | aus | englische „Acme“-Mails, sobald SMTP aktiv wird |
 | D15 | Login-Rate-Limit | PB-Regel `*:auth` 5/60 s, keine weiteren PB-Standardregeln; `trustedProxy` X-Forwarded-For (rechter Wert) | Standardregeln würden Outbox bremsen; ohne echte IP wäre jedes Limit global (G) |
@@ -665,7 +666,7 @@ Jeder Schnitt wird vor dem Commit geprüft mit `go test ./...` (bei Backend), `n
 | **F6 Einwilligung im Onboarding** | Bildschirm 5b (B), „Deine Daten“ nur ohne A (Bestandskonto freiwillig, Dashboard-Konto Pflicht), Policy-Änderung, Widerruf B (Schalter, `B_DERIVED_KEYS`, Rückgängig), Strip vor Upload mit frischem Server-Stand, Sperre der Einschränkungs-Karte ohne B, Outbox/`userField` halten ohne A an, **Server-Sperre ohne A**, `onboarding.consent` nicht mehr schreiben | Unit `consent.test.js` (Zustände, Policy-Vergleich, Strip vor Upload, veralteter `tl-consent`, Bestandskonto „Nicht jetzt“ behält Einschränkungen, Stand unbekannt → kein Upload, `B_DERIVED_KEYS`); Go `consent_test.go` (Dashboard-Konto ohne A → 403, mit A frei); E2E `willkommen.spec.js` erweitert (neues Konto ohne B überspringt „Gesundheit“, mit B zeigt sie; Bestandskonto einmal, ohne Sperre; `u3` sieht Pflichtbildschirm, Outbox wartet), `coach.spec.js` (Karte gesperrt mit Grund, Widerruf setzt `restrictions: []` und Rückgängig, Bestandskonto mit „Nicht jetzt“ unverändert) | hängt an Einfach E7; Wechselwirkung mit `legacy_open` beim Bestandskonto (dort keine Sperre) |
 | **F7 Reset-Code** | Route `invite/reset`, `account/reset`; Sheet „Passwort vergessen?“ am Login; Liste der Eingeladenen mit „Code zum Zurücksetzen“ | Go `reset_test.go`; E2E `passwort.spec.js` (Code erzeugen als `u1`, als `u2` zurücksetzen, altes Token ungültig, falscher Code, abgelaufen) | Missbrauch durch Einladende → nur `can_reset` (Vorgabe nur Bestandskonto) |
 | **F8 Einladung und Registrierung (Freischaltung)** | Routen `invite`, `invite/list`, `revoke`, `check`, `redeem` (globaler Deckel); Seiten „Freund einladen“, `/registrieren` (Fragment-Code sofort per `replaceState` entfernt, Entwurf in `sessionStorage` ohne Passwort, D24-Prüfung vor `redeem`), Login-Zeilen; Sperre bis `operator_ok` | Go `invite_test.go`; E2E `einladung.spec.js` (Code erzeugen, kopieren; `/registrieren#code=` vorbelegt, danach enthält `location.hash` keinen Code; Fehlerfälle; Registrierung → angemeldet → `/willkommen`; Kontingent erschöpft; `operator_ok` false → Zeile gesperrt mit Grund); `ui.spec.js` | Wettlauf zweier gleichzeitiger `redeem` mit demselben Code (Transaktion, Go-Test); Fragment geht bei manchen Messengern verloren (dann Code abtippen) |
-| F9 Mail (optional, später) | SMTP-Secret, Vorlagen deutsch, `appName`/`appURL`, `/passwort-neu`, E-Mail ändern | Go mit Test-Mailer, E2E mit Mock | Nutzerhandlung; Zustellbarkeit |
+| F9 Mail (gebaut am 1. 1. 2027) | Passwort per Mail und E-Mail ändern, beide mit Code statt Link | Go mit Test-Mailer, E2E mit Mock | Nutzerhandlung; Zustellbarkeit |
 | F-E6 Stufe 2 (später) | `freunde-e2e.md` 10 | dort | dort |
 
 **Reihenfolge:** F0 und F1 parallel → F2 → F3 → F4 → F-E1–F-E5 (F-E0 mit F0) → F6 → F7 → **F8 zuletzt**. Erst F8 öffnet die Tür. Bis dahin ändert sich für das Bestandskonto nur Sichtbares: Konto-Bereich, Datenschutzseite, einmal Einwilligung, Export, Löschen.
@@ -696,7 +697,7 @@ Jeder Schnitt wird vor dem Commit geprüft mit `go test ./...` (bei Backend), `n
    - Ohne sie bleibt nur „Freund einladen“ gesperrt.
    - `TL_HOST_BACKUP_DAYS` und `TL_CODE_PEPPER` brauchen keine Nutzerhandlung: Ersteres ermittelt der Agent, sonst „Angaben folgen“; Letzteres erzeugt der Server selbst.
    - Das Veröffentlichen von Name und Ort ist eine Folge der Empfehlung D20.
-2. **SMTP-Secret** (F9): nur für Mail-Reset und E-Mail-Wechsel. Ohne SMTP: Reset-Code bzw. Dashboard.
+2. **SMTP-Secret** (F9): nur für Mail-Reset und E-Mail-Wechsel. Seit 14. 12. 2026 eingetragen. Ohne SMTP: Reset-Code bzw. Dashboard.
 3. **AV-Vertrag mit dem Hoster** annehmen bzw. ablegen (Art. 28 [Q19]). Ob der Standardvertrag reicht → mit Fachperson klären.
 4. **Einladung erzeugen und weitergeben:** gewollte Handlung des Betreibers, kein Bauschritt.
 5. **TestFlight für Freunde** (App Store Connect): optional; ob externe Tester eine Beta-Prüfung brauchen, ist unbelegt.

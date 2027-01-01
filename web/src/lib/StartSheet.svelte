@@ -3,7 +3,8 @@
 	„Einheit starten“ und über `/?starten` (Leerzustände im Verlauf, START_SHEET_HREF). Liste der Routinen („ca. 70 min ·
 	Mo, Fr“), je Zeile rechts „Starten“; ein Tipp startet sofort. Darunter „Ohne Routine starten“ (leere Einheit, geht ohne
 	Netz). Zeilen sind Listenknöpfe, keine Primärfläche (Ebene 1, ersterblick). Läuft schon eine Einheit: oben „Läuft: …“
-	mit Outline „Fortsetzen“, alle Zeilen gesperrt mit LIVE_BLOCKED (auch im Namen).
+	mit Outline „Fortsetzen“, alle Zeilen gesperrt mit LIVE_BLOCKED (auch im Namen). Ganz unten der „Intervall-Timer“
+	(1. 1. 2027): ein Werkzeug, keine Einheit, deshalb nie gesperrt.
 -->
 <script>
 	import Dots from './Dots.svelte';
@@ -15,6 +16,8 @@
 	import { routineDays } from './schedule.js';
 	import { approxMin } from './format.js';
 	import Play from '@lucide/svelte/icons/play';
+	import Timer from '@lucide/svelte/icons/timer';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 
 	/** list: Routinen (wie auf Start), minutes(r) → geschätzte Minuten; onstart(r), onfree() starten und schließen. */
@@ -66,6 +69,11 @@
 			</li>
 		</ul>
 		{#if running}<p class="ss-blocked mute" role="note">{LIVE_BLOCKED}.</p>{/if}
+		<a class="ss-row ss-tool" href="/intervall?von=start" onclick={() => onclose?.()} data-testid="start-interval">
+			<span class="ss-ico" aria-hidden="true"><Timer /></span>
+			<span class="ss-tx"><b>Intervall-Timer</b><small>Nur ein Timer, keine Einheit</small></span>
+			<ChevronRight class="ss-chev" aria-hidden="true" />
+		</a>
 	</div>
 </BottomSheet>
 
@@ -88,5 +96,7 @@
 	.ss-ico :global(svg) { width: 20px; height: 20px; }
 	.ss-go { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--primary-ink); font-size: var(--fs-base); font-weight: 600; }
 	.ss-go :global(svg) { width: 16px; height: 16px; }
+	.ss-tool { border-top: 1px solid var(--border); text-decoration: none; }
+	.ss-tool :global(.ss-chev) { width: 20px; height: 20px; flex: none; color: var(--muted-foreground); }
 	.ss-blocked { margin: 0; font-size: var(--fs-md); }
 </style>
