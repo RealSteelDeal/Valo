@@ -1,5 +1,6 @@
 import { test, expect, devices } from '@playwright/test';
 import { mockApi, login, endTraining, saveSession, startRoutine, openPart } from '../helpers/mock-api.js';
+import { dateIn } from '../helpers/clock.js';
 import { openSetting, settingRow } from '../helpers/settings.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -63,7 +64,7 @@ const calls = (page, name) => page.evaluate((n) => window.__tlCalls.filter((c) =
 test('Einstellungen: Gurt koppeln, Ausdauer-Puls aus Alter und Ruhepuls', async ({ page }) => {
 	await fakeBelt(page);
 	const db = await mockApi(page);
-	db.user.profile = { sex: 'm', birth_year: new Date().getFullYear() - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
+	db.user.profile = { sex: 'm', birth_year: Number(dateIn().slice(0, 4)) - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
 	await login(page);
 	await page.goto('/einstellungen');
 	await expect(settingRow(page, 'puls').locator('[data-value]')).toHaveText('Aus');
@@ -100,7 +101,7 @@ test('Browser ohne App: kein Pulsgurt-Bereich, Ausdauer-Puls trotzdem berechnet'
 test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardio-Teil vorbelegt', async ({ page }) => {
 	await fakeBelt(page, { paired: true });
 	const db = await mockApi(page);
-	db.user.profile = { sex: 'm', birth_year: new Date().getFullYear() - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
+	db.user.profile = { sex: 'm', birth_year: Number(dateIn().slice(0, 4)) - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
 	await login(page);
 	await startRoutine(page);
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
@@ -139,7 +140,7 @@ test('Einheit: Live-Puls, Aufzeichnung über die ganze Einheit, Ø-Puls je Cardi
 test('Speicher voll beim Speichern: Puls zeichnet weiter auf, gestoppt erst nach dem Ablegen', async ({ page }) => {
 	await fakeBelt(page, { paired: true });
 	const db = await mockApi(page);
-	db.user.profile = { sex: 'm', birth_year: new Date().getFullYear() - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
+	db.user.profile = { sex: 'm', birth_year: Number(dateIn().slice(0, 4)) - 40, weight_kg: 90 }; // 40 Jahre, auch im nächsten Jahr
 	await login(page);
 	await startRoutine(page);
 	await expect(page.locator('.bar .hrv')).toHaveText('120');
