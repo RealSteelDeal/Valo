@@ -19,7 +19,7 @@ export default defineConfig({
 	resolve: { alias: { $lib: fileURLToPath(new URL('./src/lib', import.meta.url)) } },
 	// Vite 8 verkleinert Stile mit Lightning CSS und schreibt sie für die Zielbrowser um. Mit der Vorgabe
 	// (Safari 16.4) würde aus `max-width` die Bereichs-Schreibweise und `-webkit-appearance` fiele weg:
-	// die iPhone-App läuft ab iOS 15. Farben (oklch) bleiben, wie sie in den Tokens stehen.
+	// die Web-App läuft ab iOS 15 (die iPhone-App ab 16). Farben (oklch) bleiben, wie sie in den Tokens stehen.
 	build: {
 		cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari15', 'ios15'],
 		// Symbole, die mehrere Seiten brauchen, in eine Datei statt je Symbol eine (1. 1. 2027): gepackt 25 kB weniger

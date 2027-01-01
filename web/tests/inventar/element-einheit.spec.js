@@ -4,7 +4,7 @@
 // Start: npx playwright test -c playwright.element.config.js tests/inventar/element-einheit.spec.js --project=iphone12 --reporter=line
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetSessions, startRoutine, goToStep } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, moreAction, openPart, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 const OUT = 'build-stats/element/einheit';
 const T0 = new Date('2026-12-14T15:55:00Z'); // Mo 16:55 Wien
@@ -240,7 +240,7 @@ async function explore(page, ctx) {
 					if (again) await page.locator(`[data-inv="${again.idx}"]`).click({ timeout: 2500 });
 					await page.waitForTimeout(450);
 				};
-				await explore(page, { screen: kind, state, scope: 'dialog', deny: [...deny, /Ja, verwerfen|Ja, beenden/], reopen: reopenThis, max: 30, depth: depth + 1 });
+				await explore(page, { screen: kind, state, scope: 'dialog', deny: [...deny, /\|(Zum Start|Einheit beenden|Einheit verwerfen|Trotzdem speichern)/], reopen: reopenThis, max: 30, depth: depth + 1 });
 			}
 			await closeDialogs(page);
 			if (scope === 'dialog' && ctx.reopen) await ctx.reopen().catch(() => {});
@@ -258,17 +258,19 @@ async function begin(page, preset) {
 	return db;
 }
 const onStep = (page, text) => async () => {
+	if (!/\/einheit/.test(page.url())) { await page.goto('/einheit'); await page.locator('section.step').waitFor(); }
 	if (await page.locator('section.step :is(h2, h3)', { hasText: text }).count()) return;
 	await closeDialogs(page);
 	await goToStep(page, text);
 };
+const openEnd = async (page) => { await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click(); await page.getByRole('dialog').waitFor(); await page.waitForTimeout(300); };
 const flush = (tag) => {
 	const out = {};
 	for (const [k, v] of Object.entries(REG)) out[k] = { states: [...v.states], els: [...v.els.values()], texts: [...v.texts.values()], taps: v.taps };
 	writeFileSync(`${dir()}/register-${tag}.json`, JSON.stringify(out, null, 1));
 	for (const k of Object.keys(REG)) delete REG[k];
 };
-const STD_DENY = [/Ja, verwerfen|Ja, beenden/, /^a\|Zur Startseite/, /Alternative für|Alternative wählen|Andere Übung wählen/];
+const STD_DENY = [/\|(Zum Start|Einheit beenden|Einheit verwerfen|Trotzdem speichern)/, /^a\|Zur Startseite/, /Alternative für|Alternative wählen|Andere Übung wählen/];
 test.describe.configure({ mode: 'parallel' });
 
 test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung', async ({ page }) => {
@@ -305,20 +307,10 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 	await page.waitForTimeout(400);
 	await stateShot(page, 'einheit', 'uebergangspause');
 	await explore(page, { screen: 'einheit', state: 'uebergangspause', deny: [...STD_DENY, /Vorheriger Schritt/], max: 6 });
-	// 4 Schulter-Vorbereitung: erst weglassen (geht nur vor dem ersten Haken), dann doch machen und erkunden
+	// 4 Schulter-Vorbereitung (am Krafttag nicht weglassbar; „Heute weggelassen.“ steht in Teil E)
 	await closeDialogs(page);
 	await onStep(page, 'Schulter')();
 	await stateShot(page, 'einheit', 'vorbereitung');
-	const wl = page.locator('.skip button', { hasText: 'Weglassen' });
-	if (await wl.count()) {
-		await wl.click(); await page.waitForTimeout(300);
-		await stateShot(page, 'einheit', 'vorbereitung-weggelassen');
-		const dm = page.locator('.skip button', { hasText: 'Doch machen' });
-		const e = reg('einheit');
-		for (const [k, v] of e.els) if (/Weglassen$/.test(k)) { v.tapped = true; v.results.push('Block weggelassen, Warnung erscheint, Knopf wird „Doch machen“'); }
-		await shot(page, 'einheit--vorbereitung--01-weglassen');
-		if (await dm.count()) { await dm.click(); await page.waitForTimeout(300); for (const [k, v] of e.els) if (/Doch machen$/.test(k)) { v.tapped = true; v.results.push('zurück zum offenen Block'); } await shot(page, 'einheit--vorbereitung-weggelassen--02-doch-machen'); }
-	}
 	await explore(page, { screen: 'einheit', state: 'vorbereitung', ensure: onStep(page, 'Schulter'), deny: [...STD_DENY, /nächster Schritt|Vorheriger Schritt/, /^button\|Danach|^button\|Noch offen/] });
 	// 5 Supersatz A (Beinpresse/Latzug) mit Steigerung
 	await closeDialogs(page);
@@ -387,19 +379,13 @@ test('A Krafttag mit Verlauf: alle Schritte, Sheets, Abschluss, Zusammenfassung'
 	const toEnd = async () => {
 		await closeDialogs(page);
 		if (await page.locator('.fin').count()) return;
-		await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click();
-		await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click();
-		await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
+		await onStep(page, 'Hyperextension')();
+		await endTraining(page);
 	};
-	// Steuerung → Beenden-Frage als Zustand
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.waitForTimeout(400);
-	await stateShot(page, 'steuerung', 'menu', 'dialog');
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.waitForTimeout(300);
+	// Sheet hinter ✕ als Zustand
+	await openEnd(page);
 	await stateShot(page, 'steuerung', 'beenden-frage', 'dialog');
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 	await stateShot(page, 'abschluss', 'leer');
 	const openAll = async () => { await toEnd(); for (const d of await page.locator('.fin details:not([open]) > summary').all()) await d.click().catch(() => {}); await page.waitForTimeout(300); };
@@ -459,11 +445,11 @@ test('B Sondertag: Langhantel, Kurzhantel, Gegengewicht, Eigengewicht, Zeit, Deh
 	// Tauschen (Picker) eigens: Kurzhantel, noch ohne Satz
 	await closeDialogs(page);
 	await onStep(page, 'Kurzhantel')().catch(() => {});
-	const alt = page.getByRole('button', { name: /^Alternative für Bankdrücken \(Kurzhantel/ }).first();
-	if (await alt.count()) {
-		await alt.click(); await page.waitForTimeout(600);
+	{
+		const swap = async () => { await moreAction(page, 'Bankdrücken (Kurzhanteln)', /^Alternative für/); await page.waitForTimeout(600); };
+		await swap();
 		await stateShot(page, 'tauschen', 'offen', 'dialog');
-		const reopen = async () => { if (!(await page.getByRole('dialog').count())) { await onStep(page, 'Kurzhantel')().catch(() => {}); await page.getByRole('button', { name: /^Alternative für Bankdrücken \(Kurzhantel/ }).first().click(); await page.waitForTimeout(600); } };
+		const reopen = async () => { if (!(await page.getByRole('dialog').count())) { await onStep(page, 'Kurzhantel')().catch(() => {}); await swap(); } };
 		await explore(page, { screen: 'tauschen', state: 'offen', scope: 'dialog', reopen, deny: [/Brustpresse|Bankdrücken|Liegestütz|Flys|Fliegende|Butterfly|Dips|Schräg|Push|Kabel|Maschine|Kurzhantel|Langhantel|Übernehmen|Statt/], max: 25 });
 		await reopen();
 		const s1 = page.getByRole('dialog').getByRole('searchbox').first();
@@ -479,15 +465,15 @@ test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzei
 	test.setTimeout(900_000);
 	await begin(page, emptyPreset());
 	// Zeitbudget auf Start
-	const wz = page.getByRole('button', { name: 'Wenig Zeit?', exact: true }).first();
+	const wz = page.getByRole('button', { name: /^Kürzer: / }).first();
 	await wz.waitFor({ timeout: 8000 }).catch(() => {});
 	await stateShot(page, 'start', 'neu');
 	if (await wz.count()) {
 		await wz.click(); await page.waitForTimeout(500);
 		await stateShot(page, 'zeitbudget', 'offen', 'dialog');
-		await explore(page, { screen: 'zeitbudget', state: 'offen', scope: 'dialog', reopen: async () => { if (!(await page.getByRole('dialog').count())) { await page.getByRole('button', { name: 'Wenig Zeit?', exact: true }).first().click(); await page.waitForTimeout(500); } }, deny: [/starten/i], max: 25 });
+		await explore(page, { screen: 'zeitbudget', state: 'offen', scope: 'dialog', reopen: async () => { if (!(await page.getByRole('dialog').count())) { await page.getByRole('button', { name: /^Kürzer: / }).first().click(); await page.waitForTimeout(500); } }, deny: [/starten/i], max: 25 });
 		await closeDialogs(page);
-		await page.getByRole('button', { name: 'Wenig Zeit?', exact: true }).first().click(); await page.waitForTimeout(500);
+		await page.getByRole('button', { name: /^Kürzer: / }).first().click(); await page.waitForTimeout(500);
 		await page.getByRole('dialog').getByRole('radio').first().click().catch(() => {});
 		await page.getByRole('dialog').getByRole('button', { name: /starten/i }).first().click();
 		await page.waitForURL(/einheit/);
@@ -506,17 +492,18 @@ test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzei
 	await stateShot(page, 'uebersicht-sheet', 'gekuerzt', 'dialog');
 	await closeDialogs(page);
 	// Verwerfen
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen' }).click();
-	await page.waitForTimeout(300);
+	await openEnd(page);
+	const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+	if (!(await ask.count())) await page.getByRole('dialog', { name: 'Einheit beenden?' }).getByRole('button', { name: 'Einheit verwerfen' }).click();
+	await ask.waitFor();
 	await stateShot(page, 'steuerung', 'verwerfen-frage', 'dialog');
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, verwerfen' }).click();
+	await ask.getByRole('button', { name: 'Einheit verwerfen', exact: true }).click();
 	await page.waitForURL(/\/$/);
 	await page.waitForTimeout(600);
-	await shot(page, 'steuerung--verwerfen-frage--99-ja-verwerfen-ergebnis');
-	{ const x = reg('steuerung'); for (const [k, v] of x.els) if (/Ja, verwerfen/.test(k)) { v.tapped = true; v.results.push(`Seite → / (${(await page.locator('body').innerText()).includes('Rückgängig') ? 'mit' : 'ohne'} Rückgängig)`); } }
+	await shot(page, 'steuerung--verwerfen-frage--99-verwerfen-ergebnis');
+	{ const x = reg('steuerung'); for (const [k, v] of x.els) if (/Einheit verwerfen/.test(k)) { v.tapped = true; v.results.push(`Seite → / (${(await page.locator('body').innerText()).includes('Rückgängig') ? 'mit' : 'ohne'} Rückgängig)`); } }
 	// Ausdauertag mit Überzeit
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await page.waitForURL(/einheit/);
 	await page.locator('section.step').waitFor();
 	await stateShot(page, 'einheit', 'ausdauertag-aufwaermen-ohne-geraet');
@@ -529,14 +516,10 @@ test('C Neues Konto ohne Verlauf: Zeitbudget, gekürzt, Ausdauertag mit Überzei
 	await stateShot(page, 'einheit', 'ausdauer-ueberzeit-letzter');
 	await explore(page, { screen: 'einheit', state: 'ausdauer-ueberzeit-letzter', deny: [...STD_DENY, /Vorheriger Schritt/, /^button\|Danach|^button\|Noch offen/, /Erledigt|Weiteres Gerät|Anpassen|^button\|[+−]\d/], max: 8 });
 	await closeDialogs(page);
-	// Beenden über „Beenden“ unten (zurück zum letzten Schritt, falls die Übersicht weggesprungen ist)
 	await onStep(page, 'Ausdauer')().catch(() => {});
-	const be = page.locator('.stepnav .endbtn');
-	if (await be.count()) { await be.click(); await page.waitForTimeout(300); await stateShot(page, 'steuerung', 'beenden-frage-unten', 'dialog'); await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click(); }
-	else { await page.getByRole('button', { name: /Steuerung öffnen/ }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click(); }
-	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
+	await endTraining(page);
 	await stateShot(page, 'abschluss', 'ausdauer-ueberzeit');
-	const toEnd = async () => { if (await page.locator('.fin').count()) return; await closeDialogs(page); await page.getByRole('button', { name: /Steuerung öffnen/ }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click(); await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor(); };
+	const toEnd = async () => { if (await page.locator('.fin').count()) return; await closeDialogs(page); await onStep(page, 'Ausdauer')(); await endTraining(page); };
 	await explore(page, { screen: 'abschluss', state: 'ausdauer-ueberzeit', ensure: toEnd, deny: [/^button\|Speichern$/, ...STD_DENY], max: 50 });
 	await toEnd();
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
@@ -586,11 +569,10 @@ test('D Gezielte Nachprüfungen (Bereich, Überzeit-Zeile, Kürzung, Weglassen n
 	await onStep(page, 'Dehn')();
 	for (const b of await page.locator('section.step button.chk').all()) await b.click();
 	await page.waitForTimeout(300);
-	out.weglassenNachAbhaken = await page.locator('.skip button', { hasText: 'Weglassen' }).count();
 	await shot(page, 'pruefung--dehnen-abgehakt');
 	await closeDialogs(page);
 	await onStep(page, 'Dehn')();
-	if (out.weglassenNachAbhaken) { await page.locator('.skip button', { hasText: 'Weglassen' }).click(); await page.waitForTimeout(300); await shot(page, 'pruefung--dehnen-abgehakt-weggelassen'); out.nachWeglassen = (await page.locator('section.step').innerText()).replace(/\s+/g, ' ').slice(0, 300); }
+	out.weglassenNachAbhaken = await blockSkippable(page);
 	// (e) aria-live der Pause
 	out.pauseAriaLive = await page.evaluate(() => document.querySelector('.rest .num')?.getAttribute('aria-live'));
 	writeFileSync(`${dir()}/pruefung-D1.json`, JSON.stringify(out, null, 1));
@@ -601,19 +583,21 @@ test('E Gezielt: Ausdauer-Minuten −5 im Abschluss, Überzeit-Zeile', async ({ 
 	test.skip(test.info().project.name !== 'iphone12');
 	await begin(page, emptyPreset());
 	const out = {};
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await page.waitForURL(/einheit/);
+	await onStep(page, 'Schulter')();
+	await skipBlock(page);
+	await stateShot(page, 'einheit', 'vorbereitung-weggelassen');
+	await page.getByRole('button', { name: /^Doch machen/ }).first().click();
+	await page.waitForTimeout(300);
+	await shot(page, 'einheit--vorbereitung-weggelassen--02-doch-machen');
 	await onStep(page, 'Ausdauer')();
 	await page.locator('section.step').getByRole('button', { name: /^Start$/ }).first().click();
 	await page.clock.runFor(2700_000 + 30_000);
 	out.overline = await page.evaluate(() => { const e = document.querySelector('.overline'); return e ? { deco: getComputedStyle(e).textDecorationLine, text: e.textContent } : null; });
 	await shot(page, 'pruefung--ueberzeit-zeile');
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click();
-	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
-	const det = page.locator('.fin details.part').filter({ hasText: 'Ausdauer' }).first();
-	if (!(await det.evaluate((d) => d.open))) await det.locator('summary').click();
+	await endTraining(page);
+	const det = await openPart(page, 'Ausdauer');
 	await page.getByRole('textbox', { name: 'Ausdauer-Minuten' }).fill('-5');
 	await page.getByRole('textbox', { name: 'Ausdauer-Minuten' }).blur();
 	await page.waitForTimeout(300);
@@ -654,10 +638,10 @@ test('F Dunkel und 360 px: Kernzustände', async ({ page }) => {
 	await page.locator('section.step').getByRole('button', { name: /^Start$/ }).first().click();
 	await page.clock.runFor(28 * 60_000 + 20_000);
 	qs.ueberzeit = await both('ausdauer-ueberzeit');
-	await page.getByRole('button', { name: /Steuerung öffnen/ }).click(); await page.waitForTimeout(300);
-	qs.steuerung = await both('steuerung');
-	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden' }).click();
-	await page.getByRole('dialog').getByRole('button', { name: 'Ja, beenden' }).click();
+	await onStep(page, 'Beinpresse')();
+	await openEnd(page);
+	qs.beenden = await both('beenden');
+	await page.getByRole('dialog').getByRole('button', { name: 'Einheit beenden', exact: true }).click();
 	await page.getByRole('heading', { name: 'Einheit abschließen' }).waitFor();
 	qs.abschluss = await both('abschluss');
 	await page.getByRole('button', { name: 'Speichern', exact: true }).click();

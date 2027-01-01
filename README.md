@@ -125,13 +125,13 @@ Einmalig einrichten, in dieser Reihenfolge (jede Stelle nur einmal anfassen; die
 
 **E. Bauen und installieren**
 
-11. **Bauen:** Actions → „iPhone-App“ → Run workflow auf `main`. Bricht der Lauf nach 15 Minuten ohne einen einzigen Schritt ab, war bei GitHub kein Mac-Rechner frei: noch einmal starten und als Mac-Rechner `macos-26-intel` wählen (eigener Vorrat, gleiches Xcode, langsamer). Scheitert der Lauf mit „No profiles for …“ oder an einer Fähigkeit, die Schritte 2 bis 4 prüfen und neu starten. Jeder Lauf legt im Apple-Konto ein Zertifikat „Apple Distribution“ und drei Profile „Valo CI …“ an und widerruft die des vorigen Laufs (Apple schickt dazu womöglich Mails; schon hochgeladene Builds bleiben). Nötig, weil Xcode den Umlaut im Kontonamen falsch in die Signatur schreibt und Apple den Upload sonst mit „Invalid Signature“ ablehnt.
+11. **Bauen:** Actions → „iPhone-App“ → Run workflow auf `main`. Bricht der Lauf nach 15 Minuten ohne einen einzigen Schritt ab, war bei GitHub kein Mac-Rechner frei: noch einmal starten. Seit Capacitor 9 (1. 1. 2027) baut nur noch `xcode-27` (Apple Silicon); die Intel-Rechner haben kein Xcode 27. Scheitert der Lauf mit „No profiles for …“ oder an einer Fähigkeit, die Schritte 2 bis 4 prüfen und neu starten. Jeder Lauf legt im Apple-Konto ein Zertifikat „Apple Distribution“ und drei Profile „Valo CI …“ an und widerruft die des vorigen Laufs (Apple schickt dazu womöglich Mails; schon hochgeladene Builds bleiben). Nötig, weil Xcode den Umlaut im Kontonamen falsch in die Signatur schreibt und Apple den Upload sonst mit „Invalid Signature“ ablehnt.
 12. **TestFlight:** Nach 10–30 min Verarbeitung erscheint der Build in App Store Connect → TestFlight; dort unter „Interne Tests“ eine Gruppe mit dir selbst anlegen und am iPhone über die TestFlight-App installieren.
 13. **Am iPhone:** anmelden, in den Einstellungen Mitteilungen einschalten und „Testmitteilung senden“, einen Passkey anlegen, das Widget „Valo heute“ auf den Home-Bildschirm legen. Prüfliste in [`docs/geraetetest.md`](docs/geraetetest.md), Teil 9.
 
 Ohne die Schritte 5, 9 und 10 läuft die App auch: Mitteilungen plant sie dann wie bisher selbst, Passkeys melden „noch nicht eingerichtet“. Ohne Schritt 4 scheitert dagegen der Bau, weil die Erweiterungen im Projekt liegen.
 
-Was der Upload voraussetzt und schon im Projekt liegt: die Datenschutz-Datei `web/ios/App/App/PrivacyInfo.xcprivacy` (Apple nimmt seit 1. 5. 2024 keinen Upload ohne Gründe für die genutzten Pflicht-APIs an), `ITSAppUsesNonExemptEncryption` = `false` (die App verschlüsselt nur über das System: HTTPS und Web Crypto mit AES-GCM, PBKDF2, HKDF; damit fragt App Store Connect nicht bei jedem Build nach; die Einordnung verantwortet der Kontoinhaber), Erlaubnis-Texte für Bluetooth, Health und Kamera, gebaut mit Xcode 26 (`macos-26`, Pflicht seit 28. 4. 2026).
+Was der Upload voraussetzt und schon im Projekt liegt: die Datenschutz-Datei `web/ios/App/App/PrivacyInfo.xcprivacy` (Apple nimmt seit 1. 5. 2024 keinen Upload ohne Gründe für die genutzten Pflicht-APIs an), `ITSAppUsesNonExemptEncryption` = `false` (die App verschlüsselt nur über das System: HTTPS und Web Crypto mit AES-GCM, PBKDF2, HKDF; damit fragt App Store Connect nicht bei jedem Build nach; die Einordnung verantwortet der Kontoinhaber), Erlaubnis-Texte für Bluetooth, Health und Kamera, gebaut mit Xcode 27 (Rechner `xcode-27`; Apple verlangt das iOS-27-SDK ab April 2027).
 
 Nur Builds aus TestFlight und dem App Store bekommen Mitteilungen vom Server; ein Entwicklungsbau direkt aus Xcode nutzt Apples Testumgebung und sollte Mitteilungen ausgeschaltet lassen.
 
@@ -141,7 +141,7 @@ Apple Health: Die App braucht dafür die HealthKit-Fähigkeit an der Bundle-ID. 
 
 **Native Funktionen (seit 25. 12. 2026): Passkeys, Widget „Valo heute“, Live-Aktivität, Studio-Erkennung.** Gebaut und im Simulator-Bau geprüft; am Gerät noch nicht (Liste in [`docs/geraetetest.md`](docs/geraetetest.md), Teil 9). Was sie im Apple-Konto und am Server brauchen, steht oben in den Schritten 2 bis 4, 9 und 10.
 
-Live-Aktivität und Widget brauchen iOS 16.2; die App selbst läuft weiter ab iOS 15 (die Schalter fehlen dort).
+Live-Aktivität und Widget brauchen iOS 16.2; die App selbst läuft ab iOS 16 (seit Capacitor 9, vorher iOS 15; unter 16.2 fehlen die Schalter). Die Web-App läuft weiter ab iOS 15.
 
 Jeder Lauf schreibt die Xcode-Version des Runners ins Protokoll (`xcodebuild -version`, keine feste Version, damit ein Update des Runner-Images den Bau nicht bricht) und prüft die reine Swift-Logik des Pulsgurts mit einem kleinen Prüfprogramm (`web/ios/checks/main.swift`, über `swiftc`, ohne Xcode-Test-Target).
 

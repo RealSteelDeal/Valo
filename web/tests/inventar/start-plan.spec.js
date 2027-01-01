@@ -36,7 +36,7 @@ test('abgemeldet: Fehler und Passwort vergessen', async ({ page }) => {
 test('Start: Sheets', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
-	await page.getByRole('button', { name: 'Wenig Zeit?', exact: true }).first().click().catch(() => {});
+	await page.getByRole('button', { name: /^Kürzer: / }).first().click();
 	await snap(page, 'start-wenig-zeit');
 	await esc(page);
 	await page.getByRole('button', { name: 'Schnellzugriff anpassen' }).click();
@@ -77,14 +77,13 @@ test('Plan: Sheets und Modi', async ({ page }) => {
 	await mockApi(page, { preset: presetRoutines() });
 	await login(page);
 	await page.goto('/plan');
-	await page.getByRole('button', { name: 'Ändern: Montag' }).click();
+	await page.getByRole('button', { name: /^Mo .*– Montag: / }).click();
 	await snap(page, 'plan-tag-sheet');
 	await esc(page);
-	await page.getByRole('radio', { name: /^Di Ruhe/ }).click();
-	await snap(page, 'plan-ruhetag-gewaehlt');
-	await page.locator('#plan-check summary, [data-plancheck] summary').first().click().catch(() => {});
-	await snap(page, 'plan-check-offen', true);
-	await page.getByRole('button', { name: 'Neue Routine' }).click();
+	await page.getByRole('button', { name: /– Dienstag: frei/ }).first().click();
+	await snap(page, 'plan-ruhetag-sheet');
+	await esc(page);
+	await page.getByRole('button', { name: 'Neue Routine', exact: true }).click();
 	await snap(page, 'plan-neue-routine');
 	await esc(page);
 	await page.getByRole('button', { name: 'Mehr zu Ganzkörper · Kraft' }).click();
@@ -104,16 +103,16 @@ test('Routine-Editor: Sheets', async ({ page }) => {
 	await page.getByText('Beinpresse').first().click();
 	await snap(page, 'routine-item-sheet');
 	await esc(page);
-	await page.getByText(/Gerät nach Wahl · 28/).click();
+	await page.getByRole('button', { name: /^Gerät nach Wahl · \d+ min/ }).last().click();
 	await snap(page, 'routine-cardio-sheet');
 	await esc(page);
 	await page.getByRole('button', { name: 'Übungen hinzufügen' }).first().click();
 	await snap(page, 'routine-picker');
 	await esc(page);
-	await page.getByRole('button', { name: /Block$/ }).last().click();
+	await page.getByRole('button', { name: 'Block hinzufügen', exact: true }).click();
 	await snap(page, 'routine-block-hinzu');
 	await esc(page);
-	await page.getByRole('button', { name: 'Sätze je Gruppe' }).click();
+	await page.getByRole('button', { name: 'Sätze je Muskelgruppe' }).click();
 	await snap(page, 'routine-saetze');
 	await esc(page);
 	await page.getByRole('button', { name: 'Mehr zur Routine' }).click();
@@ -130,7 +129,7 @@ test('Übungen und Aktualisieren', async ({ page }) => {
 	await page.getByRole('button', { name: 'Neu: eigene Übung anlegen' }).click();
 	await snap(page, 'uebungen-neu', true);
 	await esc(page);
-	await page.getByRole('button', { name: 'Beinpresse: Anleitung' }).click();
+	await page.getByRole('button', { name: 'Beinpresse: Anleitung' }).first().click();
 	await snap(page, 'uebungen-hilfe', true);
 	await esc(page);
 	await page.fill('input[type=search]', 'xyz');

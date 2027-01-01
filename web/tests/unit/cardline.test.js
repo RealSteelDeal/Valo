@@ -35,9 +35,9 @@ test('Meiden/Klären nie in der Hinweiszeile, sondern als Markierung am Namen', 
 	assert.equal(exerciseFlag(lz, { v: 1, restrictions }, false)?.tone, 'ask');
 	assert.equal(exerciseFlag({ key: 'bp', name: 'Beinpresse', kind: 'kraft', stress: [] }, { v: 1, restrictions: [] }, false), null);
 	// unter dem Namen der Karte, vor der Hinweiszeile; als Kurzwort am Ende der Planzeile (die Karte wird nicht höher), volles Label in der Blase
-	assert.match(page, /\{planLine\(it\)\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag tl-flag--\{flag\.tone\} exflag"/);
+	assert.match(page, /\{planLine\(it\)\}\{#if flag\}\{' '\}<!--[^]*?-->\s*<button class="tl-flag exflag" class:tl-flag--avoid=\{flag\.tone === 'avoid'\} class:tl-flag--ask=\{flag\.tone !== 'avoid'\}/);
 	const own = read('src/routes/einheit/+page.svelte');
-	assert.ok(own.indexOf('class="tl-flag tl-flag--{flag.tone} exflag"') < own.indexOf('<SetsCard {it} />'));
+	assert.ok(own.indexOf('class="tl-flag exflag"') < own.indexOf('<SetsCard {it} />'));
 	assert.match(read('src/routes/einheit/SetsCard.svelte'), /<div class="hl" data-line=\{line\}>/);
 	// ruhige Einheit (18. 12. 2026): nur das Schild, der Name nennt Meiden bzw. Klären; auch am Reiter im Supersatz
 	assert.match(page, /\{#if flag\.tone === 'avoid'\}<ShieldExclamationPoint aria-hidden="true" \/>\{:else\}<ShieldQuestionMark aria-hidden="true" \/>\{\/if\}<\/button>/);
@@ -209,7 +209,7 @@ test('Abschluss (N19): Kennzahlenzeile, Anstrengung vor Schulter, Teile und Noti
 	assert.match(fin, /variant="teaser" title=\{freeBlocks && !freeSaved \? 'Notiz und mehr' : 'Notiz'\}/);
 	// „Heute anders“ offen als Karte vor dem Akkordeon (Lukas 20. 12. 2026, Skizze A), nie im Akkordeon
 	assert.ok(fin.indexOf('<TakeCard testid="heute-anders"') > 0 && fin.indexOf('<TakeCard') < fin.indexOf('<Disclosure class="notepart"'));
-	assert.match(fin, /<button class="secondary" onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
+	assert.match(fin, /<button class="secondary" disabled=\{e\.saving\} onclick=\{resumeTraining\} aria-label="Zurück zur Einheit">Zurück<\/button>/);
 	assert.match(fin, /<button class="primary save"/);
 	assert.equal(fin.match(/class="primary/g).length, 1, 'genau eine Hauptaktion');
 	assert.match(page, /min < 1 \? '< 1\\u00a0min'/);

@@ -3,7 +3,7 @@
 // Start: npx playwright test -c playwright.bedienung.config.js tests/inventar/bedienung-einheit.spec.js --reporter=line
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, openPart } from '../helpers/mock-api.js';
+import { mockApi, login, presetRoutines, presetSessions, startRoutine, endTraining, goToStep, openPart, moreAction, setEffort, skipBlock, blockSkippable } from '../helpers/mock-api.js';
 
 const OUT = 'build-stats/bedienung/einheit';
 const T0 = new Date('2026-12-14T15:55:00Z'); // Montag, 16:55 in Wien (Plantag 16:00)
@@ -54,7 +54,7 @@ const dump = (name, data) => {
 	mkdirSync(dir, { recursive: true });
 	writeFileSync(`${dir}/${name}.json`, JSON.stringify(data, null, 2));
 };
-const safe = async (label, fn) => { try { await fn(); } catch (e) { console.log(`[${test.info().project.name}] skip ${label}:`, e.message.split('\n')[0]); W[`skip:${label}`] = e.message.split('\n')[0]; } };
+const safe = async (label, fn) => { try { await fn(); } catch (e) { const why = e.message.replace(/\s+/g, ' ').slice(0, 220); console.log(`[${test.info().project.name}] skip ${label}:`, why); W[`skip:${label}`] = why; } };
 const esc = async (page) => { await page.keyboard.press('Escape'); await page.waitForTimeout(400); };
 // Fläche, Farbe, Text eines Elements (für M3)
 const measure = (page, sel) => page.evaluate((sel) => {
@@ -138,7 +138,7 @@ test('M3 Timer-Ende: Bildfolge und Ring', async ({ page }) => {
 	const dialInfo = async (name) => {
 		await page.waitForTimeout(150);
 		const m = await page.evaluate(() => {
-			const t = document.querySelector('.timer'), d = t?.querySelector('.dial'), f = t?.querySelector('.fill'), tm = t?.querySelector('.tm');
+			const t = document.querySelector('.timer'), d = t?.querySelector('.dial'), f = t?.querySelector('.fill'), tm = t?.querySelector('.tm, .donec, .otc') ?? d;
 			if (!t) return null;
 			const r = d.getBoundingClientRect();
 			return { cls: t.className, dialW: Math.round(r.width), dialTransform: getComputedStyle(d).transform, stroke: getComputedStyle(f).strokeWidth, ring: getComputedStyle(f).stroke, tmColor: getComputedStyle(tm).color, tmText: tm.innerText, dialAreaPct: Math.round((r.width * r.height) / (innerWidth * innerHeight) * 1000) / 10, glow: d.className, over: document.querySelector('.overline')?.innerText || '' };
@@ -164,14 +164,13 @@ test('M3 Timer-Ende: Bildfolge und Ring', async ({ page }) => {
 
 test('M3 Ende des letzten Ausdauer-Teils (ohne Übergangs-Pause)', async ({ page }) => {
 	await begin(page);
-	await startRoutine(page, 'Mittwoch · Ausdauer');
+	await startRoutine(page, 'Ausdauer');
 	await page.waitForURL(/einheit/);
 	await page.locator('section.step').waitFor();
-	for (let i = 0; i < 3; i++) {
-		const w = page.locator('.skip button', { hasText: 'Weglassen' });
-		if (await w.count()) { await w.click(); await page.waitForTimeout(200); }
-		const n = page.locator('.stepnav .nav.next:not(.endbtn)');
-		if (!(await page.locator('.timer[data-zone2=true]').count()) && (await n.count())) { await n.click(); await page.waitForTimeout(300); }
+	for (let i = 0; i < 3 && !(await page.locator('.timer[data-zone2=true]').count()); i++) {
+		if (await blockSkippable(page)) await skipBlock(page);
+		await page.locator('.stepnav .nav.next:not(.endbtn)').click();
+		await page.waitForTimeout(300);
 	}
 	await page.emulateMedia({ reducedMotion: 'no-preference' });
 	await page.getByRole('button', { name: /^Start$/ }).first().click();
@@ -212,7 +211,7 @@ test('M1 Puls je Cardio-Teil', async ({ page }) => {
 	await snap(page, 'm1-01-aufwaermen-karte');
 	const info = { pulsFeldAufKarte: await page.getByLabel(/Puls/).count(), felderVorStart: await card.locator('.nums input').count() };
 	await safe('geraet', async () => {
-		const btn = page.getByRole('button', { name: /^Gerät wählen|^Ändern: Aktivität/ }).first();
+		const btn = page.getByRole('button', { name: /^Gerät (wählen|ändern)/ }).first();
 		if (await btn.count()) await tap(btn);
 		await tap(page.getByRole('radio', { name: /Crosstrainer/ }).first());
 	});
@@ -254,8 +253,7 @@ test('M2 Gewicht Langhantel/Kurzhanteln', async ({ page }) => {
 	info.lhKarte = await textOf();
 	info.lhBezugSichtbar = /gesamt|inkl\. Stange|je Seite|je Hand|einer Hantel/i.test(info.lhKarte);
 	await snap(page, 'm2-01-langhantel-karte');
-	info.plateBtn = await page.locator('.platebtn').first().innerText().catch(() => '');
-	await safe('plates', async () => { await page.locator('.platebtn').first().click(); sheet(); await page.waitForTimeout(400); await snap(page, 'm2-02-scheibenrechner'); info.plateSheet = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' '); await esc(page); });
+	await safe('plates', async () => { await moreAction(page, 'Bankdrücken (Langhantel)', /^Scheiben: /); sheet(); await page.waitForTimeout(400); await snap(page, 'm2-02-scheibenrechner'); info.plateSheet = (await page.getByRole('dialog').last().innerText()).replace(/\s+/g, ' '); await esc(page); });
 	await safe('more', async () => { await page.getByRole('button', { name: /^Mehr zu Bankdrücken \(Langhantel\)/ }).click(); await page.waitForTimeout(400); await snap(page, 'm2-03-mehr-langhantel'); info.moreLh = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' '); await esc(page); });
 	await safe('hilfe', async () => {
 		await page.getByRole('button', { name: /^Mehr zu Bankdrücken \(Langhantel\)/ }).click();
@@ -272,15 +270,15 @@ test('M2 Gewicht Langhantel/Kurzhanteln', async ({ page }) => {
 	info.toastLh = await page.locator('section.step').evaluate(() => document.querySelector('[role=status]')?.innerText || '').catch(() => '');
 	// Kurzhantel
 	await safe('kh', async () => {
-		await page.locator('.rest').getByRole('button', { name: /^Weiter/ }).click().catch(() => {});
-		await goToStep(page, 'Kurzhantel');
+		await page.locator('.rest .skip').click().catch(() => {});
+		await page.locator('.stepnav .nav.next').click();
+		await page.locator('section.step h2', { hasText: 'Kurzhantel' }).waitFor();
 		info.khKarte = await textOf();
 		info.khBezugSichtbar = /je Hand|einer Hantel|je Hantel|gesamt/i.test(info.khKarte);
-		info.khPlateBtn = await page.locator('.platebtn').first().innerText().catch(() => '');
 		await snap(page, 'm2-06-kurzhantel-karte');
-		await page.locator('.platebtn').first().click();
+		await moreAction(page, 'Bankdrücken (Kurzhantel)', /^Scheiben: /);
 		await page.waitForTimeout(400);
-		info.khPlateSheet = (await page.getByRole('dialog').innerText()).replace(/\s+/g, ' ');
+		info.khPlateSheet = (await page.getByRole('dialog').last().innerText()).replace(/\s+/g, ' ');
 		await snap(page, 'm2-07-kurzhantel-scheiben');
 		await esc(page);
 	});
@@ -294,7 +292,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	// E1 Zeitbudget
 	tapReset();
 	await safe('E1', async () => {
-		await tap(page.getByRole('button', { name: 'Wenig Zeit?', exact: true }).first()); sheet();
+		await tap(page.getByRole('button', { name: /^Kürzer: / }).first()); sheet();
 		await page.waitForTimeout(400);
 		await snap(page, 'e01-budget-sheet');
 		const chip = page.getByRole('dialog').getByRole('radio').first();
@@ -305,10 +303,13 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		way('E1', 'Zeitbudget wählen und gekürzt starten', { scroll: false });
 		await snap(page, 'e01-gekuerzt-start');
 		// verwerfen und normal starten
-		await page.getByRole('button', { name: /Steuerung öffnen/ }).click();
+		await page.locator('header.bar').getByRole('button', { name: 'Beenden', exact: true }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Einheit verwerfen' }).click();
+		await page.waitForTimeout(300);
 		await snap(page, 'e19-verwerfen-frage');
-		await page.getByRole('dialog').getByRole('button', { name: 'Ja, verwerfen' }).click();
+		// ohne jede Eingabe verwirft die App ohne Rückfrage
+		const ask = page.getByRole('dialog', { name: 'Einheit verwerfen?' });
+		if (await ask.count()) await ask.getByRole('button', { name: 'Einheit verwerfen' }).click();
 		await page.waitForURL(/\/$/);
 		W.E19 = { aufgabe: 'Einheit verwerfen', tipps: 3, screens: 2, scroll: false };
 	});
@@ -319,24 +320,25 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	await snap(page, 'e02-aufwaermen-start');
 	// E2 Aufwärmen
 	await safe('E2', async () => {
-		const btn = page.getByRole('button', { name: /^Gerät wählen/ }).first();
+		const btn = page.getByRole('button', { name: /^Gerät (wählen|ändern)/ }).first();
 		if (await btn.count()) { await tap(btn); await snap(page, 'e02-geraete'); await tap(page.getByRole('radio', { name: /Rad/ }).first()); }
 		await tap(page.getByRole('button', { name: /^Start$/ }).first());
 		await page.clock.runFor(30_000);
 		await snap(page, 'e02-laeuft', { full: true });
 		const fields = page.locator('section.step .nums input');
 		if (await fields.count()) await fill(fields.first(), '110');
-		await tap(page.getByRole('button', { name: /^Erledigt: / }).first());
+		await page.locator('section.step .thead .more').click();
+		await page.getByRole('dialog').getByRole('button', { name: /^Ohne Timer erledigt/ }).click(); taps += 2;
 		await page.waitForTimeout(300);
 		await snap(page, 'e02-erledigt-uebergang');
 		way('E2', 'Aufwärmen: Gerät, Timer, Gerätewert, erledigt (Puls nicht möglich, M1)', { scroll: await needsScroll(page, fields.first()) });
 	});
 	// E3 Schulter-Vorbereitung
 	await safe('E3', async () => {
-		await tap(page.locator('.rest').getByRole('button', { name: /^Weiter/ }));
+		await tap(page.locator('.rest .skip'));
 		await page.locator('section.step[data-kind=check]').waitFor();
 		await snap(page, 'e03-checkliste');
-		const boxes = page.locator('section.step button.chk');
+		const boxes = page.locator('section.step button[aria-label^="Erledigt: "]');
 		const n = await boxes.count();
 		let scroll = false;
 		for (let i = 0; i < n; i++) { if (await needsScroll(page, boxes.nth(i))) scroll = true; await tap(boxes.nth(i)); }
@@ -347,7 +349,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	});
 	// E4 Satz erfassen
 	await safe('E4', async () => {
-		await page.locator('.rest').getByRole('button', { name: /^Weiter/ }).click().catch(() => {});
+		await page.locator('.rest .skip').click().catch(() => {});
 		await goToStep(page, 'Beinpresse');
 		tapReset();
 		await snap(page, 'e04-kraft-karte');
@@ -357,6 +359,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		await page.waitForTimeout(250);
 		await snap(page, 'e04-satz1-erfasst');
 		way('E4a', 'Satz mit Vorbelegung erfassen', { scroll: sc });
+		await tap(page.locator('.grptabs button').nth(1));
 		await tap(page.getByRole('button', { name: /^Wiederholungen Latzug.* mehr/ }).first());
 		await tap(page.getByRole('button', { name: /^Gewicht Latzug.* mehr/ }).first());
 		await tap(page.locator('.set.next').first());
@@ -365,7 +368,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	});
 	// E6 Reserve
 	await safe('E6', async () => {
-		const rir = page.locator('.hl[data-line=rir]').first();
+		const rir = page.locator('.hl[data-line=rir], .rest').filter({ has: page.getByRole('radio') }).first(); // während der Pause im Pausen-Panel
 		await rir.waitFor({ timeout: 2000 });
 		await snap(page, 'e06-reserve-frage');
 		await tap(rir.getByRole('radio').nth(2));
@@ -377,18 +380,18 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		await tap(page.getByRole('button', { name: /^\+15 s/ }));
 		await tap(page.getByRole('button', { name: /^−15 s/ }));
 		await snap(page, 'e07-pause');
-		await tap(page.locator('.rest').getByRole('button', { name: /^Weiter/ }));
+		await tap(page.locator('.rest .skip'));
 		way('E7', 'Pause länger/kürzer, überspringen', { scroll: false });
 	});
 	// E8 Satz korrigieren, löschen, Rückgängig
 	await safe('E8', async () => {
-		await tap(page.getByRole('button', { name: /^Satz 1: / }).first()); sheet();
+		await tap(page.getByRole('button', { name: /^Satz 1(, neuer Bestwert)?: / }).first()); sheet();
 		await page.waitForTimeout(400);
 		await snap(page, 'e08-satz-aendern-sheet');
-		await tap(page.getByRole('dialog').getByRole('button', { name: /^Wiederholungen mehr/ }));
+		await tap(page.getByRole('dialog').getByRole('button', { name: /^Wiederholungen.* mehr$/ }));
 		await tap(page.getByRole('dialog').getByRole('button', { name: 'Speichern' }));
 		way('E8a', 'Erfassten Satz korrigieren (Wdh +1)', { scroll: false });
-		await tap(page.getByRole('button', { name: /^Satz 1: / }).first()); sheet();
+		await tap(page.getByRole('button', { name: /^Satz 1(, neuer Bestwert)?: / }).first()); sheet();
 		await tap(page.getByRole('dialog').getByRole('button', { name: 'Satz löschen' }));
 		await page.waitForTimeout(300);
 		await snap(page, 'e08-geloescht-rueckgaengig');
@@ -399,7 +402,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	await safe('E9', async () => {
 		await goToStep(page, 'Brustpresse');
 		tapReset();
-		await tap(page.getByRole('button', { name: /^Aufwärm- oder Drop-Satz zu Brustpresse/ })); sheet();
+		await moreAction(page, 'Brustpresse', /^Aufwärm-\/Drop-Satz zu/); taps += 2; sheet(); sheet();
 		await page.waitForTimeout(400);
 		await snap(page, 'e09-plus-sheet');
 		await tap(page.getByRole('dialog').getByRole('button', { name: /^Aufwärmsätze/ }));
@@ -408,19 +411,19 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		await tap(page.locator('.warm button, [data-warm] button').first()).catch(() => {});
 		way('E9a', 'Aufwärmsätze anlegen und ersten erfassen', { scroll: false });
 		await tap(page.locator('.set.next').first());
-		await page.locator('.rest').getByRole('button', { name: /^Weiter/ }).click().catch(() => {});
-		await tap(page.getByRole('button', { name: /^Aufwärm- oder Drop-Satz zu Brustpresse/ })); sheet();
+		await page.locator('.rest .skip').click().catch(() => {});
+		await moreAction(page, 'Brustpresse', /^Aufwärm-\/Drop-Satz zu/); taps += 2; sheet(); sheet();
 		await tap(page.getByRole('dialog').getByRole('button', { name: /^Drop-Satz/ })); sheet();
 		await page.waitForTimeout(400);
 		await snap(page, 'e09-drop-sheet');
-		await tap(page.getByRole('dialog').getByRole('button', { name: /^Erfassen|^Speichern/ }).first());
+		await tap(page.getByRole('dialog').getByRole('button', { name: 'Drop-Satz erfassen', exact: true }).first());
 		way('E9b', 'Drop-Satz nach Satz 1 erfassen', { scroll: false });
 	});
 	// E10 Tauschen, Weglassen
 	await safe('E10', async () => {
 		await goToStep(page, 'Bizeps');
 		tapReset();
-		await tap(page.getByRole('button', { name: /^Alternative für Bizeps/ }).first()); sheet();
+		await moreAction(page, 'Bizeps', /Alternative für Bizeps/); taps += 2; sheet(); sheet();
 		await page.waitForTimeout(500);
 		await snap(page, 'e10-tauschen-sheet', { full: true });
 		const opt = page.getByRole('dialog').locator('button.tl-choice, [data-suggest] button, li button').first();
@@ -428,7 +431,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		await page.waitForTimeout(400);
 		await snap(page, 'e10-getauscht');
 		way('E10a', 'Übung tauschen (Vorschlag)', { scroll: false });
-		W.E10b = { aufgabe: 'Übung hinzufügen während der Einheit', tipps: null, screens: null, scroll: null, note: 'kein Einstieg in der Einheit (nur Tauschen, Weglassen, Weiteres Gerät)' };
+		W.E10b = { aufgabe: 'Übung hinzufügen während der Einheit', tipps: null, screens: null, scroll: null, note: '„Übung hinzufügen“ unter der Karte bzw. in der Übersicht' };
 	});
 	// E11 Supersatz: Hinweis, Reihenfolge
 	await safe('E11', async () => {
@@ -446,14 +449,14 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	// E13 Hilfe, Verlauf und Notiz
 	await safe('E13', async () => {
 		tapReset();
-		await tap(page.getByRole('button', { name: /^Mehr zu / }).nth(1)); sheet();
+		await tap(page.getByRole('button', { name: /(^Mehr zu |: Mehr$)/ }).first()); sheet();
 		await page.waitForTimeout(400);
 		await snap(page, 'e13-mehr');
 		await tap(page.getByRole('dialog').getByRole('button', { name: /^Verlauf und Notiz/ })); sheet();
 		await page.waitForTimeout(500);
 		await snap(page, 'e13-verlauf-notiz', { full: true });
 		await fill(page.getByRole('dialog').getByLabel(/Notiz zur Übung/), 'Sitz 4');
-		await tap(page.getByRole('dialog').getByRole('button', { name: 'Notiz speichern' }));
+		await esc(page); taps++; // Schließen speichert die Notiz
 		way('E13', 'Notiz zur Übung anlegen', { scroll: false });
 	});
 	// E16 Übersicht, zurück zu Offenem
@@ -474,7 +477,8 @@ test('Wege E1–E21, N1', async ({ page }) => {
 		await tap(page.getByRole('button', { name: /^\+5: / }).first());
 		await snap(page, 'e14-anpassen');
 		way('E14a', 'Dauer des Ausdauer-Teils +5 min', { scroll: await needsScroll(page, page.getByRole('button', { name: /^\+5: / }).first()) });
-		await tap(page.getByRole('button', { name: /^Weiteres Gerät/ }).first());
+		await tap(page.locator('section.step .thead .more'));
+		await tap(page.getByRole('dialog').getByRole('button', { name: /^Weiteres Gerät/ }));
 		await page.waitForTimeout(300);
 		await snap(page, 'e14-weiteres-geraet');
 		way('E14b', 'Weiteres Gerät anhängen', { scroll: null });
@@ -497,7 +501,7 @@ test('Wege E1–E21, N1', async ({ page }) => {
 	tapReset();
 	await endTraining(page); taps += 3; screens += 2;
 	await snap(page, 'e18-abschluss', { full: true });
-	await tap(page.getByRole('radio', { name: /^7 / }));
+	await setEffort(page, 7); taps++;
 	await safe('E18sh', async () => { const r = page.locator('.fin-sh input[type=range]'); const b = await r.boundingBox(); taps++; await page.mouse.click(b.x + b.width * 0.2, b.y + b.height / 2); W.E18shRange = { breite: Math.round(b.width), proStufePx: Math.round(b.width / 10) }; });
 	await snap(page, 'e18-abschluss-ausgefuellt');
 	const save = page.getByRole('button', { name: 'Speichern', exact: true });

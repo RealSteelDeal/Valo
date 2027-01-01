@@ -165,6 +165,9 @@ test('Cardio-Teile im Abschluss als Akkordeon (N19): Piktogramm, Teaser, „Ger�
 	await expect(part).not.toHaveAttribute('open', '');
 	await expect(part.locator('summary')).not.toContainText('Gerät wählen');
 	await part.locator('summary').click();
+	// „0“ (Anfang von „0,5“) macht den Teil nicht wieder zur Sammelzeile: das Feld bleibt unter dem Finger
+	await part.getByLabel('Aufwärm-Minuten').fill('0');
+	await expect(part.getByLabel('Aufwärm-Minuten')).toBeFocused();
 	await part.getByLabel('Aufwärm-Minuten').fill('10');
 	await part.locator('summary').click();
 	await expect(part.locator('summary')).toContainText('Gerät wählen');
