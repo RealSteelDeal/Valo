@@ -1,7 +1,7 @@
 // Kraftziel je Übung (Lukas 1. 1. 2027, Wahl 1 B, 2 A, 3 B): setzen, ändern, entfernen mit Rückgängig, geschafft, Karte
 // „Deine Ziele“ im Verlauf.
 import { test, expect, devices } from '@playwright/test';
-import { mockApi, login } from '../helpers/mock-api.js';
+import { mockApi, login, endTraining, goToStep, showTab, startRoutine } from '../helpers/mock-api.js';
 import { loadSeed } from '../helpers/seed.js';
 
 const { defaultBrowserType, ...iphone12 } = devices['iPhone 12'];
@@ -124,6 +124,40 @@ test('Geschafft: Tag und Gold, „Neues Ziel setzen“ schlägt mehr vor; gedäm
 	await expect(calm).toContainText('Geschafft am 10.3.');
 	await expect(calm).not.toHaveClass(/gold/);
 });
+
+for (const [name, goal, record] of [
+	['mit Bestwert', { kg: 72.5, reps: 12 }, 1],
+	['ohne Bestwert', { kg: 65, reps: 12 }, 0]
+]) {
+	test(`Zusammenfassung meldet das geschaffte Ziel (${name}), danach nicht noch einmal`, async ({ page }) => {
+		const db = await mockApi(page, { preset: preset() });
+		db.user.lift_goals = { bp: goal };
+		await login(page);
+		await page.goto('/verlauf'); // Auswertung laden: ohne bekannten Verlauf meldet die Zusammenfassung nichts
+		await expect(page.getByTestId('lift-goals')).toBeVisible();
+		for (const first of [true, false]) {
+			await page.clock.setFixedTime(new Date(first ? '2027-03-15T12:00:00+01:00' : '2027-03-16T12:00:00+01:00'));
+			await page.goto('/');
+			await startRoutine(page);
+			await goToStep(page, 'Beinpresse');
+			await page.fill('[aria-label="Gewicht Beinpresse"]', String(goal.kg));
+			await page.fill('[aria-label="Wiederholungen Beinpresse"]', '12');
+			await showTab(page, 'Beinpresse');
+			await page.locator('.it').filter({ has: page.locator('h3', { hasText: 'Beinpresse' }) }).locator('.set[data-set$=":0"]').click();
+			await endTraining(page);
+			await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+			await expect(page.locator('main.done h1')).toBeVisible();
+			const card = page.locator('.recs-acc');
+			if (!first) { await expect(page.locator('[data-goal-done]')).toHaveCount(0); continue; }
+			await expect(card.locator('.dc-title')).toHaveText('Ziel geschafft');
+			await expect(card.getByText(/^Bestwert: /)).toHaveCount(record);
+			await expect(card).toHaveAttribute('open', '');
+			await expect(card.locator('[data-goal-done]')).toHaveText(new RegExp(`^Ziel ${String(goal.kg).replace('.', ',')}\\s?kg\\s?×\\s?12 geschafft$`));
+			await expect(page.locator('.recwrap')).toHaveClass(/gold/);
+			await expect.poll(() => db.sessions.length).toBe(3);
+		}
+	});
+}
 
 for (const [width, mode] of [[390, 'dark'], [360, 'light']]) {
 	test(`Platz: Formular und Karte ohne Querscrollen, Ziele ab 44 px (${width} px, ${mode})`, async ({ page }, info) => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { pb } from '../../src/lib/pb.js';
 import { LIMIT } from '../../src/lib/edit.js';
 import { GOAL_LIMIT, validLiftGoals, liftGoals, setLiftGoal } from '../../src/lib/liftGoals.js';
-import { bestSetOf, goalFits, goalGold, goalRows, goalRule, goalSince, goalState, goalText, goalValue, leftText, parseGoal, routineReps, rowText, suggestGoal } from '../../src/lib/liftGoal.js';
+import { bestSetOf, goalFits, goalGold, goalRows, goalRule, goalSince, goalState, goalText, goalValue, goalsDoneBy, leftText, parseGoal, routineReps, rowText, suggestGoal } from '../../src/lib/liftGoal.js';
 import { coach } from '../../src/lib/coach.js';
 import { markChecked } from '../../src/lib/loadRefReview.js';
 
@@ -168,4 +168,17 @@ test('Gold wie bei Bestwerten: nicht mit „Erfolge zeigen“ aus und nicht ged�
 	// ohne Schulter-Einschränkung gilt der alte Wert als nicht angegeben (31. 12. 2026)
 	area([]);
 	assert.equal(goalGold(sore, [BENCH], {})('bp'), true);
+});
+
+test('Zusammenfassung: nur Ziele, die genau diese Einheit geschafft hat', () => {
+	const old = e('2027-01-02', [[70, 8]]);
+	const now = e('2027-01-05', [[80, 8]]);
+	const goals = { bp: GOAL };
+	assert.deepEqual(goalsDoneBy(goals, [old, now], [BENCH], now.started).map((g) => ({ ...g, text: plain(g.text) })), [{ key: 'bp', name: 'Brustpresse', text: '80 kg × 8' }]);
+	assert.deepEqual(goalsDoneBy(goals, [old], [BENCH], old.started), []); // noch nicht geschafft
+	const again = e('2027-01-07', [[85, 8]]);
+	assert.deepEqual(goalsDoneBy(goals, [old, now, again], [BENCH], again.started), []); // schon vorher geschafft
+	assert.deepEqual(goalsDoneBy({}, [now], [BENCH], now.started), []);
+	// die Auswertung kennt den Start vom Server in PocketBase-Schreibweise
+	assert.equal(goalsDoneBy(goals, [{ ...now, started: '2027-01-05 16:00:00.000Z' }], [BENCH], now.started).length, 1);
 });

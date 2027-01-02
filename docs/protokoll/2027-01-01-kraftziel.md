@@ -34,3 +34,16 @@ PR 302 führt auch PR 298 (E-Mail ändern), 299 (Intervall-Timer), 300 (Import a
 - Kraftziel und Import: Übernommene Einheiten mit altem Datum zählten fürs Ziel erst nach „Alte Einträge prüfen“, obwohl ihr Gewichtsbezug geklärt ist. Behoben, mit Test.
 - Datenschutz: eine Fassung 23 für das ganze Release. Die Prüfsumme ist neu gerechnet, weil mit PR 298 die vorbereitete Mail an den Betreiber wegfällt; der Text der Erklärung ist derselbe wie in PR 302 vorher.
 - Budget neu gemessen: Skripte 914,0 kB (Grenze 920), Stile 100,5 (101), Erstaufruf 383,5 (395).
+
+## Nachtrag: „Ziel geschafft“ in der Zusammenfassung
+
+Auf die Frage, ob die Zusammenfassung ein geschafftes Ziel melden soll, sagte Lukas am 1. 1. 2027 „ja“.
+
+- Keine eigene Karte: „Ziel geschafft“ steht in der Karte mit den Bestwerten, je Übung eine Zeile, Ziele zuerst. Oft ist ein geschafftes Ziel zugleich ein Bestwert, zwei Karten würden dieselbe Übung zweimal nennen. Der Bestwert steht dann in der Zeile der Übung. Kommt ein Bestwert einer anderen Übung dazu, nennt der Titel beides: „Ziel geschafft, neuer Bestwert“.
+- Nur die Einheit, die das Ziel zum ersten Mal schafft, meldet es. Ohne geladenen Verlauf meldet sie nichts, weil das Ziel längst geschafft sein könnte.
+- Gold und Leuchten nach denselben Regeln wie bei Bestwerten.
+- Nachgetragene und bearbeitete Einheiten haben keine Zusammenfassung; dort zeigen es die Übung und „Deine Ziele“.
+
+iOS: gleicher Build, nichts Natives nötig.
+
+Geprüft: 2113 Unit-Tests, Lint, svelte-check, 67 Browsertests in Chromium rund um Zusammenfassung, Erfolge, Teilen und Einheit. Unabhängige Gegenprüfung ohne Logikfehler; übernommen: nur rechnen, wenn es Ziele gibt, und der Eintrag im Changelog. Folgenprüfung: „Teilen“ nennt weiter nur Bestwerte, sonst keine weiteren Fundstellen. Bewusst so: Hat ein anderes Gerät das Ziel eben erst geschafft und dieses den Verlauf noch nicht geladen, meldet es das Ziel noch einmal, wie bei Bestwerten.
