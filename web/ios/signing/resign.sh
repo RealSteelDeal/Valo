@@ -48,7 +48,11 @@ sign() { # <Bundle> [weitere Optionen für codesign]
 		-r "=designated => identifier \"$(id_of "$target")\" and anchor apple generic and certificate leaf[subject.OU] = \"$APPLE_TEAM_ID\"" "$target"
 }
 # Von innen nach außen: Jede Signatur schließt die Dateien darunter ein.
-for framework in "$app"/Frameworks/*.framework; do sign "$framework"; done
+# Seit Capacitor 9 steckt alles im Programm selbst, der Ordner Frameworks kann fehlen.
+for framework in "$app"/Frameworks/*.framework; do
+	[ -d "$framework" ] || continue
+	sign "$framework"
+done
 for bundle in "${bundles[@]}"; do
 	codesign -d --entitlements - --xml "$bundle" > "$work/entitlements.plist" 2>/dev/null
 	cp "$work/$(id_of "$bundle").mobileprovision" "$bundle/embedded.mobileprovision"
