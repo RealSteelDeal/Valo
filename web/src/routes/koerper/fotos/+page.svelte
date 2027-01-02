@@ -136,8 +136,8 @@
 		}
 	}
 	const wantThumb = (p) => {
-		if (thumbs[tid(p)] || wanted.some((w) => tid(w) === tid(p))) return;
-		wanted.push(p);
+		if (thumbs[tid(p)]) return;
+		wanted = [...wanted.filter((w) => tid(w) !== tid(p)), p]; // der jüngste Datensatz zählt
 		pump();
 	};
 	/** Vorschaubild erst laden, wenn die Kachel in Sichtweite kommt (bis zu 500 Fotos, G). */
@@ -520,8 +520,10 @@
 			const now = await accountKid();
 			if (n !== reads) return;
 			kid = now;
-			for (const k of Object.keys(failed)) delete failed[k];
-			wanted = [];
+			// Die Warteschlange bleibt: Kacheln melden sich nur einmal. Die App gleicht das Konto beim Start ab und landet
+			// dabei auch ohne neuen Schlüssel hier; `pump` überspringt, was sich nicht öffnen lässt.
+			const again = all.filter((p) => failed[tid(p)]);
+			for (const p of again) { delete failed[tid(p)]; wantThumb(p); }
 		};
 		const offAccess = onPhotoAccess(access);
 		const offAuth = pb.authStore.onChange(() => { if (pb.authStore.record?.id === account?.id) access(); });

@@ -516,3 +516,16 @@ test('Detail: „Ändern“ fokussiert die Ansicht statt des Datums, gleiche Sch
 	await page.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(page.getByRole('button', { name: 'Alle Fotos sichern' })).toBeVisible();
 });
+
+// Der Kontoabgleich beim Start kommt oft an, während die ersten vier Vorschaubilder laden. Er leerte die Warteschlange, und
+// die übrigen Kacheln blieben leer (2. 1. 2027)
+test('Vorschaubilder: Der Kontoabgleich beim Start lässt keine Kachel leer', async ({ page }) => {
+	const db = await setup(page);
+	await presetPhotos(page, db, Array.from({ length: 9 }, (_, i) => ({ date: `2026-0${i + 1}-01` })));
+	const late = (ms) => async (route) => { await new Promise((ok) => setTimeout(ok, ms)); await route.fallback(); };
+	await page.route('**/api/files/token', late(600));
+	await page.route('**/auth-refresh', late(300));
+	await page.goto('/koerper/fotos');
+	await expect(tiles(page)).toHaveCount(9);
+	await expect(tiles(page).locator('img')).toHaveCount(9);
+});

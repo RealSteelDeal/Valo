@@ -2,6 +2,12 @@
 
 Was sich in Valo geändert hat, je Pull Request. Neueste zuerst. Gründe, Entscheidungen und Prüfungen stehen im jeweiligen Eintrag unter [`docs/protokoll/`](docs/protokoll/), Offenes im [Backlog](BACKLOG.md). Ältere Änderungen (vor #100) siehe Protokoll und Git-Verlauf.
 
+## 2. 1. 2027
+
+- **Keine leeren Kacheln mehr unter „Fotos“.** Glich die App beim Start gerade das Konto ab, luden manchmal nur die ersten vier Vorschaubilder, die übrigen blieben bis zum nächsten Öffnen leer. Protokoll [`2027-01-02-kleine-reste.md`](docs/protokoll/2027-01-02-kleine-reste.md). (#311)
+- **Zwei kleine Fehler beim Öffnen behoben.** Nach dem Anmelden blitzte Start kurz auf, wenn die App eine neue Fassung der Datenschutzerklärung zeigen wollte. Und das unscharfe Licht hinter dem Kopf lud das Foto in neuen Chrome-Versionen ein zweites Mal, jetzt malt die App es ab. Bei „wieder Netz“ gleicht sie das Konto auch dann ab, wenn gerade schon ein Abgleich läuft. Protokoll [`2027-01-02-kleine-reste.md`](docs/protokoll/2027-01-02-kleine-reste.md). (#311)
+- **Werkzeuge und Übersicht auf Stand.** Playwright 1.66.1 und Lucide 1.94.0 (statt #308), zwei wacklige Browsertests richtiggestellt, die Landkarte der App neu fotografiert, überholte Einträge im Backlog abgehakt. Gleiches Protokoll. (#311)
+
 ## 1. 1. 2027
 
 - **Zusammenfassung meldet geschaffte Kraftziele.** Schafft eine Einheit ein Ziel zum ersten Mal, steht danach „Ziel geschafft“ in der Karte mit den Bestwerten. Protokoll [`2027-01-01-kraftziel.md`](docs/protokoll/2027-01-01-kraftziel.md), „Nachtrag“. (#309)

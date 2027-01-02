@@ -405,6 +405,12 @@ test('Neue Fassung der Datenschutzerklärung: Liste der Änderungen, Häkchen A,
 			if (location.pathname === '/' && document.querySelector('nav.tabbar, [data-testid="week-line"], .week')) window.__startSeen = true;
 		}).observe(document, { childList: true, subtree: true });
 	});
+	// Anmeldung und Layout fragen den Stand beide ab. Kommt die Antwort an das Layout, während /einwilligung noch lädt, darf sie
+	// die erste Navigation nicht abbrechen, sonst blitzt Start auf (2. 1. 2027).
+	const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+	let first = true;
+	await page.route('**/api/account/consent', async (r) => { if (first) { first = false; await wait(200); } await r.fallback(); });
+	await page.route(/\/_app\/immutable\/nodes\//, async (r) => { await wait(500); await r.fallback(); });
 	await loginOnly(page);
 	await expect(page).toHaveURL(/\/einwilligung/);
 	await h1(page, 'Datenschutz geändert');
