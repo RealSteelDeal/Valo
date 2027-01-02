@@ -46,6 +46,14 @@ test('Plan: festes Foto je Routinen-Art statt Symbol', async ({ page }) => {
 	await expect(page.locator('.rcard', { hasText: 'Ganzkörper' }).first().locator('.rmeta small').first()).toHaveText(/^Kraft ca\. \d+\u00a0min$/);
 });
 
+test('Licht hinter dem Kopf: abgemaltes Foto, kein zweites Bild mit Adresse', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-12-14T09:00:00+01:00') }); // Montag mit Termin: Heute-Karte mit Foto
+	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
+	await login(page);
+	await expect.poll(() => page.locator('main > .tl-stage canvas').evaluate((c) => c.width > 0 && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3])).toBe(255);
+	await expect(page.locator('main > .tl-stage img')).toHaveCount(0);
+});
+
 test('Verlauf ohne Einheit: Foto statt Symbol; Bildnachweise nennen die Fotos', async ({ page }) => {
 	await mockApi(page, { preset: presetNewAccount({ standard: true }) });
 	await login(page);

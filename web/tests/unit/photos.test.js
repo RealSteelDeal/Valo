@@ -505,7 +505,7 @@ test('Upload wie bei der Outbox: App-Start, Anmelden, „online“, Vordergrund,
 	const layout = src('+layout.svelte');
 	assert.match(layout, /authed && !was\) \{[^}]*flushPhotosIfWaiting\(\);/);
 	assert.match(layout, /flushActivities\(\);\s*flushPhotosIfWaiting\(\);/);
-	assert.match(layout, /const online = \(\) => \{[^}]*flushPhotosIfWaiting\(\);/);
+	assert.match(layout, /const online = \(\) => \{[^\n]*flushPhotosIfWaiting\(\);/);
 	assert.match(layout, /visibilityState === 'visible'\) \{[^}]*flushPhotosIfWaiting\(\);/);
 	assert.match(src('koerper/fotos/+page.svelte'), /flushPhotosIfWaiting\(\)/);
 	const settings = src('einstellungen/+page.svelte');

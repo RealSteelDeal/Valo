@@ -489,7 +489,7 @@ main[data-depth] { position: relative; isolation: isolate; }
 @media (min-width: 640px) { .tl-stage { --stage-rx: 50%; } }
 /* zwei Spalten: das Licht bleibt über der Spalte mit dem Foto; über beiden wirkte die rechte im Hellen grau wie gesperrt */
 @media (min-width: 1068px) { body:has(nav.tabbar) main:has(.tl-cols) > .tl-stage { right: 50%; } }
-.tl-stage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; filter: blur(28px) saturate(1.4); opacity: var(--stage-opacity); transform: scale(1.15); }
+.tl-stage :is(img, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; filter: blur(28px) saturate(1.4); opacity: var(--stage-opacity); transform: scale(1.15); }
 .tl-hero::before {
 	content: ''; position: absolute; inset: 0 0 auto 0; height: 0; padding-top: calc(var(--hero-band-h) + var(--hero-band-rise));
 	background: var(--primary); clip-path: var(--hero-band-clip); pointer-events: none;

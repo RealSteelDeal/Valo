@@ -210,6 +210,7 @@ test('Picker im Studio ohne „Meine Geräte“; Bestandskonto: Meiden bei Bankd
 test('Picker, neues Konto ohne Einschränkung: keine Markierung an Pike Push-up', async ({ page }) => {
 	const db = await mockApi(page);
 	db.user.created = '2026-12-10 09:00:00.000Z';
+	db.user.onboarding = { ...db.user.onboarding, state: 'later' }; // sonst führt Start gleich zu /willkommen
 	db.consent.push({ kind: 'a', given: true, text: 'a2', policy: 24, source: 'register', at: '2026-12-10T09:00:00Z' }); // seit F6 Pflicht
 	await login(page);
 	await openProfile(page);

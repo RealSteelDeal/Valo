@@ -98,7 +98,8 @@
 	const GATE_FREE = ['/einwilligung', '/registrieren', '/datenschutz', '/ueber', '/ueber/lizenzen', '/einstellungen/bildnachweise'];
 	const GATE_LATER = ['/einheit', '/einheiten/bearbeiten', '/koerper/aktivitaet', '/intervall', '/plan/routine', '/plan/aktualisieren', '/plan/woche', '/einstellungen/training', '/einstellungen/sicherheit'];
 	function checkGate(st = readConsent()) {
-		if (!pb.authStore.isValid) return;
+		// Beim Anmelden führt LoginView selbst hin: Eine zweite Navigation bräche die erste ab, und Start blitzte doch auf
+		if (!pb.authStore.isValid || loginGate.pending) return;
 		const path = location.pathname.replace(/\/$/, '') || '/';
 		if (GATE_FREE.includes(path) || GATE_LATER.includes(path) || live.s) return;
 		const record = pb.authStore.record;
@@ -266,7 +267,7 @@
 			Promise.resolve(uploaded).finally(hrStart);
 		})();
 		// Wie beim Start erst hochladen, dann zuordnen (sonst träfe der Abgleich wartende Einheiten mitten im Upload).
-		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields(); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); checkUpdate(); };
+		const online = () => { runDueDeletes(); refreshConsent(); syncUserFields({ rerun: true }); wakeLive(); adoptPendingPhase(); flushPhotosIfWaiting(); Promise.resolve(flush()).finally(hrImports); checkUpdate(); };
 		addEventListener('online', online);
 		checkUpdate();
 		// Widget „Valo heute“: der Baustein liegt ab dem Start bereit, beim Verlassen der App bleibt nur ein Augenblick

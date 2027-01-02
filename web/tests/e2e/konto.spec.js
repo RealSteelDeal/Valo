@@ -76,11 +76,11 @@ test('Abmelden mit nicht hochgeladener Einheit fragt nach und löscht dann die D
 	let offline = false;
 	await mockApi(page, { offline: () => offline });
 	await login(page);
+	offline = true; // vor dem Eintrag, sonst lädt die App ihn manchmal noch hoch
 	await page.evaluate(() => {
 		localStorage.setItem('tl-outbox', JSON.stringify([{ client_id: 'c1', tplKey: 'gk', session: { started: new Date().toISOString(), kind: 'kraft', duration_min: 60 }, sets: [], cardio: [], doneSets: 0, doneCardio: 0 }]));
 		localStorage.setItem('tl-hr-device', JSON.stringify({ id: 'h10', name: 'Polar H10' }));
 	});
-	offline = true;
 	await page.goto('/einstellungen');
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	const sheet = page.getByRole('dialog', { name: 'Trotzdem abmelden?' });

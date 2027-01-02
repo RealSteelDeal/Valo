@@ -205,9 +205,14 @@ function countText(el, delay) {
 	requestAnimationFrame(step);
 }
 
+const STAGE_PX = 320;
 const PHOTO = '.hero-photo img, .tl-hero img, .login-photo';
 
-/** Bühne: das Foto der Seite unscharf als Licht hinter dem Kopf (nur, wo die Seite ein Foto zeigt). */
+/**
+ * Bühne: das Foto der Seite unscharf als Licht hinter dem Kopf (nur, wo die Seite ein Foto zeigt). Abgemalt statt als
+ * zweites <img>: Chrome fragt die Adresse ab 161 noch einmal an, und nur die des sichtbaren Fotos; das verriete dem
+ * Server das Geschlecht aus dem Körperprofil (KRYPT-03).
+ */
 function stage(main, doc) {
 	const img = main.querySelector(PHOTO);
 	const old = main.querySelector(':scope > .tl-stage');
@@ -220,12 +225,16 @@ function stage(main, doc) {
 	box.className = "tl-stage";
 	box.setAttribute('aria-hidden', 'true');
 	box.dataset.src = src;
-	const pic = doc.createElement('img');
-	pic.src = src;
-	pic.alt = '';
-	pic.decoding = 'async';
+	const pic = doc.createElement('canvas');
 	box.append(pic);
 	main.prepend(box);
+	const paint = () => {
+		if (!pic.isConnected || !img.naturalWidth) return;
+		pic.width = STAGE_PX; // wird ohnehin weichgezeichnet
+		pic.height = Math.round(STAGE_PX * img.naturalHeight / img.naturalWidth);
+		pic.getContext('2d')?.drawImage(img, 0, 0, pic.width, pic.height);
+	};
+	if (img.complete) paint(); else img.addEventListener('load', paint, { once: true });
 }
 
 /**
