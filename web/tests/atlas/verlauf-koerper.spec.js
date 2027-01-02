@@ -777,13 +777,11 @@ test('Gegenprüfung: Verlauf – Trainingslast, Soll, Monatsaufgabe, Meilenstein
 	await page.keyboard.press('Escape');
 	await gotoVerlauf(page, '?tab=ausdauer');
 	const jb = page.getByTestId('cardio-journey').getByRole('button', { name: /^Warum: / }).first();
-	if (await jb.count()) {
-		await jb.scrollIntoViewIfNeeded();
-		await jb.click();
-		await page.locator('.jb').first().waitFor();
-		await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
-		await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
-	}
+	await jb.scrollIntoViewIfNeeded();
+	await jb.click();
+	await page.locator('.jb').first().waitFor();
+	await page.locator('.jb').first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+	await shot(page, ti, { id: 'verlauf-ausdauer-ziel-warum', titel: 'Info „Warum: … Ziel/geschätzt“ (Von Anfang bis heute)', art: 'Popup', route: '/verlauf?tab=ausdauer', quelle: 'src/routes/verlauf/CardioTab.svelte', ausloeser: 'Verlauf › Ausdauer › Von Anfang bis heute › ⓘ' });
 });
 
 test('Verlauf: Aktive kcal ohne Körperprofil', async ({ page }, ti) => {

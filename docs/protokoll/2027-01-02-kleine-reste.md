@@ -18,7 +18,9 @@ Aufgefallen waren in diesen Läufen andere, deren Ursache feststeht:
 
 ## Landkarte
 
-Alle Ansichten werden hell und dunkel neu aufgenommen. Neu dabei sind die Pakete vom 1. 1. 2027 (`web/tests/atlas/seit-1-januar.spec.js`): E-Mail ändern, Kraftziel samt Zusammenfassung, Intervall-Timer, Einheiten übernehmen, übliche Uhrzeit und Kalender beim Planen, Ø Puls aus Health.
+Alle Ansichten sind neu aufgenommen, hell und dunkel: 740 (Einheit 142, Start und Plan 189, Verlauf und Körper 191, Konto und Einstellungen 218). 36 sind neu, keine ist weggefallen. Die Pakete vom 1. 1. 2027 stehen in `web/tests/atlas/seit-1-januar.spec.js`: E-Mail ändern, Kraftziel samt Zusammenfassung, Intervall-Timer, Einheiten übernehmen, übliche Uhrzeit und Kalender beim Planen, Ø Puls aus Health. Die 153 Bausteinkarten sind weiter vom 30. 12. 2026.
+
+**Dabei gefunden (Fehler der App): leere Kacheln unter „Fotos“.** In 4 von 10 Aufrufen luden nur die ersten vier Vorschaubilder. Kam der Kontoabgleich beim Start an, während sie luden, leerte die Seite ihre Warteschlange, und jede Kachel meldet sich nur einmal. Die Warteschlange bleibt jetzt stehen, und gescheiterte Kacheln laden nach. Danach 20 von 20 vollständig. Der neue Test in `fotos.spec.js` stellt den Ablauf fest nach und scheitert am alten Stand.
 
 ## Backlog
 
